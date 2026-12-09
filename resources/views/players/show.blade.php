@@ -23,7 +23,9 @@
         <div class="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-start">
                 @if ($player->photoUrl())
-                    <img src="{{ $player->photoUrl() }}" alt="{{ $player->name }}" class="h-24 w-24 rounded-2xl object-cover border border-slate-200 shadow-xs">
+                    <img src="{{ $player->photoUrl() }}" alt="{{ $player->name }}" width="96" height="96"
+                        style="width: 96px; height: 96px;"
+                        class="h-24 w-24 shrink-0 rounded-2xl object-cover object-top border border-slate-200 shadow-xs">
                 @else
                     <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-slate-900 font-mono text-3xl font-black text-white shadow-xs">
                         {{ $player->squad_number ?? '—' }}

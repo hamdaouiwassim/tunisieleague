@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,9 @@ use Illuminate\View\View;
 
 class ClubController extends Controller
 {
+    public function __construct(private readonly ImageService $images)
+    {
+    }
     public function index(): View
     {
         $clubs = Club::query()->orderBy('short_name')->paginate(15);
@@ -30,7 +34,7 @@ class ClubController extends Controller
         $data = $this->validateClub($request);
 
         if ($request->hasFile('logo')) {
-            $data['logo_path'] = $request->file('logo')->store('clubs', 'public');
+            $data['logo_path'] = $this->images->storeAsWebp($request->file('logo'), 'clubs');
         }
 
         Club::create($data);
@@ -58,7 +62,7 @@ class ClubController extends Controller
             if ($club->logo_path && ! str_starts_with($club->logo_path, 'images/')) {
                 Storage::disk('public')->delete($club->logo_path);
             }
-            $data['logo_path'] = $request->file('logo')->store('clubs', 'public');
+            $data['logo_path'] = $this->images->storeAsWebp($request->file('logo'), 'clubs');
         }
 
         $club->update($data);

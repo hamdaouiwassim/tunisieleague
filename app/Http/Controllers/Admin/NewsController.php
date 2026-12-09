@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\NewsArticle;
+use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +15,9 @@ use Illuminate\View\View;
 
 class NewsController extends Controller
 {
+    public function __construct(private readonly ImageService $images)
+    {
+    }
     public function index(): View
     {
         $articles = NewsArticle::query()->with('club')->latest('published_at')->paginate(12);
@@ -36,7 +40,7 @@ class NewsController extends Controller
         $data = $this->validateArticle($request);
 
         if ($request->hasFile('thumbnail')) {
-            $data['thumbnail_path'] = $request->file('thumbnail')->store('thumbnails', 'public');
+            $data['thumbnail_path'] = $this->images->storeAsWebp($request->file('thumbnail'), 'thumbnails');
         }
 
         NewsArticle::create($data);
@@ -67,7 +71,7 @@ class NewsController extends Controller
             if ($news->thumbnail_path) {
                 Storage::disk('public')->delete($news->thumbnail_path);
             }
-            $data['thumbnail_path'] = $request->file('thumbnail')->store('thumbnails', 'public');
+            $data['thumbnail_path'] = $this->images->storeAsWebp($request->file('thumbnail'), 'thumbnails');
         }
 
         $news->update($data);

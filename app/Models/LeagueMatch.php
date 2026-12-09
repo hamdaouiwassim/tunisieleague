@@ -11,6 +11,18 @@ class LeagueMatch extends Model
 {
     use HasTranslations;
 
+    public const FORMATIONS = [
+        '4-3-3',
+        '4-2-3-1',
+        '4-4-2',
+        '3-5-2',
+        '3-4-3',
+        '4-1-4-1',
+        '5-3-2',
+        '5-4-1',
+        '4-3-1-2',
+    ];
+
     protected $fillable = [
         'season',
         'round',
@@ -28,6 +40,10 @@ class LeagueMatch extends Model
         'venue',
         'scorers',
         'stats',
+        'home_formation',
+        'away_formation',
+        'home_squad',
+        'away_squad',
         'man_of_the_match',
         'man_of_the_match_club_id',
         'kickoff_at',
@@ -47,6 +63,8 @@ class LeagueMatch extends Model
             'venue' => 'array',
             'scorers' => 'array',
             'stats' => 'array',
+            'home_squad' => 'array',
+            'away_squad' => 'array',
             'kickoff_at' => 'datetime',
         ];
     }
@@ -71,6 +89,35 @@ class LeagueMatch extends Model
         return $this->hasMany(MatchEvent::class, 'league_match_id')
             ->orderByDesc('minute')
             ->orderByDesc('id');
+    }
+
+    public function hasLineups(): bool
+    {
+        return filled($this->home_formation)
+            || filled($this->away_formation)
+            || ! empty($this->home_squad['starters'])
+            || ! empty($this->home_squad['substitutes'])
+            || ! empty($this->away_squad['starters'])
+            || ! empty($this->away_squad['substitutes']);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function squadMemberIds(): array
+    {
+        return collect([
+            $this->home_squad['starters'] ?? [],
+            $this->home_squad['substitutes'] ?? [],
+            $this->away_squad['starters'] ?? [],
+            $this->away_squad['substitutes'] ?? [],
+        ])
+            ->flatten()
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function currentMinute(): ?int

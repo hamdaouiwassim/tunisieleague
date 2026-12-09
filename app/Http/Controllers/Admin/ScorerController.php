@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\LeagueScorer;
 use App\Models\SiteSetting;
+use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,9 @@ use Illuminate\View\View;
 
 class ScorerController extends Controller
 {
+    public function __construct(private readonly ImageService $images)
+    {
+    }
     public function index(): View
     {
         $scorers = LeagueScorer::query()
@@ -43,7 +47,7 @@ class ScorerController extends Controller
         $data = $this->validateScorer($request);
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('scorers', 'public');
+            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'scorers');
         }
 
         LeagueScorer::create($data);
@@ -71,7 +75,7 @@ class ScorerController extends Controller
             if ($scorer->photo_path) {
                 Storage::disk('public')->delete($scorer->photo_path);
             }
-            $data['photo_path'] = $request->file('photo')->store('scorers', 'public');
+            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'scorers');
         }
 
         $scorer->update($data);

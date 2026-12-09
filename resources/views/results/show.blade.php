@@ -115,6 +115,83 @@
         @endif
     </section>
 
+    @if ($match->hasLineups())
+        <!-- Match Squads & Formations -->
+        <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+            <h2 class="mb-6 text-xl font-extrabold text-slate-900">تشكيلة الفريقين</h2>
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                @foreach ([
+                    'home' => ['club' => $match->homeClub, 'name' => $homeName, 'formation' => $match->home_formation, 'squad' => $match->home_squad ?? []],
+                    'away' => ['club' => $match->awayClub, 'name' => $awayName, 'formation' => $match->away_formation, 'squad' => $match->away_squad ?? []],
+                ] as $side => $team)
+                    @php
+                        $starters = collect($team['squad']['starters'] ?? [])->map(fn($id) => $squadMembers->get((int) $id))->filter();
+                        $subs = collect($team['squad']['substitutes'] ?? [])->map(fn($id) => $squadMembers->get((int) $id))->filter();
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                            <div class="flex items-center gap-2.5">
+                                <x-club-badge :club="$team['club']" size="sm" />
+                                <h3 class="text-sm font-extrabold text-slate-900">{{ $team['name'] }}</h3>
+                            </div>
+                            @if ($team['formation'])
+                                <span dir="ltr" class="rounded-full bg-slate-900 px-3 py-1 font-mono text-xs font-bold text-white">
+                                    {{ $team['formation'] }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @if ($starters->isNotEmpty())
+                            <div>
+                                <h4 class="mb-2 text-xs font-bold text-emerald-700">التشكيلة الأساسية</h4>
+                                <ul class="space-y-1.5">
+                                    @foreach ($starters as $player)
+                                        <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                                            <span class="flex items-center gap-2 font-bold text-slate-900">
+                                                <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-[11px] font-bold text-white">
+                                                    {{ $player->squad_number ?? '—' }}
+                                                </span>
+                                                <span>{{ $player->name }}</span>
+                                            </span>
+                                            @if ($player->role)
+                                                <span class="text-[11px] text-slate-500">{{ $player->role }}</span>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if ($subs->isNotEmpty())
+                            <div>
+                                <h4 class="mb-2 text-xs font-bold text-amber-700">دكة البدلاء</h4>
+                                <ul class="space-y-1.5">
+                                    @foreach ($subs as $player)
+                                        <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs">
+                                            <span class="flex items-center gap-2 font-semibold text-slate-800">
+                                                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-200 font-mono text-[10px] font-bold text-slate-700">
+                                                    {{ $player->squad_number ?? '—' }}
+                                                </span>
+                                                <span>{{ $player->name }}</span>
+                                            </span>
+                                            @if ($player->role)
+                                                <span class="text-[11px] text-slate-500">{{ $player->role }}</span>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if ($starters->isEmpty() && $subs->isEmpty())
+                            <p class="py-2 text-center text-xs text-slate-500">لم يتم تحديد قائمة اللاعبين بعد.</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <!-- Live Commentary & Match Events Timeline -->
     <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div class="mb-5 flex items-center justify-between">

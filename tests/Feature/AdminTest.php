@@ -183,7 +183,9 @@ class AdminTest extends TestCase
 
         $article = NewsArticle::where('slug', 'thumbnail-test-article')->firstOrFail();
         $this->assertNotNull($article->thumbnail_path);
+        $this->assertStringEndsWith('.webp', $article->thumbnail_path);
         Storage::disk('public')->assertExists($article->thumbnail_path);
+        $this->assertSame('WEBP', substr(Storage::disk('public')->get($article->thumbnail_path), 8, 4));
 
         $this->get('/news/thumbnail-test-article')
             ->assertOk()
@@ -428,7 +430,9 @@ class AdminTest extends TestCase
 
         $club = Club::where('short_name', 'LOGO')->firstOrFail();
         $this->assertNotNull($club->logo_path);
+        $this->assertStringEndsWith('.webp', $club->logo_path);
         Storage::disk('public')->assertExists($club->logo_path);
+        $this->assertSame('WEBP', substr(Storage::disk('public')->get($club->logo_path), 8, 4));
 
         $path = $club->logo_path;
         $this->delete("/admin/clubs/{$club->id}")->assertRedirect('/admin/clubs');
@@ -735,5 +739,75 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('رجل المباراة:')
             ->assertSee('بسام الصرارفي');
+    }
+
+    public function test_admin_can_set_match_squads_and_formations(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::firstOrFail();
+
+        $homeStarter = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'أمين الشرميطي',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 9,
+        ]);
+
+        $homeSub = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'بلال العيفة',
+            'member_type' => 'player',
+            'role' => 'مدافع',
+            'squad_number' => 4,
+        ]);
+
+        $awayStarter = ClubMember::create([
+            'club_id' => $match->away_club_id,
+            'name' => 'يوسف المساكني',
+            'member_type' => 'player',
+            'role' => 'صانع ألعاب',
+            'squad_number' => 7,
+        ]);
+
+        $this->put("/admin/matches/{$match->id}", [
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $match->home_club_id,
+            'away_club_id' => $match->away_club_id,
+            'status' => $match->status,
+            'home_score' => $match->home_score,
+            'away_score' => $match->away_score,
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+            'home_formation' => '4-3-3',
+            'away_formation' => '4-2-3-1',
+            'home_squad' => [
+                'starters' => [$homeStarter->id],
+                // Include homeStarter in substitutes too to verify deduplication, plus awayStarter to verify club filtering
+                'substitutes' => [$homeStarter->id, $homeSub->id, $awayStarter->id],
+            ],
+            'away_squad' => [
+                'starters' => [$awayStarter->id],
+                'substitutes' => [],
+            ],
+        ])->assertRedirect('/admin/matches');
+
+        $match->refresh();
+        $this->assertEquals('4-3-3', $match->home_formation);
+        $this->assertEquals('4-2-3-1', $match->away_formation);
+        $this->assertEquals([$homeStarter->id], $match->home_squad['starters']);
+        $this->assertEquals([$homeSub->id], $match->home_squad['substitutes']);
+        $this->assertEquals([$awayStarter->id], $match->away_squad['starters']);
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSee('تشكيلة الفريقين')
+            ->assertSee('4-3-3')
+            ->assertSee('4-2-3-1')
+            ->assertSee('أمين الشرميطي')
+            ->assertSee('بلال العيفة')
+            ->assertSee('يوسف المساكني');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Services\StandingsService;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +41,12 @@ class ResultController extends Controller
         $match->autoFinishIfElapsed();
         $match->load(['homeClub', 'awayClub', 'manOfTheMatchClub', 'events.club']);
 
-        return view('results.show', compact('match'));
+        $memberIds = $match->squadMemberIds();
+        $squadMembers = $memberIds !== []
+            ? ClubMember::query()->whereIn('id', $memberIds)->get()->keyBy('id')
+            : collect();
+
+        return view('results.show', compact('match', 'squadMembers'));
     }
 
     public function events(LeagueMatch $match): JsonResponse

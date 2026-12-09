@@ -42,6 +42,7 @@ class MatchController extends Controller
                 'kickoff_at' => now()->addDays(3)->setTime(14, 30),
             ]),
             'clubs' => $clubs,
+            'clubMembersByClub' => $this->getClubMembersGrouped(),
         ]);
     }
 
@@ -66,8 +67,30 @@ class MatchController extends Controller
 
         $homePlayers = $this->getClubPlayerNames($match->home_club_id);
         $awayPlayers = $this->getClubPlayerNames($match->away_club_id);
+        $clubMembersByClub = $this->getClubMembersGrouped();
 
-        return view('admin.matches.form', compact('match', 'clubs', 'homePlayers', 'awayPlayers'));
+        return view('admin.matches.form', compact('match', 'clubs', 'homePlayers', 'awayPlayers', 'clubMembersByClub'));
+    }
+
+    /**
+     * @return array<int, array<int, array{id: int, name: string, squad_number: int|null, role: string|null}>>
+     */
+    private function getClubMembersGrouped(): array
+    {
+        return ClubMember::query()
+            ->where('member_type', 'player')
+            ->orderBy('sort_order')
+            ->orderBy('squad_number')
+            ->orderBy('name')
+            ->get(['id', 'club_id', 'name', 'squad_number', 'role'])
+            ->groupBy('club_id')
+            ->map(fn ($members) => $members->map(fn (ClubMember $m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'squad_number' => $m->squad_number,
+                'role' => $m->role,
+            ])->values()->all())
+            ->toArray();
     }
 
     private function getClubPlayerNames(int $clubId): array
@@ -283,6 +306,18 @@ class MatchController extends Controller
             'scorers_rows.*.player' => ['nullable', 'string', 'max:120'],
             'scorers_rows.*.minute' => ['nullable', 'integer', 'min:1', 'max:130'],
             'scorers_rows.*.team' => ['nullable', Rule::in(['home', 'away'])],
+            'home_formation' => ['nullable', 'string', Rule::in(LeagueMatch::FORMATIONS)],
+            'away_formation' => ['nullable', 'string', Rule::in(LeagueMatch::FORMATIONS)],
+            'home_squad' => ['nullable', 'array'],
+            'home_squad.starters' => ['nullable', 'array'],
+            'home_squad.starters.*' => ['integer', 'exists:club_members,id'],
+            'home_squad.substitutes' => ['nullable', 'array'],
+            'home_squad.substitutes.*' => ['integer', 'exists:club_members,id'],
+            'away_squad' => ['nullable', 'array'],
+            'away_squad.starters' => ['nullable', 'array'],
+            'away_squad.starters.*' => ['integer', 'exists:club_members,id'],
+            'away_squad.substitutes' => ['nullable', 'array'],
+            'away_squad.substitutes.*' => ['integer', 'exists:club_members,id'],
         ];
 
         foreach ($statKeys as $key) {
@@ -337,6 +372,11 @@ class MatchController extends Controller
         $validated['scorers'] = $cleanScorers !== [] ? $cleanScorers : null;
         unset($validated['scorers_rows']);
 
+        $validated['home_formation'] = $validated['home_formation'] ?? null;
+        $validated['away_formation'] = $validated['away_formation'] ?? null;
+        $validated['home_squad'] = $this->normalizeSquad($validated['home_squad'] ?? null, (int) $validated['home_club_id']);
+        $validated['away_squad'] = $this->normalizeSquad($validated['away_squad'] ?? null, (int) $validated['away_club_id']);
+
         if ($validated['status'] === 'scheduled') {
             $validated['home_score'] = null;
             $validated['away_score'] = null;
@@ -348,6 +388,50 @@ class MatchController extends Controller
         }
 
         return $validated;
+    }
+
+    /**
+     * @return array{starters: array<int, int>, substitutes: array<int, int>}|null
+     */
+    private function normalizeSquad(?array $squadInput, int $clubId): ?array
+    {
+        if (empty($squadInput)) {
+            return null;
+        }
+
+        $validMemberIds = ClubMember::query()
+            ->where('club_id', $clubId)
+            ->where('member_type', 'player')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $validLookup = array_flip($validMemberIds);
+
+        $starters = collect($squadInput['starters'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => isset($validLookup[$id]))
+            ->unique()
+            ->values()
+            ->all();
+
+        $starterLookup = array_flip($starters);
+
+        $substitutes = collect($squadInput['substitutes'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => isset($validLookup[$id]) && ! isset($starterLookup[$id]))
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($starters === [] && $substitutes === []) {
+            return null;
+        }
+
+        return [
+            'starters' => $starters,
+            'substitutes' => $substitutes,
+        ];
     }
 
     private function syncLiveTiming(array $data, ?LeagueMatch $existing = null): array

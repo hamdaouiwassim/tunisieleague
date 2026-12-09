@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\ClubMember;
+use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,9 @@ use Illuminate\View\View;
 
 class ClubMemberController extends Controller
 {
+    public function __construct(private readonly ImageService $images)
+    {
+    }
     public function index(Request $request): View
     {
         $clubId = $request->integer('club_id') ?: null;
@@ -50,7 +54,7 @@ class ClubMemberController extends Controller
         $data = $this->validateMember($request);
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('members', 'public');
+            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'members');
         }
 
         ClubMember::create($data);
@@ -79,7 +83,7 @@ class ClubMemberController extends Controller
             if ($member->photo_path) {
                 Storage::disk('public')->delete($member->photo_path);
             }
-            $data['photo_path'] = $request->file('photo')->store('members', 'public');
+            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'members');
         }
 
         $member->update($data);

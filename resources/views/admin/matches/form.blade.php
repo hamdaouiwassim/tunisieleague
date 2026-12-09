@@ -360,6 +360,65 @@
 
         <hr class="border-slate-200">
 
+        <!-- Match Squads & Formations -->
+        @php
+            $formations = \App\Models\LeagueMatch::FORMATIONS;
+            $homeStarters = collect(old('home_squad.starters', $match->home_squad['starters'] ?? []))->map(fn($id) => (int) $id)->all();
+            $homeSubs = collect(old('home_squad.substitutes', $match->home_squad['substitutes'] ?? []))->map(fn($id) => (int) $id)->all();
+            $awayStarters = collect(old('away_squad.starters', $match->away_squad['starters'] ?? []))->map(fn($id) => (int) $id)->all();
+            $awaySubs = collect(old('away_squad.substitutes', $match->away_squad['substitutes'] ?? []))->map(fn($id) => (int) $id)->all();
+        @endphp
+        <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4" id="match-squads-builder">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-xs font-extrabold text-slate-800">تشكيلة الفريقين والخطة التكتيكية</h3>
+                    <p class="text-[11px] text-slate-500">اختر الخطة واللاعبين الأساسيين والاحتياطيين لكل فريق من قائمة أعضاء النادي</p>
+                </div>
+                <a href="{{ route('admin.members.index') }}" target="_blank"
+                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                    إدارة لاعبي الأندية ↗
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                @foreach (['home' => ['title' => 'الفريق المضيف', 'formation' => old('home_formation', $match->home_formation), 'starters' => $homeStarters, 'subs' => $homeSubs], 'away' => ['title' => 'الفريق الضيف', 'formation' => old('away_formation', $match->away_formation), 'starters' => $awayStarters, 'subs' => $awaySubs]] as $side => $cfg)
+                    <div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4" data-squad-panel="{{ $side }}">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-xs font-extrabold text-slate-900" data-squad-club-title="{{ $side }}">{{ $cfg['title'] }}</h4>
+                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700" data-squad-counter="{{ $side }}">
+                                أساسي: {{ count($cfg['starters']) }} | احتياط: {{ count($cfg['subs']) }}
+                            </span>
+                        </div>
+
+                        <div>
+                            <label class="mb-1 block text-[11px] font-semibold text-slate-700">الخطة التكتيكية (Formation)</label>
+                            <select name="{{ $side }}_formation" id="{{ $side }}-formation-select"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" dir="ltr">
+                                <option value="">— اختر الخطة —</option>
+                                @foreach ($formations as $formation)
+                                    <option value="{{ $formation }}" @selected($cfg['formation'] === $formation)>{{ $formation }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <p class="mb-1.5 text-[11px] font-bold text-emerald-700">التشكيلة الأساسية (Starters)</p>
+                            <div class="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2"
+                                data-squad-list="{{ $side }}" data-squad-role="starters"></div>
+                        </div>
+
+                        <div>
+                            <p class="mb-1.5 text-[11px] font-bold text-amber-700">دكة البدلاء (Substitutes)</p>
+                            <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2"
+                                data-squad-list="{{ $side }}" data-squad-role="substitutes"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <hr class="border-slate-200">
+
         <!-- Match Statistics -->
         <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <h3 class="text-xs font-extrabold text-slate-700">إحصائيات المباراة (المضيف - الضيف)</h3>
@@ -485,7 +544,134 @@
                     document.querySelectorAll('select[name^="scorers_rows["][name$="[team]"]').forEach((teamSelect) => {
                         teamSelect.value = teamSelect.value === 'home' ? 'away' : 'home';
                     });
+
+                    if (typeof window.__swapSquadSides === 'function') {
+                        window.__swapSquadSides();
+                    }
                 });
+            })();
+
+            (function () {
+                const membersByClub = @json($clubMembersByClub ?? []);
+                const homeSelect = document.getElementById('home-club-select');
+                const awaySelect = document.getElementById('away-club-select');
+                if (!homeSelect || !awaySelect) return;
+
+                const state = {
+                    home: {
+                        starters: new Set(@json($homeStarters)),
+                        substitutes: new Set(@json($homeSubs)),
+                    },
+                    away: {
+                        starters: new Set(@json($awayStarters)),
+                        substitutes: new Set(@json($awaySubs)),
+                    },
+                };
+
+                const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+
+                const updateCounter = (side) => {
+                    const el = document.querySelector(`[data-squad-counter="${side}"]`);
+                    if (!el) return;
+                    el.textContent = `أساسي: ${state[side].starters.size} | احتياط: ${state[side].substitutes.size}`;
+                };
+
+                const renderSide = (side) => {
+                    const clubSelect = side === 'home' ? homeSelect : awaySelect;
+                    const clubId = clubSelect.value;
+                    const clubName = clubSelect.options[clubSelect.selectedIndex]?.text?.trim() || (side === 'home' ? 'الفريق المضيف' : 'الفريق الضيف');
+                    const titleEl = document.querySelector(`[data-squad-club-title="${side}"]`);
+                    if (titleEl) {
+                        titleEl.textContent = `${side === 'home' ? 'المضيف' : 'الضيف'}: ${clubName}`;
+                    }
+
+                    const players = membersByClub[clubId] || [];
+
+                    ['starters', 'substitutes'].forEach((role) => {
+                        const container = document.querySelector(`[data-squad-list="${side}"][data-squad-role="${role}"]`);
+                        if (!container) return;
+
+                        if (players.length === 0) {
+                            container.innerHTML = '<p class="py-2 text-center text-[11px] text-slate-400">لا يوجد لاعبون مسجلون لهذا النادي حالياً.</p>';
+                            return;
+                        }
+
+                        container.innerHTML = players.map((p) => {
+                            const checked = state[side][role].has(p.id) ? 'checked' : '';
+                            const numBadge = p.squad_number ? `<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-800 font-mono text-[10px] font-bold text-white">${escapeHtml(p.squad_number)}</span>` : '';
+                            const roleText = p.role ? `<span class="text-[10px] text-slate-500">(${escapeHtml(p.role)})</span>` : '';
+                            return `
+                                <label class="flex cursor-pointer items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 text-xs hover:bg-slate-100 border border-slate-100">
+                                    <span class="flex items-center gap-2">
+                                        <input type="checkbox" name="${side}_squad[${role}][]" value="${p.id}" ${checked}
+                                            data-squad-side="${side}" data-squad-role="${role}" data-member-id="${p.id}"
+                                            class="rounded border-slate-300 text-red-600">
+                                        ${numBadge}
+                                        <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
+                                    </span>
+                                    ${roleText}
+                                </label>
+                            `;
+                        }).join('');
+                    });
+
+                    updateCounter(side);
+                };
+
+                document.getElementById('match-squads-builder')?.addEventListener('change', (e) => {
+                    const cb = e.target;
+                    if (!cb.matches('input[type="checkbox"][data-squad-side]')) return;
+
+                    const side = cb.getAttribute('data-squad-side');
+                    const role = cb.getAttribute('data-squad-role');
+                    const otherRole = role === 'starters' ? 'substitutes' : 'starters';
+                    const memberId = parseInt(cb.getAttribute('data-member-id'), 10);
+
+                    if (cb.checked) {
+                        state[side][role].add(memberId);
+                        if (state[side][otherRole].has(memberId)) {
+                            state[side][otherRole].delete(memberId);
+                            const otherCb = document.querySelector(`input[data-squad-side="${side}"][data-squad-role="${otherRole}"][data-member-id="${memberId}"]`);
+                            if (otherCb) otherCb.checked = false;
+                        }
+                    } else {
+                        state[side][role].delete(memberId);
+                    }
+
+                    updateCounter(side);
+                });
+
+                homeSelect.addEventListener('change', () => {
+                    state.home.starters.clear();
+                    state.home.substitutes.clear();
+                    renderSide('home');
+                });
+
+                awaySelect.addEventListener('change', () => {
+                    state.away.starters.clear();
+                    state.away.substitutes.clear();
+                    renderSide('away');
+                });
+
+                window.__swapSquadSides = () => {
+                    const homeForm = document.getElementById('home-formation-select');
+                    const awayForm = document.getElementById('away-formation-select');
+                    if (homeForm && awayForm) {
+                        const tmpF = homeForm.value;
+                        homeForm.value = awayForm.value;
+                        awayForm.value = tmpF;
+                    }
+                    const tmpState = state.home;
+                    state.home = state.away;
+                    state.away = tmpState;
+                    renderSide('home');
+                    renderSide('away');
+                };
+
+                renderSide('home');
+                renderSide('away');
             })();
         </script>
 

@@ -62,6 +62,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const phase = el.getAttribute('data-phase') || '';
                 const startedAt = el.getAttribute('data-started-at');
                 const showSeconds = el.getAttribute('data-show-seconds') === 'true';
+                const addedTime = parseInt(el.getAttribute('data-added-time') || '0', 10) || 0;
+                const autoFinish = el.getAttribute('data-auto-finish') === 'true';
 
                 if (phase === 'halftime') {
                     el.textContent = "استراحة (45')";
@@ -82,7 +84,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const minute = baseMinute + Math.floor(elapsedSec / 60);
                 const sec = String(elapsedSec % 60).padStart(2, '0');
 
-                el.textContent = showSeconds ? `${minute}' (${String(minute - 1).padStart(2, '0')}:${sec})` : `مباشر ${minute}'`;
+                if (phase === 'second_half' && autoFinish && minute >= 90 + addedTime) {
+                    el.textContent = 'انتهت';
+                    return;
+                }
+
+                const minuteDisplay = (phase === 'second_half' && minute > 90 && addedTime > 0)
+                    ? `90+${minute - 90}'`
+                    : `${minute}'`;
+
+                el.textContent = showSeconds
+                    ? `${minuteDisplay} (${String(minute - 1).padStart(2, '0')}:${sec})`
+                    : `مباشر ${minuteDisplay}`;
             });
         };
 
@@ -148,5 +161,48 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         syncState();
+    });
+
+    // Global loading spinner for all form submit buttons
+    const spinnerSvg = '<svg class="h-4 w-4 animate-spin shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+
+    document.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) {
+            return;
+        }
+
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+
+        const submitBtn = e.submitter instanceof HTMLButtonElement
+            ? e.submitter
+            : form.querySelector('button[type="submit"], button:not([type])');
+
+        if (!submitBtn || submitBtn.dataset.loadingActive === 'true') {
+            return;
+        }
+
+        submitBtn.dataset.loadingActive = 'true';
+        submitBtn.dataset.originalHtml = submitBtn.innerHTML;
+        submitBtn.classList.add('inline-flex', 'items-center', 'justify-center', 'gap-2', 'opacity-80', 'cursor-wait');
+        submitBtn.innerHTML = `${spinnerSvg}<span>${submitBtn.textContent.trim()}</span>`;
+
+        setTimeout(() => {
+            submitBtn.disabled = true;
+        }, 0);
+    });
+
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        document.querySelectorAll('[data-loading-active="true"]').forEach((btn) => {
+            btn.disabled = false;
+            btn.dataset.loadingActive = 'false';
+            btn.classList.remove('opacity-80', 'cursor-wait');
+            if (btn.dataset.originalHtml) {
+                btn.innerHTML = btn.dataset.originalHtml;
+            }
+        });
     });
 });

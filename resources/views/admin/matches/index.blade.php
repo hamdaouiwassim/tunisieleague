@@ -8,6 +8,12 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">إضافة المباريات، تحديث النتائج المباشرة والإحصائيات (يتحدث جدول الترتيب تلقائياً).</p>
         <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.recalculate') }}">
+                @csrf
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50">
+                    إعادة احتساب الترتيب والهدافين
+                </button>
+            </form>
             <form method="POST" action="{{ route('admin.matches.destroy-selected') }}" data-bulk-form>
                 @csrf
                 @method('DELETE')
@@ -67,6 +73,8 @@
                                             data-live-clock
                                             data-phase="{{ $match->match_phase }}"
                                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                                            data-added-time="{{ $match->added_time ?? 0 }}"
+                                            data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                                             data-show-seconds="true"
                                         >
                                             @if ($match->match_phase === 'halftime')

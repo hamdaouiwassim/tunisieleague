@@ -33,6 +33,8 @@
                             data-live-clock
                             data-phase="{{ $match->match_phase }}"
                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                            data-added-time="{{ $match->added_time ?? 0 }}"
+                            data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                             data-show-seconds="true"
                         >
                             @if ($match->match_phase === 'halftime')

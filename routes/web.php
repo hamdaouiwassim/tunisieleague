@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MatchController as AdminMatchController;
 use App\Http\Controllers\Admin\NewsController as AdminNewsController;
 use App\Http\Controllers\Admin\ScorerController as AdminScorerController;
+use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\TransferController as AdminTransferController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\HomeController;
@@ -24,6 +25,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::post('/recalculate', [DashboardController::class, 'recalculate'])->name('recalculate');
         Route::delete('/clubs/destroy-selected', [AdminClubController::class, 'destroySelected'])->name('clubs.destroy-selected');
         Route::resource('clubs', AdminClubController::class)->except(['show']);
         Route::delete('/members/destroy-selected', [AdminClubMemberController::class, 'destroySelected'])->name('members.destroy-selected');
@@ -45,6 +47,8 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::delete('/transfers/destroy-selected', [AdminTransferController::class, 'destroySelected'])->name('transfers.destroy-selected');
         Route::delete('/transfers/destroy-all', [AdminTransferController::class, 'destroyAll'])->name('transfers.destroy-all');
         Route::resource('transfers', AdminTransferController::class)->except(['show']);
+        Route::get('/settings', [AdminSettingController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [AdminSettingController::class, 'update'])->name('settings.update');
     });
 });
 

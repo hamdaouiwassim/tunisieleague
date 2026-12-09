@@ -21,6 +21,8 @@ class ClubController extends Controller
 
     public function show(string $slug): View
     {
+        LeagueMatch::autoFinishElapsedMatches();
+
         $club = Club::query()
             ->with(['staff', 'players'])
             ->where('slug', $slug)

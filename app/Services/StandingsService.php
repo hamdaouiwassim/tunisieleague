@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Club;
 use App\Models\LeagueMatch;
+use App\Models\SiteSetting;
 use Illuminate\Support\Collection;
 
 class StandingsService
@@ -13,8 +14,9 @@ class StandingsService
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function getTable(string $season = '2025-2026'): Collection
+    public function getTable(?string $season = null): Collection
     {
+        $season ??= SiteSetting::currentSeason();
         $clubs = Club::query()->get()->keyBy('id');
 
         $table = $clubs->mapWithKeys(fn (Club $club) => [

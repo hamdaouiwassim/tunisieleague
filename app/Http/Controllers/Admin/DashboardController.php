@@ -5,14 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\LeagueMatch;
+use App\Models\LeagueScorer;
 use App\Models\NewsArticle;
+use App\Models\SiteSetting;
 use App\Models\Transfer;
+use App\Services\StandingsService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __invoke(): View
     {
+        LeagueMatch::autoFinishElapsedMatches();
+
         $stats = [
             'clubs' => Club::count(),
             'news' => NewsArticle::count(),
@@ -27,5 +33,86 @@ class DashboardController extends Controller
         $recentMatches = LeagueMatch::with(['homeClub', 'awayClub'])->orderByDesc('round')->limit(5)->get();
 
         return view('admin.dashboard', compact('stats', 'recentNews', 'recentMatches'));
+    }
+
+    public function recalculate(StandingsService $standingsService): RedirectResponse
+    {
+        $season = SiteSetting::currentSeason();
+
+        LeagueMatch::autoFinishElapsedMatches();
+
+        $finishedMatches = LeagueMatch::query()
+            ->where('season', $season)
+            ->where('status', 'finished')
+            ->get();
+
+        $scorerTotals = [];
+        foreach ($finishedMatches as $match) {
+            $seenInMatch = [];
+            foreach ($match->scorers ?? [] as $scorer) {
+                $playerName = is_array($scorer['player'] ?? null)
+                    ? trim((string) ($scorer['player']['ar'] ?? $scorer['player']['en'] ?? ''))
+                    : trim((string) ($scorer['player'] ?? ''));
+
+                if ($playerName === '') {
+                    continue;
+                }
+
+                $clubId = ($scorer['team'] ?? 'home') === 'away'
+                    ? $match->away_club_id
+                    : $match->home_club_id;
+
+                $key = "{$clubId}|{$playerName}";
+                if (! isset($scorerTotals[$key])) {
+                    $scorerTotals[$key] = [
+                        'club_id' => $clubId,
+                        'player_name' => $playerName,
+                        'goals' => 0,
+                        'matches' => 0,
+                    ];
+                }
+                $scorerTotals[$key]['goals']++;
+
+                if (! isset($seenInMatch[$key])) {
+                    $scorerTotals[$key]['matches']++;
+                    $seenInMatch[$key] = true;
+                }
+            }
+        }
+
+        LeagueScorer::query()
+            ->where('season', $season)
+            ->update(['goals' => 0]);
+
+        foreach ($scorerTotals as $entry) {
+            $record = LeagueScorer::firstOrCreate(
+                [
+                    'season' => $season,
+                    'club_id' => $entry['club_id'],
+                    'player_name' => $entry['player_name'],
+                ],
+                [
+                    'goals' => 0,
+                    'assists' => 0,
+                    'penalties' => 0,
+                    'matches_played' => 0,
+                ]
+            );
+
+            $record->update([
+                'goals' => $entry['goals'],
+                'matches_played' => max($record->matches_played, $entry['matches']),
+            ]);
+        }
+
+        LeagueMatch::query()
+            ->where('season', $season)
+            ->where('status', 'finished')
+            ->update(['scorers_synced' => true]);
+
+        $standings = $standingsService->getTable($season);
+        $leader = $standings->first()['club']?->translate('name', 'ar') ?? '—';
+
+        return back()->with('success', "تمت إعادة احتساب الترتيب والهدافين من قاعدة البيانات (المتصدر: {$leader}).");
     }
 }

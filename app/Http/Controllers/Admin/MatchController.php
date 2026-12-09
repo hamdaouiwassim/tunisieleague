@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\LeagueMatch;
 use App\Models\MatchEvent;
+use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,8 @@ class MatchController extends Controller
 {
     public function index(): View
     {
+        LeagueMatch::autoFinishElapsedMatches();
+
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
             ->orderByDesc('round')
@@ -30,9 +33,11 @@ class MatchController extends Controller
 
         return view('admin.matches.form', [
             'match' => new LeagueMatch([
-                'season' => '2025-2026',
+                'season' => SiteSetting::currentSeason(),
                 'round' => 15,
                 'status' => 'scheduled',
+                'added_time' => 0,
+                'auto_finish' => true,
                 'kickoff_at' => now()->addDays(3)->setTime(14, 30),
             ]),
             'clubs' => $clubs,
@@ -43,13 +48,18 @@ class MatchController extends Controller
     {
         $data = $this->validateMatch($request);
         $data = $this->syncLiveTiming($data);
-        LeagueMatch::create($data);
+        $match = LeagueMatch::create($data);
+
+        if ($match->status === 'finished') {
+            $match->syncScorersToLeaderboard();
+        }
 
         return redirect()->route('admin.matches.index')->with('success', 'تمت إضافة المباراة بنجاح.');
     }
 
     public function edit(LeagueMatch $match): View
     {
+        $match->autoFinishIfElapsed();
         $match->load(['homeClub', 'awayClub', 'events.club']);
         $clubs = Club::query()->orderBy('short_name')->get();
 
@@ -61,6 +71,10 @@ class MatchController extends Controller
         $data = $this->validateMatch($request);
         $data = $this->syncLiveTiming($data, $match);
         $match->update($data);
+
+        if ($match->status === 'finished') {
+            $match->syncScorersToLeaderboard();
+        }
 
         return redirect()->route('admin.matches.index')->with('success', 'تم تحديث المباراة بنجاح.');
     }
@@ -142,7 +156,9 @@ class MatchController extends Controller
             'away_score' => $match->away_score ?? 0,
         ]);
 
-        return back()->with('success', 'تم إنهاء المباراة وتحديث جدول الترتيب.');
+        $match->syncScorersToLeaderboard();
+
+        return back()->with('success', 'تم إنهاء المباراة وتحديث جدول الترتيب والهدافين.');
     }
 
     public function storeEvent(Request $request, LeagueMatch $match): RedirectResponse
@@ -227,6 +243,8 @@ class MatchController extends Controller
             'away_score' => ['nullable', 'integer', 'min:0', 'max:30'],
             'status' => ['required', Rule::in(['scheduled', 'live', 'finished'])],
             'minute' => ['nullable', 'integer', 'min:1', 'max:130'],
+            'added_time' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'auto_finish' => ['nullable', 'boolean'],
             'kickoff_at' => ['required', 'date'],
             'venue.ar' => ['nullable', 'string', 'max:150'],
             'scorers_rows' => ['nullable', 'array'],
@@ -241,6 +259,8 @@ class MatchController extends Controller
         }
 
         $validated = $request->validate($rules);
+        $validated['added_time'] = (int) ($validated['added_time'] ?? 0);
+        $validated['auto_finish'] = $request->boolean('auto_finish');
 
         if (empty($validated['venue']['ar'] ?? null)) {
             $homeClub = Club::find($validated['home_club_id']);

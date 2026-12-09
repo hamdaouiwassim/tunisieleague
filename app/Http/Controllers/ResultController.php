@@ -12,6 +12,8 @@ class ResultController extends Controller
 {
     public function index(Request $request, StandingsService $standingsService): View
     {
+        LeagueMatch::autoFinishElapsedMatches();
+
         $round = $request->integer('round') ?: null;
         $status = $request->string('status')->toString();
 
@@ -37,6 +39,7 @@ class ResultController extends Controller
 
     public function show(LeagueMatch $match): View
     {
+        $match->autoFinishIfElapsed();
         $match->load(['homeClub', 'awayClub', 'events.club']);
 
         return view('results.show', compact('match'));
@@ -44,6 +47,7 @@ class ResultController extends Controller
 
     public function events(LeagueMatch $match): JsonResponse
     {
+        $match->autoFinishIfElapsed();
         $match->load(['events.club']);
 
         return response()->json([

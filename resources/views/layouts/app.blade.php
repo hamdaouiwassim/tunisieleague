@@ -55,7 +55,7 @@
             <div class="flex items-center gap-2">
                 <span class="inline-block h-2 w-2 rounded-full bg-red-600"></span>
                 <span class="font-semibold text-white">{{ __('messages.league_name') }}</span>
-                <span class="hidden text-slate-400 sm:inline">• {{ __('messages.season') }}</span>
+                <span class="hidden text-slate-400 sm:inline">• موسم {{ \App\Models\SiteSetting::currentSeason() }}</span>
             </div>
 
             <div class="flex items-center gap-4">
@@ -86,7 +86,7 @@
                         {{ __('messages.site_short') }}
                     </span>
                     <span class="hidden text-[11px] text-slate-500 sm:block">
-                        {{ __('messages.season') }}
+                        موسم {{ \App\Models\SiteSetting::currentSeason() }}
                     </span>
                 </div>
             </a>

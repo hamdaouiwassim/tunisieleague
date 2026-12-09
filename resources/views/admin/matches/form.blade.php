@@ -17,6 +17,8 @@
                             data-live-clock
                             data-phase="{{ $match->match_phase }}"
                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                            data-added-time="{{ $match->added_time ?? 0 }}"
+                            data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                             data-show-seconds="true"
                         >
                             {{ $match->match_phase === 'halftime' ? "استراحة (45')" : $match->currentMinute() . "'" }}
@@ -193,9 +195,20 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1">أهداف الضيف</label>
                 <input type="number" name="away_score" value="{{ old('away_score', $match->away_score) }}" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة (للمباشر)</label>
                 <input type="number" name="minute" value="{{ old('minute', $match->status === 'live' ? $match->currentMinute() : $match->minute) }}" min="1" max="130" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الوقت بدل الضائع (دقائق)</label>
+                <input type="number" name="added_time" value="{{ old('added_time', $match->added_time ?? 0) }}" min="0" max="30" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="flex items-end pb-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                    <input type="checkbox" name="auto_finish" value="1" @checked(old('auto_finish', $match->exists ? $match->auto_finish : true)) class="rounded border-slate-300 text-red-600">
+                    <span>إنهاء تلقائي عند 90 + بدل الضائع</span>
+                </label>
             </div>
         </div>
 

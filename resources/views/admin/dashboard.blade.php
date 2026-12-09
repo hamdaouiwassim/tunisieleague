@@ -4,6 +4,16 @@
 @section('heading', 'لوحة التحكم')
 
 @section('content')
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <p class="text-xs font-semibold text-slate-600">مزامنة الترتيب وإحصائيات الهدافين مباشرة من المباريات المنتهية في قاعدة البيانات.</p>
+        <form method="POST" action="{{ route('admin.recalculate') }}">
+            @csrf
+            <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
+                إعادة احتساب الترتيب والهدافين
+            </button>
+        </form>
+    </div>
+
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <span class="text-xs font-semibold text-slate-500">الأندية</span>

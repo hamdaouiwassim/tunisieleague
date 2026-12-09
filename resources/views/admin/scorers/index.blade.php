@@ -8,6 +8,12 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">إدارة ترتيب الهدافين والتمريرات الحاسمة وضربات الجزاء.</p>
         <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.recalculate') }}">
+                @csrf
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50">
+                    إعادة احتساب الترتيب والهدافين
+                </button>
+            </form>
             <form method="POST" action="{{ route('admin.scorers.destroy-selected') }}" data-bulk-form>
                 @csrf
                 @method('DELETE')

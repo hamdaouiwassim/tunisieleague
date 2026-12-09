@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\LeagueScorer;
+use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,7 +28,7 @@ class ScorerController extends Controller
     {
         $clubs = Club::query()->orderBy('short_name')->get();
         $scorer = new LeagueScorer([
-            'season' => '2025-2026',
+            'season' => SiteSetting::currentSeason(),
             'goals' => 0,
             'assists' => 0,
             'penalties' => 0,

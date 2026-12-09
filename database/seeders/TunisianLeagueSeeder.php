@@ -7,6 +7,7 @@ use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Models\LeagueScorer;
 use App\Models\NewsArticle;
+use App\Models\SiteSetting;
 use App\Models\Transfer;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -16,6 +17,8 @@ class TunisianLeagueSeeder extends Seeder
 {
     public function run(): void
     {
+        SiteSetting::setValue('current_season', '2025-2026');
+
         User::firstOrCreate(
             ['email' => 'admin@tunisieleague.tn'],
             [
@@ -281,6 +284,7 @@ class TunisianLeagueSeeder extends Seeder
                 'status' => $m['status'],
                 'match_phase' => $matchPhase,
                 'minute' => $minute,
+                'scorers_synced' => $m['status'] === 'finished',
                 'period_started_at' => $periodStartedAt,
                 'venue' => $home->stadium,
                 'scorers' => $m['scorers'] ?? null,

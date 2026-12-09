@@ -501,4 +501,149 @@ class AdminTest extends TestCase
             $this->assertDatabaseMissing('clubs', ['id' => $id]);
         }
     }
+
+    public function test_admin_can_update_current_season_setting(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/admin/settings')
+            ->assertOk()
+            ->assertSee('2025-2026');
+
+        $this->put('/admin/settings', [
+            'current_season' => '2026-2027',
+            'sync_existing' => '1',
+        ])->assertRedirect('/admin/settings');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('موسم 2026-2027');
+
+        $this->get('/admin/matches/create')
+            ->assertOk()
+            ->assertSee('value="2026-2027"', false);
+
+        $this->assertEquals(0, LeagueMatch::where('season', '!=', '2026-2027')->count());
+        $this->assertEquals(0, LeagueScorer::where('season', '!=', '2026-2027')->count());
+    }
+
+    public function test_match_auto_finishes_when_90_plus_added_time_elapsed(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+
+        // Set live in 2nd half with 4 min added time and auto_finish = true, started 49 mins ago (min 95 >= 94)
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'home_score' => 1,
+            'away_score' => 1,
+            'minute' => 95,
+            'added_time' => 4,
+            'auto_finish' => true,
+            'period_started_at' => now()->subMinutes(49),
+        ]);
+
+        $this->get('/results')->assertOk();
+
+        $match->refresh();
+        $this->assertEquals('finished', $match->status);
+        $this->assertEquals('finished', $match->match_phase);
+        $this->assertEquals(94, $match->minute);
+        $this->assertNull($match->period_started_at);
+
+        // When auto_finish is false, match remains live past 90 + added_time
+        $otherMatch = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+        $otherMatch->update([
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'home_score' => 0,
+            'away_score' => 0,
+            'minute' => 96,
+            'added_time' => 3,
+            'auto_finish' => false,
+            'period_started_at' => now()->subMinutes(50),
+        ]);
+
+        $this->get('/results')->assertOk();
+
+        $otherMatch->refresh();
+        $this->assertEquals('live', $otherMatch->status);
+    }
+
+    public function test_finishing_match_recalculates_standings_and_syncs_player_goals(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $ess = Club::where('short_name', 'ESS')->firstOrFail();
+
+        $beforeTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $beforePoints = $beforeTable[$est->id]['points'];
+        $beforeBelailiGoals = LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals');
+
+        $match = LeagueMatch::where('home_club_id', $est->id)->where('away_club_id', $ess->id)->where('status', 'scheduled')->firstOrFail();
+
+        $this->post("/admin/matches/{$match->id}/start")->assertRedirect();
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'goal',
+            'minute' => 15,
+            'club_id' => $est->id,
+            'player_name' => 'يوسف البلايلي',
+            'description' => 'هدف أول للترجي',
+        ])->assertRedirect();
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'goal',
+            'minute' => 70,
+            'club_id' => $est->id,
+            'player_name' => 'هداف جديد',
+            'description' => 'هدف ثاني للترجي',
+        ])->assertRedirect();
+
+        // Finish match -> recalculates standings & syncs player goals
+        $this->post("/admin/matches/{$match->id}/finish")->assertRedirect();
+
+        $afterTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $this->assertEquals($beforePoints + 3, $afterTable[$est->id]['points']);
+
+        $this->assertEquals(
+            $beforeBelailiGoals + 1,
+            LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals')
+        );
+        $this->assertEquals(
+            1,
+            LeagueScorer::where('club_id', $est->id)->where('player_name', 'هداف جديد')->value('goals')
+        );
+
+        // Calling finish again must not double-count goals
+        $this->post("/admin/matches/{$match->id}/finish")->assertRedirect();
+        $this->assertEquals(
+            $beforeBelailiGoals + 1,
+            LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals')
+        );
+    }
+
+    public function test_admin_can_recalculate_standings_and_scorers_from_database(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Corrupt a scorer goal count in DB manually
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        LeagueScorer::where('club_id', $est->id)
+            ->where('player_name', 'يوسف البلايلي')
+            ->update(['goals' => 99]);
+
+        $this->post('/admin/recalculate')->assertRedirect();
+
+        // In seeded finished matches, يوسف البلايلي has 1 goal (Round 13 EST vs CA)
+        $this->assertEquals(
+            1,
+            LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals')
+        );
+    }
 }

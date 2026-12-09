@@ -13,6 +13,8 @@ class HomeController extends Controller
 {
     public function __invoke(StandingsService $standingsService): View
     {
+        LeagueMatch::autoFinishElapsedMatches();
+
         $featuredNews = NewsArticle::query()
             ->with('club')
             ->where('is_featured', true)

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Club;
 use App\Models\LeagueScorer;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -16,6 +17,7 @@ class ScorerController extends Controller
 
         $scorers = LeagueScorer::query()
             ->with('club')
+            ->where('season', SiteSetting::currentSeason())
             ->when($clubSlug !== '', fn ($q) => $q->whereHas('club', fn ($c) => $c->where('slug', $clubSlug)))
             ->orderByDesc('goals')
             ->orderByDesc('assists')

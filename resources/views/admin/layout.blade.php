@@ -40,6 +40,7 @@
                         ['route' => 'admin.transfers.index', 'label' => 'الانتقالات', 'active' => request()->routeIs('admin.transfers.*')],
                         ['route' => 'admin.clubs.index', 'label' => 'الأندية', 'active' => request()->routeIs('admin.clubs.*')],
                         ['route' => 'admin.members.index', 'label' => 'الطاقم واللاعبون', 'active' => request()->routeIs('admin.members.*')],
+                        ['route' => 'admin.settings.edit', 'label' => 'إعدادات الموسم', 'active' => request()->routeIs('admin.settings.*')],
                     ];
                 @endphp
                 @foreach ($links as $link)

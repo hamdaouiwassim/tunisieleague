@@ -21,6 +21,9 @@ class LeagueMatch extends Model
         'status',
         'match_phase',
         'minute',
+        'added_time',
+        'auto_finish',
+        'scorers_synced',
         'period_started_at',
         'venue',
         'scorers',
@@ -35,6 +38,9 @@ class LeagueMatch extends Model
             'home_score' => 'integer',
             'away_score' => 'integer',
             'minute' => 'integer',
+            'added_time' => 'integer',
+            'auto_finish' => 'boolean',
+            'scorers_synced' => 'boolean',
             'period_started_at' => 'datetime',
             'venue' => 'array',
             'scorers' => 'array',
@@ -81,5 +87,109 @@ class LeagueMatch extends Model
         }
 
         return $this->minute ?? 1;
+    }
+
+    public function finishMinute(): int
+    {
+        return 90 + ($this->added_time ?? 0);
+    }
+
+    public function autoFinishIfElapsed(): bool
+    {
+        if (
+            $this->status !== 'live'
+            || ! $this->auto_finish
+            || $this->match_phase !== 'second_half'
+            || ! $this->period_started_at
+        ) {
+            return false;
+        }
+
+        $minute = $this->currentMinute();
+        $finishMinute = $this->finishMinute();
+
+        if ($minute !== null && $minute >= $finishMinute) {
+            $this->update([
+                'status' => 'finished',
+                'match_phase' => 'finished',
+                'period_started_at' => null,
+                'minute' => $finishMinute,
+                'home_score' => $this->home_score ?? 0,
+                'away_score' => $this->away_score ?? 0,
+            ]);
+
+            $this->syncScorersToLeaderboard();
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function syncScorersToLeaderboard(): void
+    {
+        if ($this->status !== 'finished' || $this->scorers_synced) {
+            return;
+        }
+
+        $counts = [];
+        foreach ($this->scorers ?? [] as $scorer) {
+            $playerName = is_array($scorer['player'] ?? null)
+                ? trim((string) ($scorer['player']['ar'] ?? $scorer['player']['en'] ?? ''))
+                : trim((string) ($scorer['player'] ?? ''));
+
+            if ($playerName === '') {
+                continue;
+            }
+
+            $clubId = ($scorer['team'] ?? 'home') === 'away'
+                ? $this->away_club_id
+                : $this->home_club_id;
+
+            $key = "{$clubId}|{$playerName}";
+            if (! isset($counts[$key])) {
+                $counts[$key] = [
+                    'club_id' => $clubId,
+                    'player_name' => $playerName,
+                    'goals' => 0,
+                ];
+            }
+            $counts[$key]['goals']++;
+        }
+
+        foreach ($counts as $entry) {
+            $record = LeagueScorer::firstOrCreate(
+                [
+                    'season' => $this->season,
+                    'club_id' => $entry['club_id'],
+                    'player_name' => $entry['player_name'],
+                ],
+                [
+                    'goals' => 0,
+                    'assists' => 0,
+                    'penalties' => 0,
+                    'matches_played' => 0,
+                ]
+            );
+
+            $record->increment('goals', $entry['goals']);
+            $record->increment('matches_played', 1);
+        }
+
+        $this->forceFill(['scorers_synced' => true])->saveQuietly();
+    }
+
+    public static function autoFinishElapsedMatches(): void
+    {
+        $matches = static::query()
+            ->where('status', 'live')
+            ->where('auto_finish', true)
+            ->where('match_phase', 'second_half')
+            ->whereNotNull('period_started_at')
+            ->get();
+
+        foreach ($matches as $match) {
+            $match->autoFinishIfElapsed();
+        }
     }
 }

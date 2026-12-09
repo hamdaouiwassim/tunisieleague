@@ -34,7 +34,7 @@ class ClubController extends Controller
                 $q->where('home_club_id', $club->id)
                     ->orWhere('away_club_id', $club->id);
             })
-            ->orderByDesc('round')
+            ->orderByDesc('kickoff_at')
             ->limit(6)
             ->get();
 

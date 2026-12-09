@@ -156,9 +156,6 @@
                     </svg>
                     <span>فيسبوك</span>
                 </a>
-                <a href="{{ route('admin.dashboard') }}" class="font-semibold text-slate-700 hover:text-red-700">
-                    {{ __('messages.footer.admin') }}
-                </a>
             </div>
         </div>
     </footer>

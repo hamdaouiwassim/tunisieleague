@@ -58,7 +58,10 @@
 
         <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-2">
             <a href="{{ route('clubs.show', ['slug' => $match->homeClub->slug]) }}" class="flex flex-col items-center gap-2 text-center hover:text-red-700 sm:flex-row sm:justify-end sm:text-end">
-                <span class="text-base font-extrabold text-slate-900 sm:text-xl">{{ $homeName }}</span>
+                <span class="text-base font-extrabold text-slate-900 sm:text-xl">
+                    <span class="sm:hidden">{{ $match->homeClub->short_name }}</span>
+                    <span class="hidden sm:inline">{{ $homeName }}</span>
+                </span>
                 <x-club-badge :club="$match->homeClub" size="lg" />
             </a>
 
@@ -72,7 +75,10 @@
 
             <a href="{{ route('clubs.show', ['slug' => $match->awayClub->slug]) }}" class="flex flex-col-reverse items-center gap-2 text-center hover:text-red-700 sm:flex-row sm:justify-start sm:text-start">
                 <x-club-badge :club="$match->awayClub" size="lg" />
-                <span class="text-base font-extrabold text-slate-900 sm:text-xl">{{ $awayName }}</span>
+                <span class="text-base font-extrabold text-slate-900 sm:text-xl">
+                    <span class="sm:hidden">{{ $match->awayClub->short_name }}</span>
+                    <span class="hidden sm:inline">{{ $awayName }}</span>
+                </span>
             </a>
         </div>
 

@@ -138,7 +138,10 @@
                                         <a href="{{ route('clubs.show', ['slug' => $row['club']->slug]) }}"
                                             class="flex items-center gap-2 font-semibold text-slate-900 hover:text-red-700">
                                             <x-club-badge :club="$row['club']" size="sm" />
-                                            <span class="truncate max-w-[9rem]">{{ $row['club']->translate('name') }}</span>
+                                            <span class="truncate max-w-[9rem]">
+                                                <span class="sm:hidden">{{ $row['club']->short_name }}</span>
+                                                <span class="hidden sm:inline">{{ $row['club']->translate('name') }}</span>
+                                            </span>
                                         </a>
                                     </td>
                                     <td class="py-2.5 text-center text-slate-600">{{ $row['played'] }}</td>
@@ -172,7 +175,10 @@
                                 <x-club-badge :club="$scorer->club" size="sm" />
                                 <div class="truncate">
                                     <p class="truncate text-xs font-bold text-slate-900">{{ $scorer->player_name }}</p>
-                                    <p class="truncate text-[11px] text-slate-500">{{ $scorer->club->translate('name') }}</p>
+                                    <p class="truncate text-[11px] text-slate-500">
+                                        <span class="sm:hidden">{{ $scorer->club->short_name }}</span>
+                                        <span class="hidden sm:inline">{{ $scorer->club->translate('name') }}</span>
+                                    </p>
                                 </div>
                             </div>
                             <span class="shrink-0 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700">

@@ -39,7 +39,8 @@
     <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <a href="{{ route('clubs.show', ['slug' => $match->homeClub->slug]) }}" class="min-w-0 flex items-center justify-end gap-2 text-end hover:text-red-700">
             <span class="truncate text-sm font-semibold text-slate-900">
-                {{ $match->homeClub->translate('name') }}
+                <span class="sm:hidden">{{ $match->homeClub->short_name }}</span>
+                <span class="hidden sm:inline">{{ $match->homeClub->translate('name') }}</span>
             </span>
             <x-club-badge :club="$match->homeClub" size="sm" />
         </a>
@@ -55,7 +56,8 @@
         <a href="{{ route('clubs.show', ['slug' => $match->awayClub->slug]) }}" class="min-w-0 flex items-center justify-start gap-2 text-start hover:text-red-700">
             <x-club-badge :club="$match->awayClub" size="sm" />
             <span class="truncate text-sm font-semibold text-slate-900">
-                {{ $match->awayClub->translate('name') }}
+                <span class="sm:hidden">{{ $match->awayClub->short_name }}</span>
+                <span class="hidden sm:inline">{{ $match->awayClub->translate('name') }}</span>
             </span>
         </a>
     </div>

@@ -27,8 +27,6 @@ class ResultController extends Controller
             ->with(['homeClub', 'awayClub'])
             ->when($round, fn ($q) => $q->where('round', $round))
             ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
-            ->orderByDesc('round')
-            ->orderByRaw("CASE status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END")
             ->orderByDesc('kickoff_at')
             ->get();
 

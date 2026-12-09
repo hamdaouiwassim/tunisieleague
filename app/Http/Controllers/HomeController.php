@@ -39,8 +39,6 @@ class HomeController extends Controller
 
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
-            ->orderByRaw("CASE status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END")
-            ->orderByDesc('round')
             ->orderByDesc('kickoff_at')
             ->limit(6)
             ->get();

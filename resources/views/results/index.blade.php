@@ -96,7 +96,10 @@
                             <td class="py-3 px-2">
                                 <a href="{{ route('clubs.show', ['slug' => $row['club']->slug]) }}" class="flex items-center gap-2.5 font-semibold text-slate-900 hover:text-red-700">
                                     <x-club-badge :club="$row['club']" size="sm" />
-                                    <span>{{ $row['club']->translate('name') }}</span>
+                                    <span>
+                                        <span class="sm:hidden">{{ $row['club']->short_name }}</span>
+                                        <span class="hidden sm:inline">{{ $row['club']->translate('name') }}</span>
+                                    </span>
                                 </a>
                             </td>
                             <td class="py-3 px-2 text-center text-slate-700">{{ $row['played'] }}</td>

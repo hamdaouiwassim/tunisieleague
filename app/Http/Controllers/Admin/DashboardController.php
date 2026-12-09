@@ -31,7 +31,7 @@ class DashboardController extends Controller
         ];
 
         $recentNews = NewsArticle::with('club')->latest('published_at')->limit(5)->get();
-        $recentMatches = LeagueMatch::with(['homeClub', 'awayClub'])->orderByDesc('round')->limit(5)->get();
+        $recentMatches = LeagueMatch::with(['homeClub', 'awayClub'])->orderByDesc('kickoff_at')->limit(5)->get();
 
         return view('admin.dashboard', compact('stats', 'recentNews', 'recentMatches'));
     }

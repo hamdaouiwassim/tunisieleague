@@ -22,7 +22,6 @@ class MatchController extends Controller
 
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
-            ->orderByDesc('round')
             ->orderByDesc('kickoff_at')
             ->paginate(15);
 

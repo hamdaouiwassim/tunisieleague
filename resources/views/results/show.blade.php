@@ -125,8 +125,13 @@
                     'away' => ['club' => $match->awayClub, 'name' => $awayName, 'formation' => $match->away_formation, 'squad' => $match->away_squad ?? []],
                 ] as $side => $team)
                     @php
-                        $starters = collect($team['squad']['starters'] ?? [])->map(fn($id) => $squadMembers->get((int) $id))->filter();
-                        $subs = collect($team['squad']['substitutes'] ?? [])->map(fn($id) => $squadMembers->get((int) $id))->filter();
+                        $sortLineup = fn ($ids) => collect($ids)
+                            ->map(fn ($id) => $squadMembers->get((int) $id))
+                            ->filter()
+                            ->sortBy(fn ($p) => sprintf('%02d-%04d-%s', $p->positionOrder(), $p->squad_number ?? 9999, $p->name))
+                            ->values();
+                        $starters = $sortLineup($team['squad']['starters'] ?? []);
+                        $subs = $sortLineup($team['squad']['substitutes'] ?? []);
                     @endphp
                     <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
                         <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -151,7 +156,7 @@
                                                 <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-[11px] font-bold text-white">
                                                     {{ $player->squad_number ?? '—' }}
                                                 </span>
-                                                <span>{{ $player->name }}</span>
+                                                <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->name }}</a>
                                             </span>
                                             @if ($player->role)
                                                 <span class="text-[11px] text-slate-500">{{ $player->role }}</span>
@@ -172,7 +177,7 @@
                                                 <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-200 font-mono text-[10px] font-bold text-slate-700">
                                                     {{ $player->squad_number ?? '—' }}
                                                 </span>
-                                                <span>{{ $player->name }}</span>
+                                                <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->name }}</a>
                                             </span>
                                             @if ($player->role)
                                                 <span class="text-[11px] text-slate-500">{{ $player->role }}</span>

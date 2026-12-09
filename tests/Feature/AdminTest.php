@@ -885,4 +885,136 @@ class AdminTest extends TestCase
             ->assertJsonFragment(['minute' => '45 + 1'])
             ->assertJsonFragment(['minute' => '90 + 3']);
     }
+
+    public function test_match_lineup_displays_players_ordered_by_position(): void
+    {
+        $match = LeagueMatch::firstOrFail();
+
+        $gk = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'حارس المرمى الأول',
+            'member_type' => 'player',
+            'role' => 'حارس مرمى',
+            'squad_number' => 1,
+        ]);
+        $def = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'المدافع الأول',
+            'member_type' => 'player',
+            'role' => 'مدافع',
+            'squad_number' => 5,
+        ]);
+        $mid = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'لاعب الوسط الأول',
+            'member_type' => 'player',
+            'role' => 'وسط ميدان',
+            'squad_number' => 8,
+        ]);
+        $wing = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'الجناح الأول',
+            'member_type' => 'player',
+            'role' => 'جناح أيمن',
+            'squad_number' => 11,
+        ]);
+        $fwd = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'المهاجم الأول',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 9,
+        ]);
+
+        // Store in reverse order to verify sorting
+        $match->update([
+            'home_formation' => '4-3-3',
+            'home_squad' => [
+                'starters' => [$fwd->id, $wing->id, $mid->id, $def->id, $gk->id],
+                'substitutes' => [],
+            ],
+        ]);
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSeeInOrder([
+                'حارس المرمى الأول',
+                'المدافع الأول',
+                'لاعب الوسط الأول',
+                'الجناح الأول',
+                'المهاجم الأول',
+            ]);
+    }
+
+    public function test_player_profile_shows_season_and_career_stats_from_league_matches(): void
+    {
+        $clubs = Club::take(2)->get();
+        $homeClub = $clubs[0];
+        $awayClub = $clubs[1];
+
+        $player = ClubMember::create([
+            'club_id' => $homeClub->id,
+            'name' => 'طه ياسين الخنيسي',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 11,
+            'nationality' => 'تونس',
+        ]);
+
+        // Current season match (starter, 2 goals)
+        LeagueMatch::create([
+            'season' => '2025-2026',
+            'round' => 20,
+            'home_club_id' => $homeClub->id,
+            'away_club_id' => $awayClub->id,
+            'home_score' => 2,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDays(2),
+            'home_squad' => ['starters' => [$player->id], 'substitutes' => []],
+            'scorers' => [
+                ['player' => ['ar' => 'طه ياسين الخنيسي'], 'minute' => 15, 'team' => 'home'],
+                ['player' => ['ar' => 'طه ياسين الخنيسي'], 'minute' => 70, 'team' => 'home'],
+            ],
+        ]);
+
+        // Previous season match (sub appearance + 1 goal)
+        $oldMatch = LeagueMatch::create([
+            'season' => '2024-2025',
+            'round' => 10,
+            'home_club_id' => $homeClub->id,
+            'away_club_id' => $awayClub->id,
+            'home_score' => 1,
+            'away_score' => 1,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subYear(),
+            'home_squad' => ['starters' => [], 'substitutes' => [$player->id]],
+            'scorers' => [
+                ['player' => ['ar' => 'طه ياسين الخنيسي'], 'minute' => 85, 'team' => 'home'],
+            ],
+        ]);
+
+        $oldMatch->events()->create([
+            'event_type' => 'substitution',
+            'minute' => 60,
+            'club_id' => $homeClub->id,
+            'player_name' => 'خروج: لاعب آخر | دخول: طه ياسين الخنيسي',
+            'description' => 'تبديل هجومي',
+        ]);
+
+        $this->get("/clubs/{$homeClub->slug}")
+            ->assertOk()
+            ->assertSee("/players/{$player->id}");
+
+        $this->get("/players/{$player->id}")
+            ->assertOk()
+            ->assertSee('طه ياسين الخنيسي')
+            ->assertSee('2025-2026')
+            ->assertSee('2024-2025')
+            ->assertSee('سجل المواسم')
+            ->assertViewHas('seasonStats', fn ($s) => $s['matches_played'] === 1 && $s['starts'] === 1 && $s['goals'] === 2)
+            ->assertViewHas('careerStats', fn ($c) => $c['matches_played'] === 2 && $c['starts'] === 1 && $c['sub_appearances'] === 1 && $c['goals'] === 3);
+    }
 }

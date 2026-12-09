@@ -39,6 +39,24 @@ class ClubMember extends Model
         return array_merge(self::STAFF_ROLES, self::PLAYER_ROLES);
     }
 
+    public function positionOrder(): int
+    {
+        $order = [
+            'حارس مرمى' => 1,
+            'مدافع' => 2,
+            'ظهير أيمن' => 3,
+            'ظهير أيسر' => 4,
+            'وسط دفاعي' => 5,
+            'وسط ميدان' => 6,
+            'صانع ألعاب' => 7,
+            'جناح أيمن' => 8,
+            'جناح أيسر' => 9,
+            'مهاجم' => 10,
+        ];
+
+        return $order[$this->role] ?? 99;
+    }
+
     protected $fillable = [
         'club_id',
         'name',

@@ -66,7 +66,7 @@
             <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.clubs.squad') }}</h2>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 @forelse ($club->players as $player)
-                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <a href="{{ route('players.show', $player) }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 transition hover:border-red-200 hover:bg-red-50/30">
                         <div class="flex items-center gap-3">
                             @if ($player->photoUrl())
                                 <img src="{{ $player->photoUrl() }}" alt="{{ $player->name }}" class="h-11 w-11 rounded-full object-cover border border-slate-200">
@@ -76,7 +76,7 @@
                                 </span>
                             @endif
                             <div>
-                                <p class="text-sm font-bold text-slate-900">
+                                <p class="text-sm font-bold text-slate-900 hover:text-red-700">
                                     @if ($player->squad_number && $player->photoUrl())
                                         <span class="text-xs font-extrabold text-red-700">#{{ $player->squad_number }}</span>
                                     @endif
@@ -88,7 +88,7 @@
                         @if ($player->nationality)
                             <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200">{{ $player->nationality }}</span>
                         @endif
-                    </div>
+                    </a>
                 @empty
                     <p class="text-xs text-slate-500 sm:col-span-2">{{ __('messages.clubs.no_squad') }}</p>
                 @endforelse

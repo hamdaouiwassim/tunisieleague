@@ -90,14 +90,14 @@
                     <h2 class="font-bold text-slate-700">{{ $homeName }} — {{ __('messages.results.scorers') }}</h2>
                     @foreach (collect($match->scorers)->where('team', 'home') as $s)
                         @php $pName = is_array($s['player']) ? ($s['player']['ar'] ?? '') : $s['player']; @endphp
-                        <p class="text-slate-600">⚽ {{ $pName }} <span class="font-bold text-red-700">({{ $s['minute'] }}')</span></p>
+                        <p class="text-slate-600">⚽ {{ $pName }} <span dir="ltr" class="inline-block font-bold text-red-700">({{ $s['minute'] }}{{ !empty($s['added_minute']) ? ' + ' . $s['added_minute'] : '' }}')</span></p>
                     @endforeach
                 </div>
                 <div class="space-y-1.5 text-xs sm:text-end">
                     <h2 class="font-bold text-slate-700">{{ $awayName }} — {{ __('messages.results.scorers') }}</h2>
                     @foreach (collect($match->scorers)->where('team', 'away') as $s)
                         @php $pName = is_array($s['player']) ? ($s['player']['ar'] ?? '') : $s['player']; @endphp
-                        <p class="text-slate-600">⚽ {{ $pName }} <span class="font-bold text-red-700">({{ $s['minute'] }}')</span></p>
+                        <p class="text-slate-600">⚽ {{ $pName }} <span dir="ltr" class="inline-block font-bold text-red-700">({{ $s['minute'] }}{{ !empty($s['added_minute']) ? ' + ' . $s['added_minute'] : '' }}')</span></p>
                     @endforeach
                 </div>
             </div>
@@ -204,8 +204,8 @@
         <div id="live-events-feed" class="space-y-3">
             @forelse ($match->events as $event)
                 <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
-                    <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white">
-                        {{ $event->minute }}'
+                    <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">
+                        {{ $event->displayMinute() }}
                     </span>
                     <div>
                         <p class="text-xs font-bold text-slate-900">
@@ -250,7 +250,7 @@
                         if (Array.isArray(data.events) && data.events.length > 0) {
                             feed.innerHTML = data.events.map((ev) => `
                                 <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
-                                    <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white">${escapeHtml(ev.minute)}'</span>
+                                    <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">${escapeHtml(ev.minute)}'</span>
                                     <div>
                                         <p class="text-xs font-bold text-slate-900">
                                             <span>${escapeHtml(ev.icon)} ${escapeHtml(ev.label)}</span>

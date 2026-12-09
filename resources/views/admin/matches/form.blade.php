@@ -108,9 +108,16 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة</label>
-                        <input type="number" name="minute" min="1" max="130" value="{{ $match->currentMinute() ?? 1 }}"
-                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة (مثال: 45 + 1 أو 90 + 3)</label>
+                        <div class="flex items-center gap-1.5" dir="ltr">
+                            <input type="text" name="minute" value="{{ $match->currentMinute() ?? 1 }}"
+                                placeholder="45"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono">
+                            <span class="text-xs font-bold text-slate-400">+</span>
+                            <input type="number" name="added_minute" min="0" max="30" placeholder="0"
+                                title="الوقت بدل الضائع"
+                                class="w-16 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-mono">
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق (اختياري)</label>
@@ -284,8 +291,8 @@
                     @foreach ($match->events as $event)
                         <div class="flex items-start justify-between gap-3 py-3 text-xs">
                             <div class="flex items-start gap-2.5">
-                                <span
-                                    class="inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono font-bold text-white">{{ $event->minute }}'</span>
+                                <span dir="ltr"
+                                    class="inline-flex h-7 min-w-[2.5rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-1.5 font-mono font-bold text-white">{{ $event->displayMinute() }}</span>
                                 <div>
                                     <p class="font-bold text-slate-900">
                                         <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>

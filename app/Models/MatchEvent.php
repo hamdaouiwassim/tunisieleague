@@ -25,6 +25,7 @@ class MatchEvent extends Model
         'club_id',
         'event_type',
         'minute',
+        'added_minute',
         'player_name',
         'description',
     ];
@@ -33,6 +34,7 @@ class MatchEvent extends Model
     {
         return [
             'minute' => 'integer',
+            'added_minute' => 'integer',
         ];
     }
 
@@ -54,5 +56,14 @@ class MatchEvent extends Model
     public function typeIcon(): string
     {
         return self::EVENT_TYPES[$this->event_type]['icon'] ?? '•';
+    }
+
+    public function displayMinute(bool $withPrime = true): string
+    {
+        $base = $this->added_minute !== null && $this->added_minute > 0
+            ? "{$this->minute} + {$this->added_minute}"
+            : (string) $this->minute;
+
+        return $withPrime ? "{$base}'" : $base;
     }
 }

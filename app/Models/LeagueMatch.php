@@ -88,6 +88,7 @@ class LeagueMatch extends Model
     {
         return $this->hasMany(MatchEvent::class, 'league_match_id')
             ->orderByDesc('minute')
+            ->orderByRaw('COALESCE(added_minute, 0) DESC')
             ->orderByDesc('id');
     }
 

@@ -838,4 +838,51 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('خروج: أمين الشرميطي | دخول: بلال العيفة');
     }
+
+    public function test_admin_can_log_commentary_with_added_time_minutes(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::firstOrFail();
+
+        // String format "45 + 1"
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'commentary',
+            'minute' => '45 + 1',
+            'description' => 'فرصة خطيرة في الوقت بدل الضائع للشوط الأول.',
+        ])->assertRedirect();
+
+        // Separate minute + added_minute fields for "90 + 3"
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'goal',
+            'minute' => 90,
+            'added_minute' => 3,
+            'club_id' => $match->home_club_id,
+            'player_name' => 'سيف الدين الجزيري',
+            'description' => 'هدف قاتل في الوقت بدل الضائع!',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('match_events', [
+            'league_match_id' => $match->id,
+            'minute' => 45,
+            'added_minute' => 1,
+        ]);
+
+        $this->assertDatabaseHas('match_events', [
+            'league_match_id' => $match->id,
+            'minute' => 90,
+            'added_minute' => 3,
+        ]);
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSee("45 + 1'")
+            ->assertSee("90 + 3'");
+
+        $this->getJson("/matches/{$match->id}/events")
+            ->assertOk()
+            ->assertJsonFragment(['minute' => '45 + 1'])
+            ->assertJsonFragment(['minute' => '90 + 3']);
+    }
 }

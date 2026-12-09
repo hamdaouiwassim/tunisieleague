@@ -61,7 +61,7 @@ class ResultController extends Controller
             'away_score' => $match->away_score,
             'events' => $match->events->map(fn ($e) => [
                 'id' => $e->id,
-                'minute' => $e->minute,
+                'minute' => $e->displayMinute(false),
                 'icon' => $e->typeIcon(),
                 'label' => $e->typeLabel(),
                 'club_name' => $e->club?->translate('name', 'ar'),

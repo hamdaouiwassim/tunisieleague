@@ -218,7 +218,8 @@ class MatchController extends Controller
     {
         $validated = $request->validate([
             'event_type' => ['required', Rule::in(array_keys(MatchEvent::EVENT_TYPES))],
-            'minute' => ['nullable', 'integer', 'min:1', 'max:130'],
+            'minute' => ['nullable', 'regex:/^\d{1,3}(\s*\+\s*\d{1,2})?$/'],
+            'added_minute' => ['nullable', 'integer', 'min:0', 'max:30'],
             'club_id' => ['nullable', 'exists:clubs,id'],
             'player_name' => ['nullable', 'string', 'max:120'],
             'player_out' => ['nullable', 'string', 'max:120'],
@@ -226,7 +227,21 @@ class MatchController extends Controller
             'description' => ['required', 'string', 'max:1000'],
         ]);
 
-        $minute = (int) ($validated['minute'] ?? $match->currentMinute() ?? 1);
+        $rawMinute = isset($validated['minute']) ? trim((string) $validated['minute']) : '';
+        $addedMinute = isset($validated['added_minute']) && (int) $validated['added_minute'] > 0
+            ? (int) $validated['added_minute']
+            : null;
+
+        if ($rawMinute !== '' && preg_match('/^(\d{1,3})\s*\+\s*(\d{1,2})$/', $rawMinute, $parts)) {
+            $minute = max(1, min(130, (int) $parts[1]));
+            $parsedAdded = min(30, (int) $parts[2]);
+            $addedMinute = $parsedAdded > 0 ? $parsedAdded : null;
+        } elseif ($rawMinute !== '') {
+            $minute = max(1, min(130, (int) $rawMinute));
+        } else {
+            $minute = (int) ($match->currentMinute() ?? 1);
+        }
+
         $playerName = $validated['player_name'] ?? null;
 
         if ($validated['event_type'] === 'substitution') {
@@ -245,6 +260,7 @@ class MatchController extends Controller
         $match->events()->create([
             'event_type' => $validated['event_type'],
             'minute' => $minute,
+            'added_minute' => $addedMinute,
             'club_id' => $validated['club_id'] ?? null,
             'player_name' => $playerName,
             'description' => $validated['description'],
@@ -262,14 +278,18 @@ class MatchController extends Controller
                 $match->away_score = ($match->away_score ?? 0) + 1;
             }
 
-            if ($team && ! empty($validated['player_name'])) {
+            if ($team && ! empty($playerName)) {
                 $scorers = $match->scorers ?? [];
-                $scorers[] = [
-                    'player' => ['ar' => trim($validated['player_name'])],
+                $entry = [
+                    'player' => ['ar' => trim($playerName)],
                     'minute' => $minute,
                     'team' => $team,
                 ];
-                usort($scorers, fn (array $a, array $b) => $a['minute'] <=> $b['minute']);
+                if ($addedMinute !== null) {
+                    $entry['added_minute'] = $addedMinute;
+                }
+                $scorers[] = $entry;
+                usort($scorers, fn (array $a, array $b) => [$a['minute'], $a['added_minute'] ?? 0] <=> [$b['minute'], $b['added_minute'] ?? 0]);
                 $match->scorers = $scorers;
             }
 

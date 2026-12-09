@@ -199,7 +199,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق المضيف *</label>
                 <select name="home_club_id" id="home-club-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -208,9 +208,14 @@
                     @endforeach
                 </select>
             </div>
+            <div class="flex justify-center">
+                <button type="button" id="swap-sides-btn" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100" title="تبديل الفريقين">
+                    ⇄ تبديل الفريقين
+                </button>
+            </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق الضيف *</label>
-                <select name="away_club_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="away_club_id" id="away-club-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
                         <option value="{{ $c->id }}" @selected(old('away_club_id', $match->away_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
                     @endforeach
@@ -343,17 +348,51 @@
 
             (function () {
                 const homeSelect = document.getElementById('home-club-select');
+                const awaySelect = document.getElementById('away-club-select');
                 const venueInput = document.getElementById('match-venue-input');
+                const swapBtn = document.getElementById('swap-sides-btn');
                 if (!homeSelect || !venueInput) return;
 
                 let lastStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
-                homeSelect.addEventListener('change', () => {
+                const updateVenueFromHome = () => {
                     const nextStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
                     const currentVal = venueInput.value.trim();
                     if (currentVal === '' || currentVal === lastStadium) {
                         venueInput.value = nextStadium;
                     }
                     lastStadium = nextStadium;
+                };
+
+                homeSelect.addEventListener('change', updateVenueFromHome);
+
+                swapBtn?.addEventListener('click', () => {
+                    if (!awaySelect) return;
+                    const tmpClub = homeSelect.value;
+                    homeSelect.value = awaySelect.value;
+                    awaySelect.value = tmpClub;
+                    updateVenueFromHome();
+
+                    const homeScore = document.querySelector('input[name="home_score"]');
+                    const awayScore = document.querySelector('input[name="away_score"]');
+                    if (homeScore && awayScore) {
+                        const tmpScore = homeScore.value;
+                        homeScore.value = awayScore.value;
+                        awayScore.value = tmpScore;
+                    }
+
+                    document.querySelectorAll('input[name^="stats["][name$="[home]"]').forEach((homeInput) => {
+                        const awayName = homeInput.name.replace('[home]', '[away]');
+                        const awayInput = document.querySelector(`input[name="${awayName}"]`);
+                        if (awayInput) {
+                            const tmp = homeInput.value;
+                            homeInput.value = awayInput.value;
+                            awayInput.value = tmp;
+                        }
+                    });
+
+                    document.querySelectorAll('select[name^="scorers_rows["][name$="[team]"]').forEach((teamSelect) => {
+                        teamSelect.value = teamSelect.value === 'home' ? 'away' : 'home';
+                    });
                 });
             })();
         </script>

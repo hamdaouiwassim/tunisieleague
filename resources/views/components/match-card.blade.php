@@ -44,9 +44,9 @@
             <x-club-badge :club="$match->homeClub" size="sm" />
         </a>
 
-        <a href="{{ route('matches.show', $match) }}" class="min-w-[4.5rem] rounded-lg bg-slate-900 px-3 py-1.5 text-center font-mono text-sm font-bold text-white hover:bg-red-700 transition" dir="ltr">
+        <a href="{{ route('matches.show', $match) }}" class="min-w-[4.5rem] rounded-lg bg-slate-900 px-3 py-1.5 text-center font-mono text-sm font-bold text-white hover:bg-red-700 transition">
             @if ($isFinished || $isLive)
-                {{ $match->home_score }} - {{ $match->away_score }}
+                <span class="inline-flex items-center gap-1.5"><span>{{ $match->home_score }}</span><span>-</span><span>{{ $match->away_score }}</span></span>
             @else
                 vs
             @endif

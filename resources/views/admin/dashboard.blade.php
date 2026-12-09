@@ -72,7 +72,7 @@
                         <div>
                             <p class="font-semibold text-slate-900">
                                 {{ $match->homeClub->translate('name', 'ar') }}
-                                <span dir="ltr" class="mx-1 font-mono">{{ $match->status === 'scheduled' ? 'vs' : $match->home_score . ' - ' . $match->away_score }}</span>
+                                <span class="mx-1 font-mono">{{ $match->status === 'scheduled' ? 'vs' : $match->home_score . ' - ' . $match->away_score }}</span>
                                 {{ $match->awayClub->translate('name', 'ar') }}
                             </p>
                             <p class="text-xs text-slate-500">الجولة {{ $match->round }} • {{ __('messages.results.status.' . $match->status) }}</p>

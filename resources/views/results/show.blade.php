@@ -62,9 +62,9 @@
                 <x-club-badge :club="$match->homeClub" size="lg" />
             </a>
 
-            <div id="match-scoreline" class="min-w-[6.5rem] rounded-2xl bg-slate-900 px-5 py-3 text-center font-mono text-2xl font-black text-white sm:text-3xl" dir="ltr">
+            <div id="match-scoreline" class="min-w-[6.5rem] rounded-2xl bg-slate-900 px-5 py-3 text-center font-mono text-2xl font-black text-white sm:text-3xl">
                 @if ($match->status === 'finished' || $match->status === 'live')
-                    {{ $match->home_score }} - {{ $match->away_score }}
+                    <span class="inline-flex items-center gap-2"><span>{{ $match->home_score }}</span><span>-</span><span>{{ $match->away_score }}</span></span>
                 @else
                     vs
                 @endif

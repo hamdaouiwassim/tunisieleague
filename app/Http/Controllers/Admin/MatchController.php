@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubMember;
 use App\Models\LeagueMatch;
+use App\Models\LeagueScorer;
 use App\Models\MatchEvent;
 use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
@@ -63,7 +65,36 @@ class MatchController extends Controller
         $match->load(['homeClub', 'awayClub', 'events.club']);
         $clubs = Club::query()->orderBy('short_name')->get();
 
-        return view('admin.matches.form', compact('match', 'clubs'));
+        $homePlayers = $this->getClubPlayerNames($match->home_club_id);
+        $awayPlayers = $this->getClubPlayerNames($match->away_club_id);
+
+        return view('admin.matches.form', compact('match', 'clubs', 'homePlayers', 'awayPlayers'));
+    }
+
+    private function getClubPlayerNames(int $clubId): array
+    {
+        $members = ClubMember::query()
+            ->where('club_id', $clubId)
+            ->where('member_type', 'player')
+            ->orderBy('squad_number')
+            ->orderBy('name')
+            ->get(['name', 'squad_number'])
+            ->mapWithKeys(fn ($m) => [$m->name => $m->squad_number ? "#{$m->squad_number} {$m->name}" : $m->name])
+            ->toArray();
+
+        $scorers = LeagueScorer::query()
+            ->where('club_id', $clubId)
+            ->orderByDesc('goals')
+            ->pluck('player_name')
+            ->all();
+
+        foreach ($scorers as $name) {
+            if (! isset($members[$name])) {
+                $members[$name] = $name;
+            }
+        }
+
+        return $members;
     }
 
     public function update(Request $request, LeagueMatch $match): RedirectResponse

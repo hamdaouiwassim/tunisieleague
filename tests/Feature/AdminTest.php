@@ -381,4 +381,32 @@ class AdminTest extends TestCase
         $this->delete("/admin/matches/{$match->id}/events/{$event->id}")->assertRedirect();
         $this->assertDatabaseMissing('match_events', ['id' => $event->id]);
     }
+
+    public function test_admin_can_upload_and_delete_club_logo(): void
+    {
+        Storage::fake('public');
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $logo = UploadedFile::fake()->image('club-logo.png', 200, 200);
+
+        $this->post('/admin/clubs', [
+            'short_name' => 'LOGO',
+            'name' => ['ar' => 'نادي الشعار'],
+            'city' => ['ar' => 'تونس'],
+            'stadium' => ['ar' => 'ملعب الشعار'],
+            'primary_color' => '#C8102E',
+            'secondary_color' => '#FFFFFF',
+            'titles_count' => 0,
+            'logo' => $logo,
+        ])->assertRedirect('/admin/clubs');
+
+        $club = Club::where('short_name', 'LOGO')->firstOrFail();
+        $this->assertNotNull($club->logo_path);
+        Storage::disk('public')->assertExists($club->logo_path);
+
+        $path = $club->logo_path;
+        $this->delete("/admin/clubs/{$club->id}")->assertRedirect('/admin/clubs');
+        Storage::disk('public')->assertMissing($path);
+    }
 }

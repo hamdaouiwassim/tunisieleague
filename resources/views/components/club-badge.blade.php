@@ -11,12 +11,21 @@
     $bg = $club?->primary_color ?? '#334155';
     $fg = $club?->secondary_color ?? '#FFFFFF';
     $text = $club?->short_name ?? ($label ? mb_strtoupper(mb_substr($label, 0, 3)) : 'TUN');
+    $logoUrl = $club?->logoUrl();
 @endphp
 
-<span
-    class="{{ $sizeClass }} inline-flex shrink-0 items-center justify-center rounded-full font-extrabold tracking-tight shadow-sm ring-2 ring-white"
-    style="background-color: {{ $bg }}; color: {{ $fg }};"
-    aria-hidden="true"
->
-    {{ $text }}
-</span>
+@if ($logoUrl)
+    <img
+        src="{{ $logoUrl }}"
+        alt="{{ $club->translate('name') }}"
+        class="{{ $sizeClass }} inline-block shrink-0 rounded-full bg-white object-cover shadow-xs ring-2 ring-white"
+    >
+@else
+    <span
+        class="{{ $sizeClass }} inline-flex shrink-0 items-center justify-center rounded-full font-extrabold tracking-tight shadow-sm ring-2 ring-white"
+        style="background-color: {{ $bg }}; color: {{ $fg }};"
+        aria-hidden="true"
+    >
+        {{ $text }}
+    </span>
+@endif

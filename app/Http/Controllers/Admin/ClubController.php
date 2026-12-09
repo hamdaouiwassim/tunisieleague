@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -27,9 +28,14 @@ class ClubController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateClub($request);
+
+        if ($request->hasFile('logo')) {
+            $data['logo_path'] = $request->file('logo')->store('clubs', 'public');
+        }
+
         Club::create($data);
 
-        return redirect()->route('admin.clubs.index')->with('success', 'Club created successfully.');
+        return redirect()->route('admin.clubs.index')->with('success', 'تمت إضافة النادي بنجاح.');
     }
 
     public function edit(Club $club): View
@@ -40,16 +46,35 @@ class ClubController extends Controller
     public function update(Request $request, Club $club): RedirectResponse
     {
         $data = $this->validateClub($request, $club);
+
+        if ($request->boolean('remove_logo') && $club->logo_path) {
+            if (! str_starts_with($club->logo_path, 'images/')) {
+                Storage::disk('public')->delete($club->logo_path);
+            }
+            $data['logo_path'] = null;
+        }
+
+        if ($request->hasFile('logo')) {
+            if ($club->logo_path && ! str_starts_with($club->logo_path, 'images/')) {
+                Storage::disk('public')->delete($club->logo_path);
+            }
+            $data['logo_path'] = $request->file('logo')->store('clubs', 'public');
+        }
+
         $club->update($data);
 
-        return redirect()->route('admin.clubs.index')->with('success', 'Club updated successfully.');
+        return redirect()->route('admin.clubs.index')->with('success', 'تم تحديث بيانات النادي بنجاح.');
     }
 
     public function destroy(Club $club): RedirectResponse
     {
+        if ($club->logo_path && ! str_starts_with($club->logo_path, 'images/')) {
+            Storage::disk('public')->delete($club->logo_path);
+        }
+
         $club->delete();
 
-        return redirect()->route('admin.clubs.index')->with('success', 'Club deleted successfully.');
+        return redirect()->route('admin.clubs.index')->with('success', 'تم حذف النادي بنجاح.');
     }
 
     private function validateClub(Request $request, ?Club $club = null): array
@@ -64,6 +89,8 @@ class ClubController extends Controller
             'secondary_color' => ['required', 'string', 'max:20'],
             'founded_year' => ['nullable', 'integer', 'min:1850', 'max:2100'],
             'titles_count' => ['required', 'integer', 'min:0', 'max:200'],
+            'logo' => ['nullable', 'image', 'max:4096'],
+            'remove_logo' => ['nullable', 'boolean'],
         ]);
 
         if (empty($validated['slug'])) {

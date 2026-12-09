@@ -184,6 +184,7 @@ class TunisianLeagueSeeder extends Seeder
 
         $clubs = [];
         foreach ($clubsData as $data) {
+            $data['logo_path'] = "images/clubs/{$data['slug']}.svg";
             $clubs[$data['short_name']] = Club::create($data);
         }
 

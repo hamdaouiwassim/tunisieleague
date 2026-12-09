@@ -66,6 +66,7 @@ class TunisianLeagueTest extends TestCase
         $this->get('/clubs/esperance-tunis')
             ->assertOk()
             ->assertSee('الترجي الرياضي التونسي')
+            ->assertSee('images/clubs/esperance-tunis.svg', false)
             ->assertSee('الطاقم الفني والإداري')
             ->assertSee('ماهر الكنزاري')
             ->assertSee('قائمة اللاعبين')

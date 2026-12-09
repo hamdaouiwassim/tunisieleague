@@ -20,6 +20,7 @@ class Club extends Model
         'secondary_color',
         'founded_year',
         'titles_count',
+        'logo_path',
     ];
 
     protected function casts(): array
@@ -76,5 +77,18 @@ class Club extends Model
     public function scorers(): HasMany
     {
         return $this->hasMany(LeagueScorer::class)->orderByDesc('goals');
+    }
+
+    public function logoUrl(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->logo_path, 'images/')) {
+            return asset($this->logo_path);
+        }
+
+        return asset('storage/' . ltrim($this->logo_path, '/'));
     }
 }

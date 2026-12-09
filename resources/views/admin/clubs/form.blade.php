@@ -6,7 +6,7 @@
 @section('heading', $isEdit ? 'تعديل نادي: ' . $club->translate('name', 'ar') : 'إضافة نادي جديد')
 
 @section('content')
-    <form method="POST" action="{{ $isEdit ? route('admin.clubs.update', $club) : route('admin.clubs.store') }}" class="max-w-4xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+    <form method="POST" action="{{ $isEdit ? route('admin.clubs.update', $club) : route('admin.clubs.store') }}" enctype="multipart/form-data" class="max-w-4xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         @csrf
         @if ($isEdit) @method('PUT') @endif
 
@@ -54,6 +54,24 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الملعب *</label>
                 <input type="text" name="stadium[ar]" value="{{ old('stadium.ar', $club->stadium['ar'] ?? '') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <label for="club-logo-input" class="block text-xs font-semibold text-slate-700 mb-2">شعار النادي (اختياري، حد أقصى 4 ميغابايت)</label>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+                @if ($club->logoUrl())
+                    <img src="{{ $club->logoUrl() }}" alt="الشعار الحالي" class="h-16 w-16 rounded-full border border-slate-200 bg-white object-cover">
+                @endif
+                <div class="flex-1 space-y-2">
+                    <input id="club-logo-input" type="file" name="logo" accept="image/*" class="block w-full text-xs text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800">
+                    @if ($club->logoUrl())
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-red-700">
+                            <input type="checkbox" name="remove_logo" value="1" class="rounded border-slate-300 text-red-600">
+                            <span>حذف الشعار الحالي</span>
+                        </label>
+                    @endif
+                </div>
             </div>
         </div>
 

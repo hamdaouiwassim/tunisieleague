@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\MatchController as AdminMatchController;
 use App\Http\Controllers\Admin\NewsController as AdminNewsController;
 use App\Http\Controllers\Admin\ScorerController as AdminScorerController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
+use App\Http\Controllers\Admin\StandingController as AdminStandingController;
 use App\Http\Controllers\Admin\TransferController as AdminTransferController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\HomeController;
@@ -47,6 +48,9 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::delete('/transfers/destroy-selected', [AdminTransferController::class, 'destroySelected'])->name('transfers.destroy-selected');
         Route::delete('/transfers/destroy-all', [AdminTransferController::class, 'destroyAll'])->name('transfers.destroy-all');
         Route::resource('transfers', AdminTransferController::class)->except(['show']);
+        Route::get('/standings', [AdminStandingController::class, 'edit'])->name('standings.edit');
+        Route::put('/standings', [AdminStandingController::class, 'update'])->name('standings.update');
+        Route::delete('/standings/reset', [AdminStandingController::class, 'reset'])->name('standings.reset');
         Route::get('/settings', [AdminSettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [AdminSettingController::class, 'update'])->name('settings.update');
     });

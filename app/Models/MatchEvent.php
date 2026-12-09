@@ -11,6 +11,7 @@ class MatchEvent extends Model
         'commentary' => ['label' => 'تعليق مباشر', 'icon' => '🎙️'],
         'goal' => ['label' => 'هدف', 'icon' => '⚽'],
         'penalty' => ['label' => 'ضربة جزاء', 'icon' => '🎯'],
+        'missed_penalty' => ['label' => 'إضاعة ضربة جزاء', 'icon' => '❌'],
         'chance' => ['label' => 'فرصة خطيرة', 'icon' => '🔥'],
         'yellow_card' => ['label' => 'بطاقة صفراء', 'icon' => '🟨'],
         'red_card' => ['label' => 'بطاقة حمراء', 'icon' => '🟥'],

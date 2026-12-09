@@ -247,6 +247,8 @@ class MatchController extends Controller
             'auto_finish' => ['nullable', 'boolean'],
             'kickoff_at' => ['required', 'date'],
             'venue.ar' => ['nullable', 'string', 'max:150'],
+            'man_of_the_match' => ['nullable', 'string', 'max:150'],
+            'man_of_the_match_club_id' => ['nullable', 'exists:clubs,id'],
             'scorers_rows' => ['nullable', 'array'],
             'scorers_rows.*.player' => ['nullable', 'string', 'max:120'],
             'scorers_rows.*.minute' => ['nullable', 'integer', 'min:1', 'max:130'],

@@ -672,4 +672,68 @@ class AdminTest extends TestCase
         $match->refresh();
         $this->assertEquals($ess->stadium['ar'], $match->venue['ar']);
     }
+
+    public function test_admin_can_update_standings_manually_and_reset(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/admin/standings')
+            ->assertOk()
+            ->assertSee('تعديل جدول الترتيب يدوياً');
+
+        $asg = Club::where('short_name', 'ASG')->firstOrFail();
+
+        $this->put('/admin/standings', [
+            'rows' => [
+                [
+                    'club_id' => $asg->id,
+                    'played' => 15,
+                    'won' => 14,
+                    'drawn' => 1,
+                    'lost' => 0,
+                    'gf' => 40,
+                    'ga' => 5,
+                    'points' => 43,
+                ],
+            ],
+        ])->assertRedirect('/admin/standings');
+
+        $table = app(\App\Services\StandingsService::class)->getTable();
+        $this->assertEquals($asg->id, $table->first()['club']->id);
+        $this->assertEquals(43, $table->first()['points']);
+
+        $this->delete('/admin/standings/reset')->assertRedirect('/admin/standings');
+        $resetTable = app(\App\Services\StandingsService::class)->getTable();
+        $this->assertNotEquals(43, $resetTable->firstWhere('club.id', $asg->id)['points'] ?? null);
+    }
+
+    public function test_admin_can_set_man_of_the_match(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'finished')->firstOrFail();
+
+        $this->put("/admin/matches/{$match->id}", [
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $match->home_club_id,
+            'away_club_id' => $match->away_club_id,
+            'status' => 'finished',
+            'home_score' => $match->home_score,
+            'away_score' => $match->away_score,
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+            'man_of_the_match' => 'بسام الصرارفي',
+            'man_of_the_match_club_id' => $match->away_club_id,
+        ])->assertRedirect('/admin/matches');
+
+        $match->refresh();
+        $this->assertEquals('بسام الصرارفي', $match->man_of_the_match);
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSee('رجل المباراة:')
+            ->assertSee('بسام الصرارفي');
+    }
 }

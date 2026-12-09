@@ -36,6 +36,7 @@
                         ['route' => 'admin.dashboard', 'label' => 'لوحة التحكم', 'active' => request()->routeIs('admin.dashboard')],
                         ['route' => 'admin.news.index', 'label' => 'الأخبار', 'active' => request()->routeIs('admin.news.*')],
                         ['route' => 'admin.matches.index', 'label' => 'المباريات والنتائج', 'active' => request()->routeIs('admin.matches.*')],
+                        ['route' => 'admin.standings.edit', 'label' => 'جدول الترتيب', 'active' => request()->routeIs('admin.standings.*')],
                         ['route' => 'admin.scorers.index', 'label' => 'هدافو البطولة', 'active' => request()->routeIs('admin.scorers.*')],
                         ['route' => 'admin.transfers.index', 'label' => 'الانتقالات', 'active' => request()->routeIs('admin.transfers.*')],
                         ['route' => 'admin.clubs.index', 'label' => 'الأندية', 'active' => request()->routeIs('admin.clubs.*')],

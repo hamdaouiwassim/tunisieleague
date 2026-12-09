@@ -28,6 +28,8 @@ class LeagueMatch extends Model
         'venue',
         'scorers',
         'stats',
+        'man_of_the_match',
+        'man_of_the_match_club_id',
         'kickoff_at',
     ];
 
@@ -57,6 +59,11 @@ class LeagueMatch extends Model
     public function awayClub(): BelongsTo
     {
         return $this->belongsTo(Club::class, 'away_club_id');
+    }
+
+    public function manOfTheMatchClub(): BelongsTo
+    {
+        return $this->belongsTo(Club::class, 'man_of_the_match_club_id');
     }
 
     public function events(): HasMany

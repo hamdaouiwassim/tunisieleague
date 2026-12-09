@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\LeagueMatch;
 use App\Models\LeagueScorer;
+use App\Models\LeagueStanding;
 use App\Models\NewsArticle;
 use App\Models\SiteSetting;
 use App\Models\Transfer;
@@ -63,7 +64,7 @@ class DashboardController extends Controller
                     : $match->home_club_id;
 
                 $key = "{$clubId}|{$playerName}";
-                if (! isset($scorerTotals[$key])) {
+                if (!isset($scorerTotals[$key])) {
                     $scorerTotals[$key] = [
                         'club_id' => $clubId,
                         'player_name' => $playerName,
@@ -73,7 +74,7 @@ class DashboardController extends Controller
                 }
                 $scorerTotals[$key]['goals']++;
 
-                if (! isset($seenInMatch[$key])) {
+                if (!isset($seenInMatch[$key])) {
                     $scorerTotals[$key]['matches']++;
                     $seenInMatch[$key] = true;
                 }
@@ -109,6 +110,8 @@ class DashboardController extends Controller
             ->where('season', $season)
             ->where('status', 'finished')
             ->update(['scorers_synced' => true]);
+
+        LeagueStanding::query()->where('season', $season)->delete();
 
         $standings = $standingsService->getTable($season);
         $leader = $standings->first()['club']?->translate('name', 'ar') ?? '—';

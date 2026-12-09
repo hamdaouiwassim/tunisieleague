@@ -40,7 +40,7 @@ class ResultController extends Controller
     public function show(LeagueMatch $match): View
     {
         $match->autoFinishIfElapsed();
-        $match->load(['homeClub', 'awayClub', 'events.club']);
+        $match->load(['homeClub', 'awayClub', 'manOfTheMatchClub', 'events.club']);
 
         return view('results.show', compact('match'));
     }

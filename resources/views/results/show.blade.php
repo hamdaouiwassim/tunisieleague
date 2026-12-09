@@ -96,6 +96,17 @@
                 </div>
             </div>
         @endif
+
+        @if ($match->man_of_the_match)
+            <div class="mt-5 flex items-center justify-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+                <span class="text-lg">⭐</span>
+                <span class="font-bold text-amber-900">رجل المباراة:</span>
+                @if ($match->manOfTheMatchClub)
+                    <x-club-badge :club="$match->manOfTheMatchClub" size="sm" />
+                @endif
+                <span class="font-extrabold text-slate-900">{{ $match->man_of_the_match }}</span>
+            </div>
+        @endif
     </section>
 
     <!-- Live Commentary & Match Events Timeline -->

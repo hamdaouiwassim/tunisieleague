@@ -7,20 +7,17 @@
 
 @section('content')
     @if ($isEdit)
-        <div class="mb-5 max-w-4xl rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div
+            class="mb-5 max-w-4xl rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 text-sm">
                 <span class="font-bold text-slate-700">التحكم المباشر بالمباراة:</span>
                 @if ($match->status === 'live')
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
                         <span class="h-2 w-2 animate-pulse rounded-full bg-red-600"></span>
-                        <span
-                            data-live-clock
-                            data-phase="{{ $match->match_phase }}"
+                        <span data-live-clock data-phase="{{ $match->match_phase }}"
                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
                             data-added-time="{{ $match->added_time ?? 0 }}"
-                            data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
-                            data-show-seconds="true"
-                        >
+                            data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}" data-show-seconds="true">
                             {{ $match->match_phase === 'halftime' ? "استراحة (45')" : $match->currentMinute() . "'" }}
                         </span>
                     </span>
@@ -35,23 +32,31 @@
                 @if ($match->status === 'scheduled')
                     <form method="POST" action="{{ route('admin.matches.start', $match) }}">
                         @csrf
-                        <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">بدء المباراة (الشوط 1)</button>
+                        <button type="submit"
+                            class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">بدء
+                            المباراة (الشوط 1)</button>
                     </form>
                 @elseif ($match->status === 'live')
                     @if ($match->match_phase === 'halftime')
                         <form method="POST" action="{{ route('admin.matches.second-half', $match) }}">
                             @csrf
-                            <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">بدء الشوط الثاني</button>
+                            <button type="submit"
+                                class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">بدء الشوط
+                                الثاني</button>
                         </form>
                     @elseif ($match->match_phase !== 'second_half')
                         <form method="POST" action="{{ route('admin.matches.halftime', $match) }}">
                             @csrf
-                            <button type="submit" class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600">استراحة ما بين الشوطين</button>
+                            <button type="submit"
+                                class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600">استراحة ما بين
+                                الشوطين</button>
                         </form>
                     @endif
                     <form method="POST" action="{{ route('admin.matches.finish', $match) }}">
                         @csrf
-                        <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">إنهاء المباراة</button>
+                        <button type="submit"
+                            class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">إنهاء
+                            المباراة</button>
                     </form>
                 @endif
             </div>
@@ -64,7 +69,8 @@
                 <span class="text-xs text-slate-500">إضافة هدف يحدث النتيجة تلقائياً عند اختيار الفريق</span>
             </div>
 
-            <form method="POST" action="{{ route('admin.matches.events.store', $match) }}" class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <form method="POST" action="{{ route('admin.matches.events.store', $match) }}"
+                class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 @csrf
                 <div>
                     <span class="block text-[11px] font-bold text-slate-600 mb-2">إجراءات سريعة:</span>
@@ -72,6 +78,7 @@
                         @php
                             $fastActions = [
                                 ['label' => '🎯 ضربة جزاء', 'type' => 'penalty', 'text' => 'الحكم يحتسب ضربة جزاء!'],
+                                ['label' => '❌ إضاعة ضربة جزاء', 'type' => 'missed_penalty', 'text' => 'إضاعة ضربة جزاء! الكرة تضيع أمام المرمى.'],
                                 ['label' => '📺 إلغاء هدف بداعي التسلل', 'type' => 'var', 'text' => 'إلغاء هدف بداعي التسلل.'],
                                 ['label' => '🟨 ورقة صفراء', 'type' => 'yellow_card', 'text' => 'إشهار البطاقة الصفراء في وجه اللاعب.'],
                                 ['label' => '🟥 ورقة حمراء', 'type' => 'red_card', 'text' => 'إشهار البطاقة الحمراء وطرد اللاعب!'],
@@ -80,12 +87,9 @@
                             ];
                         @endphp
                         @foreach ($fastActions as $act)
-                            <button
-                                type="button"
-                                data-fast-event-type="{{ $act['type'] }}"
+                            <button type="button" data-fast-event-type="{{ $act['type'] }}"
                                 data-fast-event-text="{{ $act['text'] }}"
-                                class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700"
-                            >
+                                class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700">
                                 {{ $act['label'] }}
                             </button>
                         @endforeach
@@ -95,7 +99,8 @@
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الحدث *</label>
-                        <select id="event-type-select" name="event_type" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <select id="event-type-select" name="event_type" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                             @foreach (\App\Models\MatchEvent::EVENT_TYPES as $type => $meta)
                                 <option value="{{ $type }}">{{ $meta['icon'] }} {{ $meta['label'] }}</option>
                             @endforeach
@@ -103,29 +108,35 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة</label>
-                        <input type="number" name="minute" min="1" max="130" value="{{ $match->currentMinute() ?? 1 }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <input type="number" name="minute" min="1" max="130" value="{{ $match->currentMinute() ?? 1 }}"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق (اختياري)</label>
                         <select name="club_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                             <option value="">— عام —</option>
                             @if ($match->homeClub)
-                                <option value="{{ $match->home_club_id }}">{{ $match->homeClub->translate('name', 'ar') }} (مضيف)</option>
+                                <option value="{{ $match->home_club_id }}">{{ $match->homeClub->translate('name', 'ar') }} (مضيف)
+                                </option>
                             @endif
                             @if ($match->awayClub)
-                                <option value="{{ $match->away_club_id }}">{{ $match->awayClub->translate('name', 'ar') }} (ضيف)</option>
+                                <option value="{{ $match->away_club_id }}">{{ $match->awayClub->translate('name', 'ar') }} (ضيف)
+                                </option>
                             @endif
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم اللاعب (اختياري)</label>
-                        <input type="text" name="player_name" placeholder="مثال: يوسف البلايلي" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <input type="text" name="player_name" placeholder="مثال: يوسف البلايلي"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
-                    <textarea id="event-description-input" rows="2" name="description" required placeholder="اكتب التعليق المباشر أو تفاصيل الحدث..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>
+                    <textarea id="event-description-input" rows="2" name="description" required
+                        placeholder="اكتب التعليق المباشر أو تفاصيل الحدث..."
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>
                 </div>
 
                 <script>
@@ -154,7 +165,8 @@
                     @foreach ($match->events as $event)
                         <div class="flex items-start justify-between gap-3 py-3 text-xs">
                             <div class="flex items-start gap-2.5">
-                                <span class="inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono font-bold text-white">{{ $event->minute }}'</span>
+                                <span
+                                    class="inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono font-bold text-white">{{ $event->minute }}'</span>
                                 <div>
                                     <p class="font-bold text-slate-900">
                                         <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
@@ -168,10 +180,12 @@
                                     <p class="mt-0.5 text-slate-700">{{ $event->description }}</p>
                                 </div>
                             </div>
-                            <form method="POST" action="{{ route('admin.matches.events.destroy', [$match, $event]) }}" onsubmit="return confirm('حذف هذا الحدث؟')">
+                            <form method="POST" action="{{ route('admin.matches.events.destroy', [$match, $event]) }}"
+                                onsubmit="return confirm('حذف هذا الحدث؟')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                                <button type="submit"
+                                    class="rounded border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50">حذف</button>
                             </form>
                         </div>
                     @endforeach
@@ -180,228 +194,271 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ $isEdit ? route('admin.matches.update', $match) : route('admin.matches.store') }}" class="max-w-4xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+    <form method="POST" action="{{ $isEdit ? route('admin.matches.update', $match) : route('admin.matches.store') }}"
+        class="max-w-4xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         @csrf
         @if ($isEdit) @method('PUT') @endif
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الموسم *</label>
-                <input type="text" name="season" value="{{ old('season', $match->season ?? '2025-2026') }}" required dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-start">
+                <input type="text" name="season" value="{{ old('season', $match->season ?? '2025-2026') }}" required
+                    dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-start">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الجولة *</label>
-                <input type="number" name="round" value="{{ old('round', $match->round ?? 15) }}" required min="1" max="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="number" name="round" value="{{ old('round', $match->round ?? 15) }}" required min="1" max="50"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">تاريخ وتوقيت المباراة *</label>
-                <input type="datetime-local" name="kickoff_at" value="{{ old('kickoff_at', optional($match->kickoff_at)->format('Y-m-d\TH:i')) }}" required dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="datetime-local" name="kickoff_at"
+                    value="{{ old('kickoff_at', optional($match->kickoff_at)->format('Y-m-d\TH:i')) }}" required dir="ltr"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق المضيف *</label>
-                <select name="home_club_id" id="home-club-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="home_club_id" id="home-club-select" required
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
                         <option value="{{ $c->id }}" data-stadium="{{ $c->stadium['ar'] ?? '' }}" @selected(old('home_club_id', $match->home_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="flex justify-center">
-                <button type="button" id="swap-sides-btn" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100" title="تبديل الفريقين">
+                <button type="button" id="swap-sides-btn"
+                    class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    title="تبديل الفريقين">
                     ⇄ تبديل الفريقين
                 </button>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق الضيف *</label>
-                <select name="away_club_id" id="away-club-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="away_club_id" id="away-club-select" required
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
-                        <option value="{{ $c->id }}" @selected(old('away_club_id', $match->away_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                        <option value="{{ $c->id }}" @selected(old('away_club_id', $match->away_club_id) == $c->id)>
+                            {{ $c->translate('name', 'ar') }}
+                        </option>
                     @endforeach
                 </select>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الحالة *</label>
                 <select name="status" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach (['scheduled', 'live', 'finished'] as $st)
-                        <option value="{{ $st }}" @selected(old('status', $match->status) === $st)>{{ __('messages.results.status.' . $st) }}</option>
+                        <option value="{{ $st }}" @selected(old('status', $match->status) === $st)>
+                            {{ __('messages.results.status.' . $st) }}
+                        </option>
                     @endforeach
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">أهداف المضيف</label>
-                <input type="number" name="home_score" value="{{ old('home_score', $match->home_score) }}" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="number" name="home_score" value="{{ old('home_score', $match->home_score) }}" min="0"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">أهداف الضيف</label>
-                <input type="number" name="away_score" value="{{ old('away_score', $match->away_score) }}" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="number" name="away_score" value="{{ old('away_score', $match->away_score) }}" min="0"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة (للمباشر)</label>
+                    <input type="number" name="minute"
+                        value="{{ old('minute', $match->status === 'live' ? $match->currentMinute() : $match->minute) }}"
+                        min="1" max="130" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">الوقت بدل الضائع (دقائق)</label>
+                    <input type="number" name="added_time" value="{{ old('added_time', $match->added_time ?? 0) }}" min="0"
+                        max="30" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="flex items-end pb-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                        <input type="checkbox" name="auto_finish" value="1" @checked(old('auto_finish', $match->exists ? $match->auto_finish : true)) class="rounded border-slate-300 text-red-600">
+                        <span>إنهاء تلقائي عند 90 + بدل الضائع</span>
+                    </label>
+                </div>
+            </div>
+
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة (للمباشر)</label>
-                <input type="number" name="minute" value="{{ old('minute', $match->status === 'live' ? $match->currentMinute() : $match->minute) }}" min="1" max="130" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الملعب (اختياري — تلقائي من ملعب
+                    المضيف)</label>
+                <input type="text" id="match-venue-input" name="venue[ar]"
+                    value="{{ old('venue.ar', $match->venue['ar'] ?? '') }}"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    placeholder="تلقائي من ملعب الفريق المضيف">
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">الوقت بدل الضائع (دقائق)</label>
-                <input type="number" name="added_time" value="{{ old('added_time', $match->added_time ?? 0) }}" min="0" max="30" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            </div>
-            <div class="flex items-end pb-2">
-                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-                    <input type="checkbox" name="auto_finish" value="1" @checked(old('auto_finish', $match->exists ? $match->auto_finish : true)) class="rounded border-slate-300 text-red-600">
-                    <span>إنهاء تلقائي عند 90 + بدل الضائع</span>
-                </label>
-            </div>
-        </div>
 
-        <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">الملعب (اختياري — تلقائي من ملعب المضيف)</label>
-            <input type="text" id="match-venue-input" name="venue[ar]" value="{{ old('venue.ar', $match->venue['ar'] ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="تلقائي من ملعب الفريق المضيف">
-        </div>
-
-        <hr class="border-slate-200">
-
-        <!-- Match Statistics -->
-        <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <h3 class="text-xs font-extrabold text-slate-700">إحصائيات المباراة (المضيف - الضيف)</h3>
-            @php
-                $statFields = __('messages.results.stats_labels');
-            @endphp
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                @foreach ($statFields as $key => $label)
-                    <div class="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-slate-200">
-                        <span class="text-xs font-semibold text-slate-700">{{ $label }}</span>
-                        <div class="flex items-center gap-2" dir="ltr">
-                            <input
-                                type="number"
-                                min="0"
-                                name="stats[{{ $key }}][home]"
-                                value="{{ old("stats.{$key}.home", $match->stats[$key]['home'] ?? '') }}"
-                                placeholder="مضيف"
-                                class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs"
-                            >
-                            <span class="text-slate-400 text-xs">-</span>
-                            <input
-                                type="number"
-                                min="0"
-                                name="stats[{{ $key }}][away]"
-                                value="{{ old("stats.{$key}.away", $match->stats[$key]['away'] ?? '') }}"
-                                placeholder="ضيف"
-                                class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs"
-                            >
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        <!-- Goal Scorers Builder -->
-        <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-slate-700">مسجلو الأهداف</h3>
-                <button type="button" id="add-scorer-btn" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-                    + إضافة هدف
-                </button>
-            </div>
-            @php
-                $existingScorers = old('scorers_rows', collect($match->scorers ?? [])->map(fn ($s) => [
-                    'player' => is_array($s['player'] ?? null) ? ($s['player']['ar'] ?? $s['player']['en'] ?? '') : ($s['player'] ?? ''),
-                    'minute' => $s['minute'] ?? '',
-                    'team' => $s['team'] ?? 'home',
-                ])->toArray());
-            @endphp
-            <div id="scorers-list" class="space-y-2">
-                @foreach ($existingScorers as $idx => $s)
-                    <div class="scorer-row grid grid-cols-1 gap-2 sm:grid-cols-[1fr_90px_120px_auto] items-center">
-                        <input type="text" name="scorers_rows[{{ $idx }}][player]" value="{{ $s['player'] ?? '' }}" placeholder="اسم المسجل" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
-                        <input type="number" min="1" max="130" name="scorers_rows[{{ $idx }}][minute]" value="{{ $s['minute'] ?? '' }}" placeholder="الدقيقة" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                        <select name="scorers_rows[{{ $idx }}][team]" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                            <option value="home" @selected(($s['team'] ?? 'home') === 'home')>المضيف</option>
-                            <option value="away" @selected(($s['team'] ?? 'home') === 'away')>الضيف</option>
-                        </select>
-                        <button type="button" onclick="this.closest('.scorer-row').remove()" class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">حذف</button>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        <script>
-            document.getElementById('add-scorer-btn')?.addEventListener('click', function () {
-                const list = document.getElementById('scorers-list');
-                const idx = Date.now();
-                const row = document.createElement('div');
-                row.className = 'scorer-row grid grid-cols-1 gap-2 sm:grid-cols-[1fr_90px_120px_auto] items-center';
-                row.innerHTML = `
-                    <input type="text" name="scorers_rows[${idx}][player]" placeholder="اسم المسجل" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
-                    <input type="number" min="1" max="130" name="scorers_rows[${idx}][minute]" placeholder="الدقيقة" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                    <select name="scorers_rows[${idx}][team]" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                        <option value="home">المضيف</option>
-                        <option value="away">الضيف</option>
+            <!-- Man of the Match -->
+            <div class="grid grid-cols-1 gap-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 sm:grid-cols-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-800 mb-1">⭐ رجل المباراة (اختياري)</label>
+                    <input type="text" name="man_of_the_match"
+                        value="{{ old('man_of_the_match', $match->man_of_the_match) }}" placeholder="مثال: يوسف البلايلي"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-800 mb-1">نادي رجل المباراة (اختياري)</label>
+                    <select name="man_of_the_match_club_id"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">— اختر النادي —</option>
+                        @foreach ($clubs as $c)
+                            <option value="{{ $c->id }}" @selected(old('man_of_the_match_club_id', $match->man_of_the_match_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                        @endforeach
                     </select>
-                    <button type="button" onclick="this.closest('.scorer-row').remove()" class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">حذف</button>
-                `;
-                list.appendChild(row);
-            });
+                </div>
+            </div>
 
-            (function () {
-                const homeSelect = document.getElementById('home-club-select');
-                const awaySelect = document.getElementById('away-club-select');
-                const venueInput = document.getElementById('match-venue-input');
-                const swapBtn = document.getElementById('swap-sides-btn');
-                if (!homeSelect || !venueInput) return;
+            <hr class="border-slate-200">
 
-                let lastStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
-                const updateVenueFromHome = () => {
-                    const nextStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
-                    const currentVal = venueInput.value.trim();
-                    if (currentVal === '' || currentVal === lastStadium) {
-                        venueInput.value = nextStadium;
-                    }
-                    lastStadium = nextStadium;
-                };
+            <!-- Match Statistics -->
+            <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h3 class="text-xs font-extrabold text-slate-700">إحصائيات المباراة (المضيف - الضيف)</h3>
+                @php
+                    $statFields = __('messages.results.stats_labels');
+                @endphp
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    @foreach ($statFields as $key => $label)
+                        <div class="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-700">{{ $label }}</span>
+                            <div class="flex items-center gap-2" dir="ltr">
+                                <input type="number" min="0" name="stats[{{ $key }}][home]"
+                                    value="{{ old("stats.{$key}.home", $match->stats[$key]['home'] ?? '') }}" placeholder="مضيف"
+                                    class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">
+                                <span class="text-slate-400 text-xs">-</span>
+                                <input type="number" min="0" name="stats[{{ $key }}][away]"
+                                    value="{{ old("stats.{$key}.away", $match->stats[$key]['away'] ?? '') }}" placeholder="ضيف"
+                                    class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
 
-                homeSelect.addEventListener('change', updateVenueFromHome);
+            <!-- Goal Scorers Builder -->
+            <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-slate-700">مسجلو الأهداف</h3>
+                    <button type="button" id="add-scorer-btn"
+                        class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                        + إضافة هدف
+                    </button>
+                </div>
+                @php
+                    $existingScorers = old('scorers_rows', collect($match->scorers ?? [])->map(fn($s) => [
+                        'player' => is_array($s['player'] ?? null) ? ($s['player']['ar'] ?? $s['player']['en'] ?? '') : ($s['player'] ?? ''),
+                        'minute' => $s['minute'] ?? '',
+                        'team' => $s['team'] ?? 'home',
+                    ])->toArray());
+                @endphp
+                <div id="scorers-list" class="space-y-2">
+                    @foreach ($existingScorers as $idx => $s)
+                        <div class="scorer-row grid grid-cols-1 gap-2 sm:grid-cols-[1fr_90px_120px_auto] items-center">
+                            <input type="text" name="scorers_rows[{{ $idx }}][player]" value="{{ $s['player'] ?? '' }}"
+                                placeholder="اسم المسجل"
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                            <input type="number" min="1" max="130" name="scorers_rows[{{ $idx }}][minute]"
+                                value="{{ $s['minute'] ?? '' }}" placeholder="الدقيقة"
+                                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <select name="scorers_rows[{{ $idx }}][team]"
+                                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                <option value="home" @selected(($s['team'] ?? 'home') === 'home')>المضيف</option>
+                                <option value="away" @selected(($s['team'] ?? 'home') === 'away')>الضيف</option>
+                            </select>
+                            <button type="button" onclick="this.closest('.scorer-row').remove()"
+                                class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
 
-                swapBtn?.addEventListener('click', () => {
-                    if (!awaySelect) return;
-                    const tmpClub = homeSelect.value;
-                    homeSelect.value = awaySelect.value;
-                    awaySelect.value = tmpClub;
-                    updateVenueFromHome();
-
-                    const homeScore = document.querySelector('input[name="home_score"]');
-                    const awayScore = document.querySelector('input[name="away_score"]');
-                    if (homeScore && awayScore) {
-                        const tmpScore = homeScore.value;
-                        homeScore.value = awayScore.value;
-                        awayScore.value = tmpScore;
-                    }
-
-                    document.querySelectorAll('input[name^="stats["][name$="[home]"]').forEach((homeInput) => {
-                        const awayName = homeInput.name.replace('[home]', '[away]');
-                        const awayInput = document.querySelector(`input[name="${awayName}"]`);
-                        if (awayInput) {
-                            const tmp = homeInput.value;
-                            homeInput.value = awayInput.value;
-                            awayInput.value = tmp;
-                        }
-                    });
-
-                    document.querySelectorAll('select[name^="scorers_rows["][name$="[team]"]').forEach((teamSelect) => {
-                        teamSelect.value = teamSelect.value === 'home' ? 'away' : 'home';
-                    });
+            <script>
+                document.getElementById('add-scorer-btn')?.addEventListener('click', function () {
+                    const list = document.getElementById('scorers-list');
+                    const idx = Date.now();
+                    const row = document.createElement('div');
+                    row.className = 'scorer-row grid grid-cols-1 gap-2 sm:grid-cols-[1fr_90px_120px_auto] items-center';
+                    row.innerHTML = `
+                            <input type="text" name="scorers_rows[${idx}][player]" placeholder="اسم المسجل" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                            <input type="number" min="1" max="130" name="scorers_rows[${idx}][minute]" placeholder="الدقيقة" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <select name="scorers_rows[${idx}][team]" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                <option value="home">المضيف</option>
+                                <option value="away">الضيف</option>
+                            </select>
+                            <button type="button" onclick="this.closest('.scorer-row').remove()" class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                        `;
+                    list.appendChild(row);
                 });
-            })();
-        </script>
 
-        <div class="flex items-center gap-3 pt-2">
-            <button type="submit" class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700">
-                {{ $isEdit ? 'تحديث المباراة' : 'حفظ المباراة' }}
-            </button>
-            <a href="{{ route('admin.matches.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
-        </div>
+                (function () {
+                    const homeSelect = document.getElementById('home-club-select');
+                    const awaySelect = document.getElementById('away-club-select');
+                    const venueInput = document.getElementById('match-venue-input');
+                    const swapBtn = document.getElementById('swap-sides-btn');
+                    if (!homeSelect || !venueInput) return;
+
+                    let lastStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
+                    const updateVenueFromHome = () => {
+                        const nextStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
+                        const currentVal = venueInput.value.trim();
+                        if (currentVal === '' || currentVal === lastStadium) {
+                            venueInput.value = nextStadium;
+                        }
+                        lastStadium = nextStadium;
+                    };
+
+                    homeSelect.addEventListener('change', updateVenueFromHome);
+
+                    swapBtn?.addEventListener('click', () => {
+                        if (!awaySelect) return;
+                        const tmpClub = homeSelect.value;
+                        homeSelect.value = awaySelect.value;
+                        awaySelect.value = tmpClub;
+                        updateVenueFromHome();
+
+                        const homeScore = document.querySelector('input[name="home_score"]');
+                        const awayScore = document.querySelector('input[name="away_score"]');
+                        if (homeScore && awayScore) {
+                            const tmpScore = homeScore.value;
+                            homeScore.value = awayScore.value;
+                            awayScore.value = tmpScore;
+                        }
+
+                        document.querySelectorAll('input[name^="stats["][name$="[home]"]').forEach((homeInput) => {
+                            const awayName = homeInput.name.replace('[home]', '[away]');
+                            const awayInput = document.querySelector(`input[name="${awayName}"]`);
+                            if (awayInput) {
+                                const tmp = homeInput.value;
+                                homeInput.value = awayInput.value;
+                                awayInput.value = tmp;
+                            }
+                        });
+
+                        document.querySelectorAll('select[name^="scorers_rows["][name$="[team]"]').forEach((teamSelect) => {
+                            teamSelect.value = teamSelect.value === 'home' ? 'away' : 'home';
+                        });
+                    });
+                })();
+            </script>
+
+            <div class="flex items-center gap-3 pt-2">
+                <button type="submit"
+                    class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700">
+                    {{ $isEdit ? 'تحديث المباراة' : 'حفظ المباراة' }}
+                </button>
+                <a href="{{ route('admin.matches.index') }}"
+                    class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
+            </div>
     </form>
 @endsection

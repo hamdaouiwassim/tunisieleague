@@ -74,8 +74,14 @@
             @endforeach
         </div>
     @endif
-    <div class="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
-        <span class="truncate text-slate-400">{{ $match->translate('venue') }}</span>
+    <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
+        <span class="truncate text-slate-400">
+            @if ($match->man_of_the_match)
+                ⭐ {{ $match->man_of_the_match }}
+            @else
+                {{ $match->translate('venue') }}
+            @endif
+        </span>
         <a href="{{ route('matches.show', $match) }}" class="shrink-0 font-semibold text-red-700 hover:underline">
             {{ __('messages.results.match_details') }}
         </a>

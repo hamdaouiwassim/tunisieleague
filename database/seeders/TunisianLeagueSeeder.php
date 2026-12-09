@@ -212,7 +212,7 @@ class TunisianLeagueSeeder extends Seeder
             ['round' => 12, 'home' => 'ASG', 'away' => 'ESM', 'hs' => 1, 'as' => 1, 'status' => 'finished', 'days' => -12],
 
             // Round 13
-            ['round' => 13, 'home' => 'EST', 'away' => 'CA', 'hs' => 2, 'as' => 2, 'status' => 'finished', 'days' => -7, 'scorers' => [
+            ['round' => 13, 'home' => 'EST', 'away' => 'CA', 'hs' => 2, 'as' => 2, 'status' => 'finished', 'days' => -7, 'man_of_the_match' => 'يوسف البلايلي', 'man_of_the_match_club' => 'EST', 'scorers' => [
                 ['player' => ['ar' => 'يوسف البلايلي', 'en' => 'Youcef Belaïli', 'fr' => 'Youcef Belaïli'], 'minute' => 18, 'team' => 'home'],
                 ['player' => ['ar' => 'حمدي العبيدي', 'en' => 'Hamdi Labidi', 'fr' => 'Hamdi Labidi'], 'minute' => 41, 'team' => 'away'],
                 ['player' => ['ar' => 'يان ساس', 'en' => 'Yan Sasse', 'fr' => 'Yan Sasse'], 'minute' => 63, 'team' => 'home'],
@@ -289,6 +289,8 @@ class TunisianLeagueSeeder extends Seeder
                 'venue' => $home->stadium,
                 'scorers' => $m['scorers'] ?? null,
                 'stats' => $m['stats'] ?? null,
+                'man_of_the_match' => $m['man_of_the_match'] ?? null,
+                'man_of_the_match_club_id' => isset($m['man_of_the_match_club']) ? $clubs[$m['man_of_the_match_club']]->id : null,
                 'kickoff_at' => now()->addDays($m['days'])->setTime(14, 30),
             ]);
         }

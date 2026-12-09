@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 class SiteSetting extends Model
 {
     public const DEFAULT_SEASON = '2025-2026';
+
+    protected static array $memoryCache = [];
 
     protected $fillable = [
         'key',
@@ -16,11 +19,20 @@ class SiteSetting extends Model
 
     public static function getValue(string $key, ?string $default = null): ?string
     {
-        if (! Schema::hasTable('site_settings')) {
-            return $default;
+        if (array_key_exists($key, static::$memoryCache)) {
+            return static::$memoryCache[$key] ?? $default;
         }
 
-        return static::query()->where('key', $key)->value('value') ?? $default;
+        try {
+            $value = Cache::rememberForever("site_setting:{$key}", function () use ($key) {
+                return static::query()->where('key', $key)->value('value');
+            });
+            static::$memoryCache[$key] = $value;
+
+            return $value ?? $default;
+        } catch (Throwable) {
+            return $default;
+        }
     }
 
     public static function setValue(string $key, ?string $value): void
@@ -29,6 +41,9 @@ class SiteSetting extends Model
             ['key' => $key],
             ['value' => $value]
         );
+
+        static::$memoryCache[$key] = $value;
+        Cache::forever("site_setting:{$key}", $value);
     }
 
     public static function currentSeason(): string

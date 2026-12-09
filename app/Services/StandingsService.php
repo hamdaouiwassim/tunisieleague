@@ -7,7 +7,6 @@ use App\Models\LeagueMatch;
 use App\Models\LeagueStanding;
 use App\Models\SiteSetting;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
 
 class StandingsService
 {
@@ -85,25 +84,23 @@ class StandingsService
             }
         }
 
-        if (Schema::hasTable('league_standings')) {
-            $overrides = LeagueStanding::query()
-                ->where('season', $season)
-                ->where('is_manual', true)
-                ->get();
+        $overrides = LeagueStanding::query()
+            ->where('season', $season)
+            ->where('is_manual', true)
+            ->get();
 
-            foreach ($overrides as $override) {
-                if (! isset($table[$override->club_id])) {
-                    continue;
-                }
-                $table[$override->club_id]['played'] = $override->played;
-                $table[$override->club_id]['won'] = $override->won;
-                $table[$override->club_id]['drawn'] = $override->drawn;
-                $table[$override->club_id]['lost'] = $override->lost;
-                $table[$override->club_id]['gf'] = $override->gf;
-                $table[$override->club_id]['ga'] = $override->ga;
-                $table[$override->club_id]['points'] = $override->points;
-                $table[$override->club_id]['is_manual'] = true;
+        foreach ($overrides as $override) {
+            if (! isset($table[$override->club_id])) {
+                continue;
             }
+            $table[$override->club_id]['played'] = $override->played;
+            $table[$override->club_id]['won'] = $override->won;
+            $table[$override->club_id]['drawn'] = $override->drawn;
+            $table[$override->club_id]['lost'] = $override->lost;
+            $table[$override->club_id]['gf'] = $override->gf;
+            $table[$override->club_id]['ga'] = $override->ga;
+            $table[$override->club_id]['points'] = $override->points;
+            $table[$override->club_id]['is_manual'] = true;
         }
 
         return collect($table)

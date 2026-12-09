@@ -1,57 +1,61 @@
 import './bootstrap';
-import Quill from 'quill';
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-wysiwyg-editor]').forEach((container) => {
-        const targetSelector = container.getAttribute('data-target');
-        const target = targetSelector ? document.querySelector(targetSelector) : null;
-        if (!target) return;
+    const wysiwygEditors = document.querySelectorAll('[data-wysiwyg-editor]');
+    if (wysiwygEditors.length > 0) {
+        import('quill').then(({ default: Quill }) => {
+            wysiwygEditors.forEach((container) => {
+                const targetSelector = container.getAttribute('data-target');
+                const target = targetSelector ? document.querySelector(targetSelector) : null;
+                if (!target) return;
 
-        const dir = container.getAttribute('data-dir') || 'rtl';
+                const dir = container.getAttribute('data-dir') || 'rtl';
 
-        const quill = new Quill(container, {
-            theme: 'snow',
-            modules: {
-                toolbar: [
-                    [{ header: [2, 3, false] }],
-                    ['bold', 'italic', 'underline', 'strike'],
-                    [{ list: 'ordered' }, { list: 'bullet' }],
-                    ['blockquote', 'link'],
-                    [{ direction: 'rtl' }, { align: [] }],
-                    ['clean'],
-                ],
-            },
+                const quill = new Quill(container, {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            [{ header: [2, 3, false] }],
+                            ['bold', 'italic', 'underline', 'strike'],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            ['blockquote', 'link'],
+                            [{ direction: 'rtl' }, { align: [] }],
+                            ['clean'],
+                        ],
+                    },
+                });
+
+                quill.root.setAttribute('dir', dir);
+
+                const initialValue = target.value.trim();
+                if (initialValue !== '') {
+                    if (initialValue.startsWith('<')) {
+                        quill.clipboard.dangerouslyPasteHTML(initialValue);
+                    } else {
+                        quill.setText(initialValue);
+                    }
+                }
+
+                if (dir === 'rtl' && initialValue === '') {
+                    quill.format('direction', 'rtl');
+                    quill.format('align', 'right');
+                }
+
+                const syncToTarget = () => {
+                    const html = quill.getSemanticHTML().trim();
+                    const plainText = quill.getText().trim();
+                    target.value = plainText === '' ? '' : html;
+                };
+
+                quill.on('text-change', syncToTarget);
+
+                const form = container.closest('form');
+                if (form) {
+                    form.addEventListener('submit', syncToTarget);
+                }
+            });
         });
-
-        quill.root.setAttribute('dir', dir);
-
-        const initialValue = target.value.trim();
-        if (initialValue !== '') {
-            if (initialValue.startsWith('<')) {
-                quill.clipboard.dangerouslyPasteHTML(initialValue);
-            } else {
-                quill.setText(initialValue);
-            }
-        }
-
-        if (dir === 'rtl' && initialValue === '') {
-            quill.format('direction', 'rtl');
-            quill.format('align', 'right');
-        }
-
-        const syncToTarget = () => {
-            const html = quill.getSemanticHTML().trim();
-            const plainText = quill.getText().trim();
-            target.value = plainText === '' ? '' : html;
-        };
-
-        quill.on('text-change', syncToTarget);
-
-        const form = container.closest('form');
-        if (form) {
-            form.addEventListener('submit', syncToTarget);
-        }
-    });
+    }
 
     // Real-time live match clock
     const liveClocks = document.querySelectorAll('[data-live-clock]');

@@ -1,4 +1,10 @@
 {
+  "node_modules/quill/quill.js": {
+    "file": "assets/quill-j4HXUdmM.js",
+    "name": "quill",
+    "src": "node_modules/quill/quill.js",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
     "file": "assets/app-7CLI-sJC.css",
     "src": "resources/css/app.css",
@@ -9,9 +15,12 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-DlowazFt.js",
+    "file": "assets/app-CxQZjVkQ.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/quill/quill.js"
+    ]
   }
 }

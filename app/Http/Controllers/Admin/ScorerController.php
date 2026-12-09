@@ -86,7 +86,19 @@ class ScorerController extends Controller
 
         $scorer->delete();
 
-        return redirect()->route('admin.scorers.index')->with('success', 'Top scorer deleted successfully.');
+        return redirect()->route('admin.scorers.index')->with('success', 'تم حذف الهداف بنجاح.');
+    }
+
+    public function destroyAll(): RedirectResponse
+    {
+        LeagueScorer::query()
+            ->whereNotNull('photo_path')
+            ->pluck('photo_path')
+            ->each(fn (string $path) => Storage::disk('public')->delete($path));
+
+        LeagueScorer::query()->delete();
+
+        return redirect()->route('admin.scorers.index')->with('success', 'تم حذف جميع الهدافين بنجاح.');
     }
 
     private function validateScorer(Request $request): array

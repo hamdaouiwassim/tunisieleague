@@ -409,4 +409,23 @@ class AdminTest extends TestCase
         $this->delete("/admin/clubs/{$club->id}")->assertRedirect('/admin/clubs');
         Storage::disk('public')->assertMissing($path);
     }
+
+    public function test_admin_can_delete_all_matches_transfers_and_scorers(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->assertGreaterThan(0, LeagueMatch::count());
+        $this->assertGreaterThan(0, Transfer::count());
+        $this->assertGreaterThan(0, LeagueScorer::count());
+
+        $this->delete('/admin/matches/destroy-all')->assertRedirect('/admin/matches');
+        $this->assertDatabaseCount('league_matches', 0);
+
+        $this->delete('/admin/transfers/destroy-all')->assertRedirect('/admin/transfers');
+        $this->assertDatabaseCount('transfers', 0);
+
+        $this->delete('/admin/scorers/destroy-all')->assertRedirect('/admin/scorers');
+        $this->assertDatabaseCount('league_scorers', 0);
+    }
 }

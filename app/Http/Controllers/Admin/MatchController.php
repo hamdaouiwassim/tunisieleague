@@ -67,7 +67,15 @@ class MatchController extends Controller
     {
         $match->delete();
 
-        return redirect()->route('admin.matches.index')->with('success', 'Match deleted successfully.');
+        return redirect()->route('admin.matches.index')->with('success', 'تم حذف المباراة بنجاح.');
+    }
+
+    public function destroyAll(): RedirectResponse
+    {
+        MatchEvent::query()->delete();
+        LeagueMatch::query()->delete();
+
+        return redirect()->route('admin.matches.index')->with('success', 'تم حذف جميع المباريات والنتائج بنجاح.');
     }
 
     public function start(LeagueMatch $match): RedirectResponse

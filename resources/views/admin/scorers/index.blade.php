@@ -4,11 +4,22 @@
 @section('heading', 'إدارة هدافي البطولة')
 
 @section('content')
-    <div class="mb-5 flex items-center justify-between">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">إدارة ترتيب الهدافين والتمريرات الحاسمة وضربات الجزاء.</p>
-        <a href="{{ route('admin.scorers.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
-            + إضافة هداف
-        </a>
+        <div class="flex items-center gap-2">
+            @if ($scorers->total() > 0)
+                <form method="POST" action="{{ route('admin.scorers.destroy-all') }}" onsubmit="return confirm('هل أنت متأكد من حذف جميع الهدافين؟ لا يمكن التراجع عن هذا الإجراء.')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">
+                        حذف الكل
+                    </button>
+                </form>
+            @endif
+            <a href="{{ route('admin.scorers.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
+                + إضافة هداف
+            </a>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">

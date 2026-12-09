@@ -59,7 +59,14 @@ class TransferController extends Controller
     {
         $transfer->delete();
 
-        return redirect()->route('admin.transfers.index')->with('success', 'Transfer deleted successfully.');
+        return redirect()->route('admin.transfers.index')->with('success', 'تم حذف الانتقال بنجاح.');
+    }
+
+    public function destroyAll(): RedirectResponse
+    {
+        Transfer::query()->delete();
+
+        return redirect()->route('admin.transfers.index')->with('success', 'تم حذف جميع الانتقالات بنجاح.');
     }
 
     private function validateTransfer(Request $request): array

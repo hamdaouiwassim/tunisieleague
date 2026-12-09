@@ -17,7 +17,7 @@ use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 // Administration Routes
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
@@ -27,6 +27,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('clubs', AdminClubController::class)->except(['show']);
         Route::resource('members', AdminClubMemberController::class)->except(['show']);
         Route::resource('news', AdminNewsController::class)->except(['show']);
+        Route::delete('/matches/destroy-all', [AdminMatchController::class, 'destroyAll'])->name('matches.destroy-all');
         Route::resource('matches', AdminMatchController::class)->except(['show']);
         Route::post('/matches/{match}/start', [AdminMatchController::class, 'start'])->name('matches.start');
         Route::post('/matches/{match}/halftime', [AdminMatchController::class, 'halftime'])->name('matches.halftime');
@@ -34,7 +35,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/matches/{match}/finish', [AdminMatchController::class, 'finish'])->name('matches.finish');
         Route::post('/matches/{match}/events', [AdminMatchController::class, 'storeEvent'])->name('matches.events.store');
         Route::delete('/matches/{match}/events/{event}', [AdminMatchController::class, 'destroyEvent'])->name('matches.events.destroy');
+        Route::delete('/scorers/destroy-all', [AdminScorerController::class, 'destroyAll'])->name('scorers.destroy-all');
         Route::resource('scorers', AdminScorerController::class)->except(['show']);
+        Route::delete('/transfers/destroy-all', [AdminTransferController::class, 'destroyAll'])->name('transfers.destroy-all');
         Route::resource('transfers', AdminTransferController::class)->except(['show']);
     });
 });

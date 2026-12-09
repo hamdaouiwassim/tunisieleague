@@ -214,7 +214,7 @@
                                 <span class="text-xs font-semibold text-slate-600">{{ $label }}</span>
                                 <span class="text-slate-900">{{ $a }}{{ $key === 'possession' ? '%' : '' }}</span>
                             </div>
-                            <div class="flex h-2.5 overflow-hidden rounded-full bg-slate-100" dir="ltr">
+                            <div class="flex h-2.5 overflow-hidden rounded-full bg-slate-100">
                                 <div class="bg-red-600 transition-all" style="width: {{ $hPct }}%"></div>
                                 <div class="bg-slate-800 transition-all" style="width: {{ $aPct }}%"></div>
                             </div>

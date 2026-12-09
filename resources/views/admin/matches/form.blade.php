@@ -370,7 +370,7 @@
                 @foreach ($statFields as $key => $label)
                     <div class="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-slate-200">
                         <span class="text-xs font-semibold text-slate-700">{{ $label }}</span>
-                        <div class="flex items-center gap-2" dir="ltr">
+                        <div class="flex items-center gap-2">
                             <input type="number" min="0" name="stats[{{ $key }}][home]"
                                 value="{{ old("stats.{$key}.home", $match->stats[$key]['home'] ?? '') }}" placeholder="مضيف"
                                 class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">

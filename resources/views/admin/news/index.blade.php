@@ -4,11 +4,21 @@
 @section('heading', 'إدارة الأخبار والمقالات')
 
 @section('content')
-    <div class="mb-5 flex items-center justify-between">
+    <div data-bulk-container>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">نشر وإدارة المقالات والأخبار الرياضية.</p>
-        <a href="{{ route('admin.news.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
-            + نشر مقال
-        </a>
+        <div class="flex items-center gap-2">
+            <form method="POST" action="{{ route('admin.news.destroy-selected') }}" data-bulk-form>
+                @csrf
+                @method('DELETE')
+                <button type="submit" data-bulk-delete-btn disabled class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                    حذف المحدد
+                </button>
+            </form>
+            <a href="{{ route('admin.news.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
+                + نشر مقال
+            </a>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -16,6 +26,9 @@
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                     <tr>
+                        <th class="px-4 py-3 text-center w-10">
+                            <input type="checkbox" data-select-all aria-label="تحديد الكل" class="rounded border-slate-300 text-red-600">
+                        </th>
                         <th class="px-4 py-3 text-start">العنوان</th>
                         <th class="px-4 py-3 text-start">التصنيف</th>
                         <th class="px-4 py-3 text-start">النادي</th>
@@ -26,6 +39,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($articles as $article)
                         <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 text-center">
+                                <input type="checkbox" value="{{ $article->id }}" data-row-checkbox aria-label="تحديد المقال" class="rounded border-slate-300 text-red-600">
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">
                                     @if ($article->thumbnailUrl())
@@ -62,4 +78,5 @@
     </div>
 
     <div class="mt-4">{{ $articles->links() }}</div>
+    </div>
 @endsection

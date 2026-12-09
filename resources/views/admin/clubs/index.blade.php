@@ -4,11 +4,21 @@
 @section('heading', 'إدارة الأندية')
 
 @section('content')
-    <div class="mb-5 flex items-center justify-between">
+    <div data-bulk-container>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">جميع أندية الرابطة المحترفة الأولى التونسية.</p>
-        <a href="{{ route('admin.clubs.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
-            + إضافة نادي
-        </a>
+        <div class="flex items-center gap-2">
+            <form method="POST" action="{{ route('admin.clubs.destroy-selected') }}" data-bulk-form>
+                @csrf
+                @method('DELETE')
+                <button type="submit" data-bulk-delete-btn disabled class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                    حذف المحدد
+                </button>
+            </form>
+            <a href="{{ route('admin.clubs.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
+                + إضافة نادي
+            </a>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -16,6 +26,9 @@
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                     <tr>
+                        <th class="px-4 py-3 text-center w-10">
+                            <input type="checkbox" data-select-all aria-label="تحديد الكل" class="rounded border-slate-300 text-red-600">
+                        </th>
                         <th class="px-4 py-3 text-start">النادي</th>
                         <th class="px-4 py-3 text-start">المدينة</th>
                         <th class="px-4 py-3 text-start">الملعب</th>
@@ -26,6 +39,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($clubs as $club)
                         <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 text-center">
+                                <input type="checkbox" value="{{ $club->id }}" data-row-checkbox aria-label="تحديد النادي" class="rounded border-slate-300 text-red-600">
+                            </td>
                             <td class="px-4 py-3 font-semibold text-slate-900">
                                 <div class="flex items-center gap-2.5">
                                     <x-club-badge :club="$club" size="sm" />
@@ -57,4 +73,5 @@
     </div>
 
     <div class="mt-4">{{ $clubs->links() }}</div>
+    </div>
 @endsection

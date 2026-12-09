@@ -24,9 +24,13 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::delete('/clubs/destroy-selected', [AdminClubController::class, 'destroySelected'])->name('clubs.destroy-selected');
         Route::resource('clubs', AdminClubController::class)->except(['show']);
+        Route::delete('/members/destroy-selected', [AdminClubMemberController::class, 'destroySelected'])->name('members.destroy-selected');
         Route::resource('members', AdminClubMemberController::class)->except(['show']);
+        Route::delete('/news/destroy-selected', [AdminNewsController::class, 'destroySelected'])->name('news.destroy-selected');
         Route::resource('news', AdminNewsController::class)->except(['show']);
+        Route::delete('/matches/destroy-selected', [AdminMatchController::class, 'destroySelected'])->name('matches.destroy-selected');
         Route::delete('/matches/destroy-all', [AdminMatchController::class, 'destroyAll'])->name('matches.destroy-all');
         Route::resource('matches', AdminMatchController::class)->except(['show']);
         Route::post('/matches/{match}/start', [AdminMatchController::class, 'start'])->name('matches.start');
@@ -35,8 +39,10 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::post('/matches/{match}/finish', [AdminMatchController::class, 'finish'])->name('matches.finish');
         Route::post('/matches/{match}/events', [AdminMatchController::class, 'storeEvent'])->name('matches.events.store');
         Route::delete('/matches/{match}/events/{event}', [AdminMatchController::class, 'destroyEvent'])->name('matches.events.destroy');
+        Route::delete('/scorers/destroy-selected', [AdminScorerController::class, 'destroySelected'])->name('scorers.destroy-selected');
         Route::delete('/scorers/destroy-all', [AdminScorerController::class, 'destroyAll'])->name('scorers.destroy-all');
         Route::resource('scorers', AdminScorerController::class)->except(['show']);
+        Route::delete('/transfers/destroy-selected', [AdminTransferController::class, 'destroySelected'])->name('transfers.destroy-selected');
         Route::delete('/transfers/destroy-all', [AdminTransferController::class, 'destroyAll'])->name('transfers.destroy-all');
         Route::resource('transfers', AdminTransferController::class)->except(['show']);
     });

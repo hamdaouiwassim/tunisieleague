@@ -77,6 +77,24 @@ class ClubController extends Controller
         return redirect()->route('admin.clubs.index')->with('success', 'تم حذف النادي بنجاح.');
     }
 
+    public function destroySelected(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $clubs = Club::whereIn('id', $validated['ids'])->get();
+        foreach ($clubs as $club) {
+            if ($club->logo_path && ! str_starts_with($club->logo_path, 'images/')) {
+                Storage::disk('public')->delete($club->logo_path);
+            }
+            $club->delete();
+        }
+
+        return redirect()->route('admin.clubs.index')->with('success', 'تم حذف الأندية المحددة بنجاح.');
+    }
+
     private function validateClub(Request $request, ?Club $club = null): array
     {
         $validated = $request->validate([

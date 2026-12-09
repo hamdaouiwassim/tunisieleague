@@ -262,6 +262,15 @@ class TunisianLeagueSeeder extends Seeder
         foreach ($matchesData as $m) {
             $home = $clubs[$m['home']];
             $away = $clubs[$m['away']];
+            $minute = $m['minute'] ?? null;
+            $isLive = $m['status'] === 'live';
+            $matchPhase = $isLive
+                ? (($minute ?? 1) >= 46 ? 'second_half' : 'first_half')
+                : ($m['status'] === 'finished' ? 'finished' : null);
+            $periodStartedAt = $isLive && $minute
+                ? now()->subMinutes($minute >= 46 ? $minute - 46 : $minute - 1)
+                : null;
+
             LeagueMatch::create([
                 'season' => '2025-2026',
                 'round' => $m['round'],
@@ -270,7 +279,9 @@ class TunisianLeagueSeeder extends Seeder
                 'home_score' => $m['hs'],
                 'away_score' => $m['as'],
                 'status' => $m['status'],
-                'minute' => $m['minute'] ?? null,
+                'match_phase' => $matchPhase,
+                'minute' => $minute,
+                'period_started_at' => $periodStartedAt,
                 'venue' => $home->stadium,
                 'scorers' => $m['scorers'] ?? null,
                 'stats' => $m['stats'] ?? null,

@@ -69,6 +69,18 @@ class TransferController extends Controller
         return redirect()->route('admin.transfers.index')->with('success', 'تم حذف جميع الانتقالات بنجاح.');
     }
 
+    public function destroySelected(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        Transfer::whereIn('id', $validated['ids'])->delete();
+
+        return redirect()->route('admin.transfers.index')->with('success', 'تم حذف الانتقالات المحددة بنجاح.');
+    }
+
     private function validateTransfer(Request $request): array
     {
         $validated = $request->validate([

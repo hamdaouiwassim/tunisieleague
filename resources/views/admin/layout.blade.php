@@ -18,7 +18,7 @@
 <body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
     <div class="flex min-h-screen flex-col md:flex-row">
         <!-- Sidebar -->
-        <aside class="w-full bg-slate-950 text-slate-200 md:w-64 md:shrink-0 flex flex-col">
+        <aside class="w-full bg-slate-950 text-slate-200 flex flex-col md:fixed md:inset-y-0 md:start-0 md:z-30 md:w-64 md:overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
                     <img src="{{ asset('images/logo.png') }}" alt="TunisieLeague" class="h-9 w-9 rounded-lg object-cover">
@@ -66,7 +66,7 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1 flex flex-col">
+        <div class="flex-1 min-w-0 flex flex-col md:ps-64">
             <header class="border-b border-slate-200 bg-white px-6 py-4 flex items-center justify-between">
                 <h1 class="text-lg font-extrabold text-slate-900">@yield('heading', 'لوحة التحكم')</h1>
                 <div class="flex items-center gap-3 md:hidden">

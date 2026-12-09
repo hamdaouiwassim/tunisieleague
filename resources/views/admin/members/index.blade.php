@@ -4,6 +4,7 @@
 @section('heading', 'إدارة الطاقم الفني واللاعبين')
 
 @section('content')
+    <div data-bulk-container>
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <form method="GET" action="{{ route('admin.members.index') }}" class="flex flex-wrap items-center gap-2">
             <select name="club_id" onchange="this.form.submit()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
@@ -20,9 +21,18 @@
             </select>
         </form>
 
-        <a href="{{ route('admin.members.create', array_filter(['club_id' => $clubId])) }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
-            + إضافة عضو / لاعب
-        </a>
+        <div class="flex items-center gap-2">
+            <form method="POST" action="{{ route('admin.members.destroy-selected') }}" data-bulk-form>
+                @csrf
+                @method('DELETE')
+                <button type="submit" data-bulk-delete-btn disabled class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                    حذف المحدد
+                </button>
+            </form>
+            <a href="{{ route('admin.members.create', array_filter(['club_id' => $clubId])) }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
+                + إضافة عضو / لاعب
+            </a>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -30,6 +40,9 @@
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                     <tr>
+                        <th class="px-4 py-3 text-center w-10">
+                            <input type="checkbox" data-select-all aria-label="تحديد الكل" class="rounded border-slate-300 text-red-600">
+                        </th>
                         <th class="px-4 py-3 text-start">الاسم</th>
                         <th class="px-4 py-3 text-start">النادي</th>
                         <th class="px-4 py-3 text-center">الفئة</th>
@@ -41,6 +54,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($members as $member)
                         <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 text-center">
+                                <input type="checkbox" value="{{ $member->id }}" data-row-checkbox aria-label="تحديد العضو" class="rounded border-slate-300 text-red-600">
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">
                                     @if ($member->photoUrl())
@@ -75,7 +91,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-xs text-slate-500">لا يوجد أعضاء أو لاعبون مسجلون حالياً.</td>
+                            <td colspan="7" class="px-4 py-8 text-center text-xs text-slate-500">لا يوجد أعضاء أو لاعبون مسجلون حالياً.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -84,4 +100,5 @@
     </div>
 
     <div class="mt-4">{{ $members->links() }}</div>
+    </div>
 @endsection

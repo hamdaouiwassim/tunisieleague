@@ -4,9 +4,17 @@
 @section('heading', 'إدارة سوق الانتقالات')
 
 @section('content')
+    <div data-bulk-container>
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">إدارة الصفقات الرسمية والإعارات والشائعات.</p>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.transfers.destroy-selected') }}" data-bulk-form>
+                @csrf
+                @method('DELETE')
+                <button type="submit" data-bulk-delete-btn disabled class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                    حذف المحدد
+                </button>
+            </form>
             @if ($transfers->total() > 0)
                 <form method="POST" action="{{ route('admin.transfers.destroy-all') }}" onsubmit="return confirm('هل أنت متأكد من حذف جميع الانتقالات؟ لا يمكن التراجع عن هذا الإجراء.')">
                     @csrf
@@ -27,6 +35,9 @@
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
                     <tr>
+                        <th class="px-4 py-3 text-center w-10">
+                            <input type="checkbox" data-select-all aria-label="تحديد الكل" class="rounded border-slate-300 text-red-600">
+                        </th>
                         <th class="px-4 py-3 text-start">اللاعب</th>
                         <th class="px-4 py-3 text-start">الانتقال</th>
                         <th class="px-4 py-3 text-center">النوع</th>
@@ -37,6 +48,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($transfers as $transfer)
                         <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 text-center">
+                                <input type="checkbox" value="{{ $transfer->id }}" data-row-checkbox aria-label="تحديد الانتقال" class="rounded border-slate-300 text-red-600">
+                            </td>
                             <td class="px-4 py-3">
                                 <span class="font-semibold text-slate-900">{{ $transfer->translate('player_name', 'ar') }}</span>
                                 <span class="ms-1 text-xs text-slate-400">({{ __('messages.transfers.positions.' . $transfer->position) }})</span>
@@ -68,4 +82,5 @@
     </div>
 
     <div class="mt-4">{{ $transfers->links() }}</div>
+    </div>
 @endsection

@@ -42,9 +42,10 @@ class MatchController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateMatch($request);
+        $data = $this->syncLiveTiming($data);
         LeagueMatch::create($data);
 
-        return redirect()->route('admin.matches.index')->with('success', 'Match created successfully.');
+        return redirect()->route('admin.matches.index')->with('success', 'تمت إضافة المباراة بنجاح.');
     }
 
     public function edit(LeagueMatch $match): View
@@ -58,9 +59,10 @@ class MatchController extends Controller
     public function update(Request $request, LeagueMatch $match): RedirectResponse
     {
         $data = $this->validateMatch($request);
+        $data = $this->syncLiveTiming($data, $match);
         $match->update($data);
 
-        return redirect()->route('admin.matches.index')->with('success', 'Match updated successfully.');
+        return redirect()->route('admin.matches.index')->with('success', 'تم تحديث المباراة بنجاح.');
     }
 
     public function destroy(LeagueMatch $match): RedirectResponse
@@ -76,6 +78,19 @@ class MatchController extends Controller
         LeagueMatch::query()->delete();
 
         return redirect()->route('admin.matches.index')->with('success', 'تم حذف جميع المباريات والنتائج بنجاح.');
+    }
+
+    public function destroySelected(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        MatchEvent::whereIn('league_match_id', $validated['ids'])->delete();
+        LeagueMatch::whereIn('id', $validated['ids'])->delete();
+
+        return redirect()->route('admin.matches.index')->with('success', 'تم حذف المباريات المحددة بنجاح.');
     }
 
     public function start(LeagueMatch $match): RedirectResponse
@@ -269,10 +284,54 @@ class MatchController extends Controller
             $validated['home_score'] = null;
             $validated['away_score'] = null;
             $validated['minute'] = null;
+            $validated['match_phase'] = null;
+            $validated['period_started_at'] = null;
             $validated['stats'] = null;
             $validated['scorers'] = null;
         }
 
         return $validated;
+    }
+
+    private function syncLiveTiming(array $data, ?LeagueMatch $existing = null): array
+    {
+        if ($data['status'] !== 'live') {
+            if ($data['status'] === 'finished') {
+                $data['match_phase'] = 'finished';
+                $data['period_started_at'] = null;
+            }
+            return $data;
+        }
+
+        $inputMinute = isset($data['minute']) ? (int) $data['minute'] : null;
+        $currentMinute = $existing?->currentMinute();
+
+        // Keep halftime paused if still in halftime and minute wasn't changed
+        if ($existing && $existing->match_phase === 'halftime' && ($inputMinute === null || $inputMinute === 45)) {
+            $data['match_phase'] = 'halftime';
+            $data['period_started_at'] = null;
+            $data['minute'] = 45;
+            return $data;
+        }
+
+        // Re-anchor period_started_at when newly live, missing timer, or minute was manually updated
+        $needsReanchor = ! $existing
+            || $existing->status !== 'live'
+            || ! $existing->period_started_at
+            || ($inputMinute !== null && $inputMinute !== $currentMinute);
+
+        if ($needsReanchor) {
+            $minute = max(1, $inputMinute ?? 1);
+            $data['minute'] = $minute;
+            if ($minute >= 46) {
+                $data['match_phase'] = 'second_half';
+                $data['period_started_at'] = now()->subMinutes($minute - 46);
+            } else {
+                $data['match_phase'] = 'first_half';
+                $data['period_started_at'] = now()->subMinutes($minute - 1);
+            }
+        }
+
+        return $data;
     }
 }

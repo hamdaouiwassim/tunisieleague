@@ -83,7 +83,25 @@ class NewsController extends Controller
 
         $news->delete();
 
-        return redirect()->route('admin.news.index')->with('success', 'News article deleted successfully.');
+        return redirect()->route('admin.news.index')->with('success', 'تم حذف المقال بنجاح.');
+    }
+
+    public function destroySelected(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $articles = NewsArticle::whereIn('id', $validated['ids'])->get();
+        foreach ($articles as $article) {
+            if ($article->thumbnail_path) {
+                Storage::disk('public')->delete($article->thumbnail_path);
+            }
+            $article->delete();
+        }
+
+        return redirect()->route('admin.news.index')->with('success', 'تم حذف المقالات المحددة بنجاح.');
     }
 
     private function validateArticle(Request $request, ?NewsArticle $article = null): array

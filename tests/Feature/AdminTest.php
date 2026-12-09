@@ -337,6 +337,31 @@ class AdminTest extends TestCase
         $this->assertNull($match->period_started_at);
     }
 
+    public function test_updating_live_match_minute_continues_realtime_clock(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+
+        $this->put("/admin/matches/{$match->id}", [
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $match->home_club_id,
+            'away_club_id' => $match->away_club_id,
+            'status' => 'live',
+            'home_score' => 1,
+            'away_score' => 0,
+            'minute' => 62,
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        $match->refresh();
+        $this->assertEquals('second_half', $match->match_phase);
+        $this->assertNotNull($match->period_started_at);
+        $this->assertEquals(62, $match->currentMinute());
+    }
+
     public function test_admin_can_add_and_delete_live_match_commentary_events(): void
     {
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
@@ -427,5 +452,53 @@ class AdminTest extends TestCase
 
         $this->delete('/admin/scorers/destroy-all')->assertRedirect('/admin/scorers');
         $this->assertDatabaseCount('league_scorers', 0);
+    }
+
+    public function test_admin_can_bulk_delete_selected_items_across_all_pages(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // News
+        $newsIds = NewsArticle::limit(2)->pluck('id')->all();
+        $this->delete('/admin/news/destroy-selected', ['ids' => $newsIds])->assertRedirect('/admin/news');
+        foreach ($newsIds as $id) {
+            $this->assertDatabaseMissing('news_articles', ['id' => $id]);
+        }
+
+        // Matches
+        $matchIds = LeagueMatch::limit(2)->pluck('id')->all();
+        $this->delete('/admin/matches/destroy-selected', ['ids' => $matchIds])->assertRedirect('/admin/matches');
+        foreach ($matchIds as $id) {
+            $this->assertDatabaseMissing('league_matches', ['id' => $id]);
+        }
+
+        // Scorers
+        $scorerIds = LeagueScorer::limit(2)->pluck('id')->all();
+        $this->delete('/admin/scorers/destroy-selected', ['ids' => $scorerIds])->assertRedirect('/admin/scorers');
+        foreach ($scorerIds as $id) {
+            $this->assertDatabaseMissing('league_scorers', ['id' => $id]);
+        }
+
+        // Transfers
+        $transferIds = Transfer::limit(2)->pluck('id')->all();
+        $this->delete('/admin/transfers/destroy-selected', ['ids' => $transferIds])->assertRedirect('/admin/transfers');
+        foreach ($transferIds as $id) {
+            $this->assertDatabaseMissing('transfers', ['id' => $id]);
+        }
+
+        // Members
+        $memberIds = ClubMember::limit(2)->pluck('id')->all();
+        $this->delete('/admin/members/destroy-selected', ['ids' => $memberIds])->assertRedirect();
+        foreach ($memberIds as $id) {
+            $this->assertDatabaseMissing('club_members', ['id' => $id]);
+        }
+
+        // Clubs
+        $clubIds = Club::limit(2)->pluck('id')->all();
+        $this->delete('/admin/clubs/destroy-selected', ['ids' => $clubIds])->assertRedirect('/admin/clubs');
+        foreach ($clubIds as $id) {
+            $this->assertDatabaseMissing('clubs', ['id' => $id]);
+        }
     }
 }

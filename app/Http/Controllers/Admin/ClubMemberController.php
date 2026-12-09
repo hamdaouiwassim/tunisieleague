@@ -98,7 +98,25 @@ class ClubMemberController extends Controller
         $member->delete();
 
         return redirect()->route('admin.members.index', ['club_id' => $clubId])
-            ->with('success', 'Club member deleted successfully.');
+            ->with('success', 'تم حذف العضو بنجاح.');
+    }
+
+    public function destroySelected(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $members = ClubMember::whereIn('id', $validated['ids'])->get();
+        foreach ($members as $member) {
+            if ($member->photo_path) {
+                Storage::disk('public')->delete($member->photo_path);
+            }
+            $member->delete();
+        }
+
+        return back()->with('success', 'تم حذف الأعضاء المحددين بنجاح.');
     }
 
     private function validateMember(Request $request): array

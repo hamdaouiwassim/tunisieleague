@@ -101,6 +101,24 @@ class ScorerController extends Controller
         return redirect()->route('admin.scorers.index')->with('success', 'تم حذف جميع الهدافين بنجاح.');
     }
 
+    public function destroySelected(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $scorers = LeagueScorer::whereIn('id', $validated['ids'])->get();
+        foreach ($scorers as $scorer) {
+            if ($scorer->photo_path) {
+                Storage::disk('public')->delete($scorer->photo_path);
+            }
+            $scorer->delete();
+        }
+
+        return redirect()->route('admin.scorers.index')->with('success', 'تم حذف الهدافين المحددين بنجاح.');
+    }
+
     private function validateScorer(Request $request): array
     {
         return $request->validate([

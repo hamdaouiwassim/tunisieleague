@@ -89,4 +89,64 @@ document.addEventListener('DOMContentLoaded', () => {
         updateClocks();
         setInterval(updateClocks, 1000);
     }
+
+    // Bulk checkbox selection for admin tables
+    document.querySelectorAll('[data-bulk-container]').forEach((container) => {
+        const selectAll = container.querySelector('[data-select-all]');
+        const bulkForm = container.querySelector('[data-bulk-form]');
+        const bulkBtn = container.querySelector('[data-bulk-delete-btn]');
+        const getRows = () => Array.from(container.querySelectorAll('[data-row-checkbox]'));
+
+        const syncState = () => {
+            const rows = getRows();
+            const checkedCount = rows.filter((cb) => cb.checked).length;
+
+            if (selectAll) {
+                selectAll.checked = rows.length > 0 && checkedCount === rows.length;
+                selectAll.indeterminate = checkedCount > 0 && checkedCount < rows.length;
+            }
+
+            if (bulkBtn) {
+                bulkBtn.disabled = checkedCount === 0;
+                bulkBtn.textContent = checkedCount > 0 ? `حذف المحدد (${checkedCount})` : 'حذف المحدد';
+            }
+        };
+
+        selectAll?.addEventListener('change', () => {
+            getRows().forEach((cb) => {
+                cb.checked = selectAll.checked;
+            });
+            syncState();
+        });
+
+        container.addEventListener('change', (e) => {
+            if (e.target.matches('[data-row-checkbox]')) {
+                syncState();
+            }
+        });
+
+        bulkForm?.addEventListener('submit', (e) => {
+            const selected = getRows().filter((cb) => cb.checked).map((cb) => cb.value);
+            if (selected.length === 0) {
+                e.preventDefault();
+                return;
+            }
+
+            if (!window.confirm(`هل أنت متأكد من حذف العناصر المحددة (${selected.length})؟`)) {
+                e.preventDefault();
+                return;
+            }
+
+            bulkForm.querySelectorAll('input[name="ids[]"]').forEach((el) => el.remove());
+            selected.forEach((id) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = id;
+                bulkForm.appendChild(input);
+            });
+        });
+
+        syncState();
+    });
 });

@@ -1011,6 +1011,7 @@ class AdminTest extends TestCase
         $this->get("/players/{$player->id}")
             ->assertOk()
             ->assertSee('طه ياسين الخنيسي')
+            ->assertSee('🇹🇳')
             ->assertSee('2025-2026')
             ->assertSee('2024-2025')
             ->assertSee('سجل المواسم')

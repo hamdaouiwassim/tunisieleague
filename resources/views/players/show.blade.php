@@ -39,7 +39,12 @@
                             <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">{{ $player->role }}</span>
                         @endif
                         @if ($player->nationality)
-                            <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ $player->nationality }}</span>
+                            <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                                @if ($player->nationalityFlag())
+                                    <span class="text-sm leading-none">{{ $player->nationalityFlag() }}</span>
+                                @endif
+                                <span>{{ $player->nationality }}</span>
+                            </span>
                         @endif
                     </div>
                     <h1 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{{ $player->name }}</h1>

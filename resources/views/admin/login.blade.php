@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>تسجيل الدخول للإدارة — TunisieLeague</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +18,7 @@
 <body class="min-h-screen bg-slate-950 flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
         <div class="mb-6 flex items-center gap-3">
-            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-600 text-base font-black text-white">TL</span>
+            <img src="{{ asset('images/logo.png') }}" alt="TunisieLeague" class="h-11 w-11 rounded-xl object-cover shadow-xs">
             <div>
                 <h1 class="text-xl font-extrabold text-slate-900">TunisieLeague</h1>
                 <p class="text-xs text-slate-500">بوابة الإدارة</p>

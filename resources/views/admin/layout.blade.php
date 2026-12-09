@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'لوحة الإدارة — TunisieLeague')</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -18,7 +21,7 @@
         <aside class="w-full bg-slate-950 text-slate-200 md:w-64 md:shrink-0 flex flex-col">
             <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-xs font-black text-white">TL</span>
+                    <img src="{{ asset('images/logo.png') }}" alt="TunisieLeague" class="h-9 w-9 rounded-lg object-cover">
                     <div>
                         <span class="block text-sm font-extrabold text-white">TunisieLeague</span>
                         <span class="block text-[10px] text-slate-400">لوحة الإدارة</span>

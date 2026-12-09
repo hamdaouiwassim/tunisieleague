@@ -13,6 +13,10 @@
         $ogImage = trim($__env->yieldContent('og_image', asset('images/og-default.svg')));
     @endphp
     <title>{{ $pageTitle }}</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <meta name="description" content="{{ $metaDescription }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
 
@@ -62,10 +66,7 @@
     <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <span
-                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-sm font-black text-white shadow-xs">
-                    TL
-                </span>
+                <img src="{{ asset('images/logo.png') }}" alt="{{ __('messages.site_short') }}" class="h-10 w-10 rounded-lg object-cover shadow-xs">
                 <div>
                     <span class="block text-base font-extrabold tracking-tight text-slate-900">
                         {{ __('messages.site_short') }}

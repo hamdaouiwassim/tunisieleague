@@ -221,16 +221,32 @@ class MatchController extends Controller
             'minute' => ['nullable', 'integer', 'min:1', 'max:130'],
             'club_id' => ['nullable', 'exists:clubs,id'],
             'player_name' => ['nullable', 'string', 'max:120'],
+            'player_out' => ['nullable', 'string', 'max:120'],
+            'player_in' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'max:1000'],
         ]);
 
         $minute = (int) ($validated['minute'] ?? $match->currentMinute() ?? 1);
+        $playerName = $validated['player_name'] ?? null;
+
+        if ($validated['event_type'] === 'substitution') {
+            $playerOut = trim((string) ($validated['player_out'] ?? ''));
+            $playerIn = trim((string) ($validated['player_in'] ?? ''));
+
+            if ($playerOut !== '' && $playerIn !== '') {
+                $playerName = "خروج: {$playerOut} | دخول: {$playerIn}";
+            } elseif ($playerOut !== '') {
+                $playerName = "خروج: {$playerOut}";
+            } elseif ($playerIn !== '') {
+                $playerName = "دخول: {$playerIn}";
+            }
+        }
 
         $match->events()->create([
             'event_type' => $validated['event_type'],
             'minute' => $minute,
             'club_id' => $validated['club_id'] ?? null,
-            'player_name' => $validated['player_name'] ?? null,
+            'player_name' => $playerName,
             'description' => $validated['description'],
         ]);
 

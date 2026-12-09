@@ -126,7 +126,7 @@
                             @endif
                         </select>
                     </div>
-                    <div>
+                    <div id="single-player-wrapper">
                         <label for="event-player-select" class="block text-xs font-semibold text-slate-700 mb-1">اسم اللاعب (اختياري)</label>
                         <select id="event-player-select" name="player_name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                             <option value="">— اختر اللاعب —</option>
@@ -148,6 +148,34 @@
                     </div>
                 </div>
 
+                <div id="substitution-players-wrapper" class="hidden grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2">
+                    @foreach ([
+                        'out' => ['id' => 'event-player-out-select', 'name' => 'player_out', 'label' => '🔴 اللاعب الخارج (Out)', 'placeholder' => '— اختر اللاعب الخارج —'],
+                        'in' => ['id' => 'event-player-in-select', 'name' => 'player_in', 'label' => '🟢 اللاعب الداخل (In)', 'placeholder' => '— اختر اللاعب الداخل —'],
+                    ] as $subField)
+                        <div>
+                            <label for="{{ $subField['id'] }}" class="block text-xs font-semibold text-slate-700 mb-1">{{ $subField['label'] }}</label>
+                            <select id="{{ $subField['id'] }}" name="{{ $subField['name'] }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <option value="">{{ $subField['placeholder'] }}</option>
+                                @if (! empty($homePlayers) && $match->homeClub)
+                                    <optgroup label="{{ $match->homeClub->translate('name', 'ar') }}" data-club-id="{{ $match->home_club_id }}">
+                                        @foreach ($homePlayers as $playerValue => $playerLabel)
+                                            <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
+                                @if (! empty($awayPlayers) && $match->awayClub)
+                                    <optgroup label="{{ $match->awayClub->translate('name', 'ar') }}" data-club-id="{{ $match->away_club_id }}">
+                                        @foreach ($awayPlayers as $playerValue => $playerLabel)
+                                            <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
                     <textarea id="event-description-input" rows="2" name="description" required
@@ -156,38 +184,91 @@
                 </div>
 
                 <script>
-                    document.querySelectorAll('[data-fast-event-type]').forEach((btn) => {
-                        btn.addEventListener('click', () => {
-                            const typeSelect = document.getElementById('event-type-select');
-                            const descInput = document.getElementById('event-description-input');
-                            if (typeSelect) typeSelect.value = btn.getAttribute('data-fast-event-type') || 'commentary';
-                            if (descInput) {
-                                descInput.value = btn.getAttribute('data-fast-event-text') || '';
-                                descInput.focus();
-                            }
-                        });
-                    });
-
                     (function () {
+                        const typeSelect = document.getElementById('event-type-select');
+                        const descInput = document.getElementById('event-description-input');
                         const clubSelect = document.getElementById('event-club-select');
-                        const playerSelect = document.getElementById('event-player-select');
-                        if (!clubSelect || !playerSelect) return;
+                        const singleWrapper = document.getElementById('single-player-wrapper');
+                        const subWrapper = document.getElementById('substitution-players-wrapper');
+                        const playerSelects = [
+                            document.getElementById('event-player-select'),
+                            document.getElementById('event-player-out-select'),
+                            document.getElementById('event-player-in-select'),
+                        ].filter(Boolean);
+                        const outSelect = document.getElementById('event-player-out-select');
+                        const inSelect = document.getElementById('event-player-in-select');
 
-                        const syncPlayersByClub = () => {
-                            const selectedClub = clubSelect.value;
-                            playerSelect.querySelectorAll('optgroup').forEach((group) => {
-                                const matches = !selectedClub || group.getAttribute('data-club-id') === selectedClub;
-                                group.hidden = !matches;
-                                group.disabled = !matches;
-                            });
-                            const selectedOpt = playerSelect.options[playerSelect.selectedIndex];
-                            if (selectedOpt && selectedOpt.parentElement?.tagName === 'OPTGROUP' && selectedOpt.parentElement.disabled) {
-                                playerSelect.value = '';
-                            }
+                        const defaultSubText = 'تغيير لاعب بلاعب في صفوف الفريق.';
+                        let lastAutoSubText = defaultSubText;
+
+                        const syncSubstitutionVisibility = () => {
+                            const isSub = typeSelect?.value === 'substitution';
+                            if (singleWrapper) singleWrapper.classList.toggle('hidden', isSub);
+                            if (subWrapper) subWrapper.classList.toggle('hidden', !isSub);
                         };
 
-                        clubSelect.addEventListener('change', syncPlayersByClub);
+                        const syncSubstitutionDescription = () => {
+                            if (!descInput || typeSelect?.value !== 'substitution') return;
+                            const outVal = outSelect?.value?.trim() || '';
+                            const inVal = inSelect?.value?.trim() || '';
+                            const current = descInput.value.trim();
+
+                            if (current !== '' && current !== defaultSubText && current !== lastAutoSubText) {
+                                return;
+                            }
+
+                            let nextText = defaultSubText;
+                            if (outVal && inVal) {
+                                nextText = `تبديل في صفوف الفريق: خروج ${outVal} ودخول ${inVal}.`;
+                            } else if (outVal) {
+                                nextText = `تبديل في صفوف الفريق: خروج ${outVal}.`;
+                            } else if (inVal) {
+                                nextText = `تبديل في صفوف الفريق: دخول ${inVal}.`;
+                            }
+                            descInput.value = nextText;
+                            lastAutoSubText = nextText;
+                        };
+
+                        document.querySelectorAll('[data-fast-event-type]').forEach((btn) => {
+                            btn.addEventListener('click', () => {
+                                if (typeSelect) typeSelect.value = btn.getAttribute('data-fast-event-type') || 'commentary';
+                                syncSubstitutionVisibility();
+                                if (descInput) {
+                                    descInput.value = btn.getAttribute('data-fast-event-text') || '';
+                                    lastAutoSubText = descInput.value;
+                                    if (typeSelect?.value === 'substitution') {
+                                        syncSubstitutionDescription();
+                                        outSelect?.focus();
+                                    } else {
+                                        descInput.focus();
+                                    }
+                                }
+                            });
+                        });
+
+                        typeSelect?.addEventListener('change', syncSubstitutionVisibility);
+                        outSelect?.addEventListener('change', syncSubstitutionDescription);
+                        inSelect?.addEventListener('change', syncSubstitutionDescription);
+
+                        const syncPlayersByClub = () => {
+                            if (!clubSelect) return;
+                            const selectedClub = clubSelect.value;
+                            playerSelects.forEach((selectEl) => {
+                                selectEl.querySelectorAll('optgroup').forEach((group) => {
+                                    const matches = !selectedClub || group.getAttribute('data-club-id') === selectedClub;
+                                    group.hidden = !matches;
+                                    group.disabled = !matches;
+                                });
+                                const selectedOpt = selectEl.options[selectEl.selectedIndex];
+                                if (selectedOpt && selectedOpt.parentElement?.tagName === 'OPTGROUP' && selectedOpt.parentElement.disabled) {
+                                    selectEl.value = '';
+                                }
+                            });
+                        };
+
+                        clubSelect?.addEventListener('change', syncPlayersByClub);
                         syncPlayersByClub();
+                        syncSubstitutionVisibility();
                     })();
                 </script>
 

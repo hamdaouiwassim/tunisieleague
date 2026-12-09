@@ -810,4 +810,32 @@ class AdminTest extends TestCase
             ->assertSee('بلال العيفة')
             ->assertSee('يوسف المساكني');
     }
+
+    public function test_admin_can_log_substitution_event_with_out_and_in_players(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::firstOrFail();
+
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'substitution',
+            'minute' => 68,
+            'club_id' => $match->home_club_id,
+            'player_out' => 'أمين الشرميطي',
+            'player_in' => 'بلال العيفة',
+            'description' => 'تبديل في صفوف الفريق: خروج أمين الشرميطي ودخول بلال العيفة.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('match_events', [
+            'league_match_id' => $match->id,
+            'event_type' => 'substitution',
+            'minute' => 68,
+            'player_name' => 'خروج: أمين الشرميطي | دخول: بلال العيفة',
+        ]);
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSee('خروج: أمين الشرميطي | دخول: بلال العيفة');
+    }
 }

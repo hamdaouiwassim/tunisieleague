@@ -143,8 +143,10 @@
         <div
             class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
             <p>{{ __('messages.footer.rights', ['year' => date('Y')]) }}</p>
-            <div class="flex items-center gap-4">
-                <p>{{ __('messages.footer.built_with') }}</p>
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <a href="{{ route('pages.about') }}" class="font-medium text-slate-600 hover:text-red-700">من نحن</a>
+                <a href="{{ route('pages.privacy') }}" class="font-medium text-slate-600 hover:text-red-700">سياسة الخصوصية</a>
+                <a href="{{ route('pages.terms') }}" class="font-medium text-slate-600 hover:text-red-700">الشروط والأحكام</a>
                 <a
                     href="https://www.facebook.com/tunisieleaguenews"
                     target="_blank"

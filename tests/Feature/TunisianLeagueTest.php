@@ -100,4 +100,11 @@ class TunisianLeagueTest extends TestCase
             ->assertSee('الركنيات')
             ->assertSee('يوسف البلايلي');
     }
+
+    public function test_about_privacy_and_terms_pages_load(): void
+    {
+        $this->get('/about')->assertOk()->assertSee('من نحن');
+        $this->get('/privacy')->assertOk()->assertSee('سياسة الخصوصية');
+        $this->get('/terms')->assertOk()->assertSee('الشروط والأحكام');
+    }
 }

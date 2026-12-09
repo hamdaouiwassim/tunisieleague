@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\TransferController as AdminTransferController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\ResultController;
 use App\Http\Controllers\ScorerController;
 use App\Http\Controllers\TransferController;
@@ -68,4 +69,7 @@ Route::middleware('set.locale')->group(function () {
     Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
     Route::get('/clubs', [ClubController::class, 'index'])->name('clubs.index');
     Route::get('/clubs/{slug}', [ClubController::class, 'show'])->name('clubs.show');
+    Route::get('/about', [PageController::class, 'about'])->name('pages.about');
+    Route::get('/privacy', [PageController::class, 'privacy'])->name('pages.privacy');
+    Route::get('/terms', [PageController::class, 'terms'])->name('pages.terms');
 });

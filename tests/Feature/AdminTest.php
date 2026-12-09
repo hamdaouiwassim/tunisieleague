@@ -582,7 +582,7 @@ class AdminTest extends TestCase
         $est = Club::where('short_name', 'EST')->firstOrFail();
         $ess = Club::where('short_name', 'ESS')->firstOrFail();
 
-        $beforeTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $beforeTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn($r) => $r['club']->id);
         $beforePoints = $beforeTable[$est->id]['points'];
         $beforeBelailiGoals = LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals');
 
@@ -607,7 +607,7 @@ class AdminTest extends TestCase
         // Finish match -> recalculates standings & syncs player goals
         $this->post("/admin/matches/{$match->id}/finish")->assertRedirect();
 
-        $afterTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $afterTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn($r) => $r['club']->id);
         $this->assertEquals($beforePoints + 3, $afterTable[$est->id]['points']);
 
         $this->assertEquals(
@@ -645,5 +645,31 @@ class AdminTest extends TestCase
             1,
             LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals')
         );
+    }
+
+    public function test_updating_match_home_club_updates_stadium_automatically(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $ess = Club::where('short_name', 'ESS')->firstOrFail();
+        $match = LeagueMatch::where('home_club_id', $est->id)->firstOrFail();
+
+        // Flip home/away sides while submitting the old home club's stadium string
+        $this->put("/admin/matches/{$match->id}", [
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $ess->id,
+            'away_club_id' => $est->id,
+            'status' => $match->status,
+            'home_score' => $match->home_score,
+            'away_score' => $match->away_score,
+            'venue' => ['ar' => $est->stadium['ar']],
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        $match->refresh();
+        $this->assertEquals($ess->stadium['ar'], $match->venue['ar']);
     }
 }

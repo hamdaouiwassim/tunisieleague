@@ -66,10 +66,36 @@
 
             <form method="POST" action="{{ route('admin.matches.events.store', $match) }}" class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 @csrf
+                <div>
+                    <span class="block text-[11px] font-bold text-slate-600 mb-2">إجراءات سريعة:</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        @php
+                            $fastActions = [
+                                ['label' => '🎯 ضربة جزاء', 'type' => 'penalty', 'text' => 'الحكم يحتسب ضربة جزاء!'],
+                                ['label' => '📺 إلغاء هدف بداعي التسلل', 'type' => 'var', 'text' => 'إلغاء هدف بداعي التسلل.'],
+                                ['label' => '🟨 ورقة صفراء', 'type' => 'yellow_card', 'text' => 'إشهار البطاقة الصفراء في وجه اللاعب.'],
+                                ['label' => '🟥 ورقة حمراء', 'type' => 'red_card', 'text' => 'إشهار البطاقة الحمراء وطرد اللاعب!'],
+                                ['label' => '🩹 إصابة', 'type' => 'injury', 'text' => 'توقف اللعب بسبب إصابة أحد اللاعبين.'],
+                                ['label' => '🔄 تغيير لاعب بلاعب', 'type' => 'substitution', 'text' => 'تغيير لاعب بلاعب في صفوف الفريق.'],
+                            ];
+                        @endphp
+                        @foreach ($fastActions as $act)
+                            <button
+                                type="button"
+                                data-fast-event-type="{{ $act['type'] }}"
+                                data-fast-event-text="{{ $act['text'] }}"
+                                class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700"
+                            >
+                                {{ $act['label'] }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الحدث *</label>
-                        <select name="event_type" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <select id="event-type-select" name="event_type" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                             @foreach (\App\Models\MatchEvent::EVENT_TYPES as $type => $meta)
                                 <option value="{{ $type }}">{{ $meta['icon'] }} {{ $meta['label'] }}</option>
                             @endforeach
@@ -99,8 +125,22 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
-                    <textarea rows="2" name="description" required placeholder="اكتب التعليق المباشر أو تفاصيل الحدث..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>
+                    <textarea id="event-description-input" rows="2" name="description" required placeholder="اكتب التعليق المباشر أو تفاصيل الحدث..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>
                 </div>
+
+                <script>
+                    document.querySelectorAll('[data-fast-event-type]').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const typeSelect = document.getElementById('event-type-select');
+                            const descInput = document.getElementById('event-description-input');
+                            if (typeSelect) typeSelect.value = btn.getAttribute('data-fast-event-type') || 'commentary';
+                            if (descInput) {
+                                descInput.value = btn.getAttribute('data-fast-event-text') || '';
+                                descInput.focus();
+                            }
+                        });
+                    });
+                </script>
 
                 <div class="text-end">
                     <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700">
@@ -162,9 +202,9 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الفريق المضيف *</label>
-                <select name="home_club_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="home_club_id" id="home-club-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
-                        <option value="{{ $c->id }}" @selected(old('home_club_id', $match->home_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                        <option value="{{ $c->id }}" data-stadium="{{ $c->stadium['ar'] ?? '' }}" @selected(old('home_club_id', $match->home_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
                     @endforeach
                 </select>
             </div>
@@ -214,7 +254,7 @@
 
         <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">الملعب (اختياري — تلقائي من ملعب المضيف)</label>
-            <input type="text" name="venue[ar]" value="{{ old('venue.ar', $match->venue['ar'] ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="تلقائي من ملعب الفريق المضيف">
+            <input type="text" id="match-venue-input" name="venue[ar]" value="{{ old('venue.ar', $match->venue['ar'] ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="تلقائي من ملعب الفريق المضيف">
         </div>
 
         <hr class="border-slate-200">
@@ -300,6 +340,22 @@
                 `;
                 list.appendChild(row);
             });
+
+            (function () {
+                const homeSelect = document.getElementById('home-club-select');
+                const venueInput = document.getElementById('match-venue-input');
+                if (!homeSelect || !venueInput) return;
+
+                let lastStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
+                homeSelect.addEventListener('change', () => {
+                    const nextStadium = homeSelect.options[homeSelect.selectedIndex]?.getAttribute('data-stadium') || '';
+                    const currentVal = venueInput.value.trim();
+                    if (currentVal === '' || currentVal === lastStadium) {
+                        venueInput.value = nextStadium;
+                    }
+                    lastStadium = nextStadium;
+                });
+            })();
         </script>
 
         <div class="flex items-center gap-3 pt-2">

@@ -10,9 +10,11 @@ class MatchEvent extends Model
     public const EVENT_TYPES = [
         'commentary' => ['label' => 'تعليق مباشر', 'icon' => '🎙️'],
         'goal' => ['label' => 'هدف', 'icon' => '⚽'],
+        'penalty' => ['label' => 'ضربة جزاء', 'icon' => '🎯'],
         'chance' => ['label' => 'فرصة خطيرة', 'icon' => '🔥'],
         'yellow_card' => ['label' => 'بطاقة صفراء', 'icon' => '🟨'],
         'red_card' => ['label' => 'بطاقة حمراء', 'icon' => '🟥'],
+        'injury' => ['label' => 'إصابة', 'icon' => '🩹'],
         'substitution' => ['label' => 'تبديل', 'icon' => '🔄'],
         'var' => ['label' => 'تقنية الفيديو VAR', 'icon' => '📺'],
     ];

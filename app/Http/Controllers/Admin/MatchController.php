@@ -68,7 +68,7 @@ class MatchController extends Controller
 
     public function update(Request $request, LeagueMatch $match): RedirectResponse
     {
-        $data = $this->validateMatch($request);
+        $data = $this->validateMatch($request, $match);
         $data = $this->syncLiveTiming($data, $match);
         $match->update($data);
 
@@ -221,7 +221,7 @@ class MatchController extends Controller
         return back()->with('success', 'تم حذف الحدث.');
     }
 
-    private function validateMatch(Request $request): array
+    private function validateMatch(Request $request, ?LeagueMatch $existing = null): array
     {
         $statKeys = [
             'possession',
@@ -262,8 +262,13 @@ class MatchController extends Controller
         $validated['added_time'] = (int) ($validated['added_time'] ?? 0);
         $validated['auto_finish'] = $request->boolean('auto_finish');
 
-        if (empty($validated['venue']['ar'] ?? null)) {
-            $homeClub = Club::find($validated['home_club_id']);
+        $newHomeClubId = (int) $validated['home_club_id'];
+        $venueAr = trim((string) ($validated['venue']['ar'] ?? ''));
+        $oldHomeStadium = $existing?->homeClub?->stadium['ar'] ?? null;
+        $homeClubChanged = $existing && $existing->home_club_id !== $newHomeClubId;
+
+        if ($venueAr === '' || ($homeClubChanged && $venueAr === $oldHomeStadium)) {
+            $homeClub = Club::find($newHomeClubId);
             $validated['venue'] = [
                 'ar' => $homeClub?->stadium['ar'] ?? '',
             ];

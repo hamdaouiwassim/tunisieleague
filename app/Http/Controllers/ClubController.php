@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Club;
+use App\Models\LeagueMatch;
+use App\Models\Transfer;
+use Illuminate\View\View;
+
+class ClubController extends Controller
+{
+    public function index(): View
+    {
+        $clubs = Club::query()
+            ->orderByDesc('titles_count')
+            ->orderBy('short_name')
+            ->get();
+
+        return view('clubs.index', compact('clubs'));
+    }
+
+    public function show(string $slug): View
+    {
+        $club = Club::query()
+            ->with(['staff', 'players'])
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $matches = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->where(function ($q) use ($club) {
+                $q->where('home_club_id', $club->id)
+                    ->orWhere('away_club_id', $club->id);
+            })
+            ->orderByDesc('round')
+            ->limit(6)
+            ->get();
+
+        $news = $club->newsArticles()
+            ->latest('published_at')
+            ->limit(4)
+            ->get();
+
+        $transfers = Transfer::query()
+            ->with(['fromClub', 'toClub'])
+            ->where(function ($q) use ($club) {
+                $q->where('from_club_id', $club->id)
+                    ->orWhere('to_club_id', $club->id);
+            })
+            ->latest('announced_at')
+            ->limit(6)
+            ->get();
+
+        return view('clubs.show', compact('club', 'matches', 'news', 'transfers'));
+    }
+}

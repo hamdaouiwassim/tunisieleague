@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Club;
+use App\Models\NewsArticle;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class NewsController extends Controller
+{
+    public function index(): View
+    {
+        $articles = NewsArticle::query()->with('club')->latest('published_at')->paginate(12);
+
+        return view('admin.news.index', compact('articles'));
+    }
+
+    public function create(): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        return view('admin.news.form', [
+            'article' => new NewsArticle(['published_at' => now(), 'reading_minutes' => 3]),
+            'clubs' => $clubs,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validateArticle($request);
+
+        if ($request->hasFile('thumbnail')) {
+            $data['thumbnail_path'] = $request->file('thumbnail')->store('thumbnails', 'public');
+        }
+
+        NewsArticle::create($data);
+
+        return redirect()->route('admin.news.index')->with('success', 'News article created successfully.');
+    }
+
+    public function edit(NewsArticle $news): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        return view('admin.news.form', [
+            'article' => $news,
+            'clubs' => $clubs,
+        ]);
+    }
+
+    public function update(Request $request, NewsArticle $news): RedirectResponse
+    {
+        $data = $this->validateArticle($request, $news);
+
+        if ($request->boolean('remove_thumbnail') && $news->thumbnail_path) {
+            Storage::disk('public')->delete($news->thumbnail_path);
+            $data['thumbnail_path'] = null;
+        }
+
+        if ($request->hasFile('thumbnail')) {
+            if ($news->thumbnail_path) {
+                Storage::disk('public')->delete($news->thumbnail_path);
+            }
+            $data['thumbnail_path'] = $request->file('thumbnail')->store('thumbnails', 'public');
+        }
+
+        $news->update($data);
+
+        return redirect()->route('admin.news.index')->with('success', 'News article updated successfully.');
+    }
+
+    public function destroy(NewsArticle $news): RedirectResponse
+    {
+        if ($news->thumbnail_path) {
+            Storage::disk('public')->delete($news->thumbnail_path);
+        }
+
+        $news->delete();
+
+        return redirect()->route('admin.news.index')->with('success', 'News article deleted successfully.');
+    }
+
+    private function validateArticle(Request $request, ?NewsArticle $article = null): array
+    {
+        $validated = $request->validate([
+            'slug' => ['nullable', 'string', 'max:180', Rule::unique('news_articles', 'slug')->ignore($article?->id)],
+            'category' => ['required', Rule::in(['match_report', 'club_news', 'national_team', 'analysis', 'international'])],
+            'club_id' => ['nullable', 'exists:clubs,id'],
+            'thumbnail' => ['nullable', 'image', 'max:4096'],
+            'remove_thumbnail' => ['nullable', 'boolean'],
+            'author_name' => ['required', 'string', 'max:100'],
+            'reading_minutes' => ['required', 'integer', 'min:1', 'max:60'],
+            'published_at' => ['required', 'date'],
+            'title.ar' => ['required', 'string', 'max:255'],
+            'excerpt.ar' => ['required', 'string'],
+            'body.ar' => ['required', 'string'],
+        ]);
+
+        $validated['body']['ar'] = $this->sanitizeHtml($validated['body']['ar']);
+        $validated['is_featured'] = $request->boolean('is_featured');
+        if (empty($validated['slug'])) {
+            $validated['slug'] = 'news-' . now()->format('Ymd') . '-' . Str::lower(Str::random(6));
+        }
+
+        return $validated;
+    }
+
+    private function sanitizeHtml(string $html): string
+    {
+        $allowedTags = '<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><a><span>';
+        $clean = strip_tags($html, $allowedTags);
+        $clean = str_replace(['&nbsp;', "\xC2\xA0"], ' ', $clean);
+        $clean = preg_replace('/\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]*)/iu', '', $clean) ?? $clean;
+        $clean = preg_replace('/href\s*=\s*("|\')\s*(javascript|data):[^"\']*\1/iu', 'href="#"', $clean) ?? $clean;
+
+        return trim($clean);
+    }
+}

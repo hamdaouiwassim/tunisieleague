@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class MatchEvent extends Model
+{
+    public const EVENT_TYPES = [
+        'commentary' => ['label' => 'تعليق مباشر', 'icon' => '🎙️'],
+        'goal' => ['label' => 'هدف', 'icon' => '⚽'],
+        'chance' => ['label' => 'فرصة خطيرة', 'icon' => '🔥'],
+        'yellow_card' => ['label' => 'بطاقة صفراء', 'icon' => '🟨'],
+        'red_card' => ['label' => 'بطاقة حمراء', 'icon' => '🟥'],
+        'substitution' => ['label' => 'تبديل', 'icon' => '🔄'],
+        'var' => ['label' => 'تقنية الفيديو VAR', 'icon' => '📺'],
+    ];
+
+    protected $fillable = [
+        'league_match_id',
+        'club_id',
+        'event_type',
+        'minute',
+        'player_name',
+        'description',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'minute' => 'integer',
+        ];
+    }
+
+    public function match(): BelongsTo
+    {
+        return $this->belongsTo(LeagueMatch::class, 'league_match_id');
+    }
+
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+
+    public function typeLabel(): string
+    {
+        return self::EVENT_TYPES[$this->event_type]['label'] ?? $this->event_type;
+    }
+
+    public function typeIcon(): string
+    {
+        return self::EVENT_TYPES[$this->event_type]['icon'] ?? '•';
+    }
+}

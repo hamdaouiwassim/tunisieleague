@@ -1,0 +1,113 @@
+@extends('admin.layout')
+
+@php $isEdit = $article->exists; @endphp
+
+@section('title', ($isEdit ? 'تعديل مقال' : 'نشر مقال') . ' — إدارة TunisieLeague')
+@section('heading', $isEdit ? 'تعديل المقال' : 'نشر مقال جديد')
+
+@section('content')
+    <form method="POST" action="{{ $isEdit ? route('admin.news.update', $article) : route('admin.news.store') }}" enctype="multipart/form-data" class="max-w-5xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        @csrf
+        @if ($isEdit) @method('PUT') @endif
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف *</label>
+                <select name="category" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @foreach (['match_report', 'club_news', 'national_team', 'analysis', 'international'] as $cat)
+                        <option value="{{ $cat }}" @selected(old('category', $article->category) === $cat)>{{ __('messages.news.categories.' . $cat) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">النادي (اختياري)</label>
+                <select name="club_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">— بدون نادي —</option>
+                    @foreach ($clubs as $c)
+                        <option value="{{ $c->id }}" @selected(old('club_id', $article->club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الكاتب *</label>
+                <input type="text" name="author_name" value="{{ old('author_name', $article->author_name ?? 'هيئة تحرير TunisieLeague') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">مدة القراءة (دقائق) *</label>
+                <input type="number" name="reading_minutes" value="{{ old('reading_minutes', $article->reading_minutes ?? 3) }}" required min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الرابط المختصر (تلقائي إذا ترك فارغاً)</label>
+                <input type="text" name="slug" value="{{ old('slug', $article->slug) }}" dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-start">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">تاريخ النشر *</label>
+                <input type="datetime-local" name="published_at" value="{{ old('published_at', optional($article->published_at)->format('Y-m-d\TH:i')) }}" required dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div class="flex items-end pb-2">
+                <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700">
+                    <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $article->is_featured)) class="rounded border-slate-300 text-red-600">
+                    <span>تثبيت في الخبر الرئيسي</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <label for="thumbnail-input" class="block text-xs font-semibold text-slate-700 mb-2">الصورة المصغرة (اختياري، حد أقصى 4 ميغابايت)</label>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+                @if ($article->thumbnailUrl())
+                    <div class="shrink-0">
+                        <img src="{{ $article->thumbnailUrl() }}" alt="الصورة المصغرة الحالية" class="h-20 w-32 rounded-lg border border-slate-200 object-cover">
+                    </div>
+                @endif
+                <div class="flex-1 space-y-2">
+                    <input id="thumbnail-input" type="file" name="thumbnail" accept="image/*" class="block w-full text-xs text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800">
+                    @if ($article->thumbnailUrl())
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-red-700">
+                            <input type="checkbox" name="remove_thumbnail" value="1" class="rounded border-slate-300 text-red-600">
+                            <span>حذف الصورة المصغرة الحالية</span>
+                        </label>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <hr class="border-slate-200">
+
+        <div class="space-y-3 rounded-xl bg-slate-50 p-4 border border-slate-200">
+            <h3 class="text-xs font-extrabold text-slate-600">محتوى المقال</h3>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">العنوان *</label>
+                <input type="text" name="title[ar]" value="{{ old('title.ar', $article->title['ar'] ?? '') }}" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">المقتطف *</label>
+                <textarea rows="2" name="excerpt[ar]" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{{ old('excerpt.ar', $article->excerpt['ar'] ?? '') }}</textarea>
+            </div>
+            <div>
+                <label for="body-ar-input" class="block text-xs font-semibold text-slate-700 mb-1">نص المقال *</label>
+                <div
+                    data-wysiwyg-editor
+                    data-target="#body-ar-input"
+                    data-dir="rtl"
+                ></div>
+                <textarea
+                    id="body-ar-input"
+                    name="body[ar]"
+                    class="sr-only"
+                    aria-hidden="true"
+                >{{ old('body.ar', $article->body['ar'] ?? '') }}</textarea>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button type="submit" class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700">
+                {{ $isEdit ? 'تحديث المقال' : 'نشر المقال' }}
+            </button>
+            <a href="{{ route('admin.news.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
+        </div>
+    </form>
+@endsection

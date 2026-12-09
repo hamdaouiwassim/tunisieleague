@@ -1,0 +1,81 @@
+@props(['match'])
+
+@php
+    $isLive = $match->status === 'live';
+    $isFinished = $match->status === 'finished';
+@endphp
+
+<article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300">
+    <div class="mb-3 flex items-center justify-between gap-2 text-xs text-slate-500">
+        <span class="font-medium">{{ __('messages.results.round_label', ['round' => $match->round]) }}</span>
+        @if ($isLive)
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 font-semibold text-red-700">
+                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600"></span>
+                <span
+                    data-live-clock
+                    data-phase="{{ $match->match_phase }}"
+                    data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                >
+                    @if ($match->match_phase === 'halftime')
+                        {{ __('messages.results.status.halftime') }} (45')
+                    @else
+                        {{ __('messages.results.status.live') }} {{ $match->currentMinute() }}'
+                    @endif
+                </span>
+            </span>
+        @elseif ($isFinished)
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-700">
+                {{ __('messages.results.status.finished') }}
+            </span>
+        @else
+            <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
+                {{ $match->kickoff_at->format('d/m H:i') }}
+            </span>
+        @endif
+    </div>
+
+    <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <a href="{{ route('clubs.show', ['slug' => $match->homeClub->slug]) }}" class="min-w-0 flex items-center justify-end gap-2 text-end hover:text-red-700">
+            <span class="truncate text-sm font-semibold text-slate-900">
+                {{ $match->homeClub->translate('name') }}
+            </span>
+            <x-club-badge :club="$match->homeClub" size="sm" />
+        </a>
+
+        <a href="{{ route('matches.show', $match) }}" class="min-w-[4.5rem] rounded-lg bg-slate-900 px-3 py-1.5 text-center font-mono text-sm font-bold text-white hover:bg-red-700 transition" dir="ltr">
+            @if ($isFinished || $isLive)
+                {{ $match->home_score }} - {{ $match->away_score }}
+            @else
+                vs
+            @endif
+        </a>
+
+        <a href="{{ route('clubs.show', ['slug' => $match->awayClub->slug]) }}" class="min-w-0 flex items-center justify-start gap-2 text-start hover:text-red-700">
+            <x-club-badge :club="$match->awayClub" size="sm" />
+            <span class="truncate text-sm font-semibold text-slate-900">
+                {{ $match->awayClub->translate('name') }}
+            </span>
+        </a>
+    </div>
+
+    @if (!empty($match->scorers))
+        <div class="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
+            <span class="font-semibold text-slate-600">{{ __('messages.results.scorers') }}:</span>
+            @foreach ($match->scorers as $scorer)
+                @php
+                    $locale = app()->getLocale();
+                    $playerName = is_array($scorer['player'])
+                        ? ($scorer['player'][$locale] ?? $scorer['player']['en'] ?? '')
+                        : $scorer['player'];
+                @endphp
+                <span class="inline-block me-2">{{ $playerName }} ({{ $scorer['minute'] }}')</span>
+            @endforeach
+        </div>
+    @endif
+    <div class="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+        <span class="truncate text-slate-400">{{ $match->translate('venue') }}</span>
+        <a href="{{ route('matches.show', $match) }}" class="shrink-0 font-semibold text-red-700 hover:underline">
+            {{ __('messages.results.match_details') }}
+        </a>
+    </div>
+</article>

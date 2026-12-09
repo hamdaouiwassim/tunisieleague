@@ -1,0 +1,270 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Club;
+use App\Models\LeagueMatch;
+use App\Models\MatchEvent;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class MatchController extends Controller
+{
+    public function index(): View
+    {
+        $matches = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->orderByDesc('round')
+            ->orderByDesc('kickoff_at')
+            ->paginate(15);
+
+        return view('admin.matches.index', compact('matches'));
+    }
+
+    public function create(): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        return view('admin.matches.form', [
+            'match' => new LeagueMatch([
+                'season' => '2025-2026',
+                'round' => 15,
+                'status' => 'scheduled',
+                'kickoff_at' => now()->addDays(3)->setTime(14, 30),
+            ]),
+            'clubs' => $clubs,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validateMatch($request);
+        LeagueMatch::create($data);
+
+        return redirect()->route('admin.matches.index')->with('success', 'Match created successfully.');
+    }
+
+    public function edit(LeagueMatch $match): View
+    {
+        $match->load(['homeClub', 'awayClub', 'events.club']);
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        return view('admin.matches.form', compact('match', 'clubs'));
+    }
+
+    public function update(Request $request, LeagueMatch $match): RedirectResponse
+    {
+        $data = $this->validateMatch($request);
+        $match->update($data);
+
+        return redirect()->route('admin.matches.index')->with('success', 'Match updated successfully.');
+    }
+
+    public function destroy(LeagueMatch $match): RedirectResponse
+    {
+        $match->delete();
+
+        return redirect()->route('admin.matches.index')->with('success', 'Match deleted successfully.');
+    }
+
+    public function start(LeagueMatch $match): RedirectResponse
+    {
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'first_half',
+            'period_started_at' => now(),
+            'minute' => 1,
+            'home_score' => $match->home_score ?? 0,
+            'away_score' => $match->away_score ?? 0,
+        ]);
+
+        return back()->with('success', 'تم بدء المباراة — الشوط الأول جارٍ الآن.');
+    }
+
+    public function halftime(LeagueMatch $match): RedirectResponse
+    {
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'halftime',
+            'period_started_at' => null,
+            'minute' => 45,
+        ]);
+
+        return back()->with('success', 'المباراة الآن في استراحة ما بين الشوطين.');
+    }
+
+    public function secondHalf(LeagueMatch $match): RedirectResponse
+    {
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'period_started_at' => now(),
+            'minute' => 46,
+        ]);
+
+        return back()->with('success', 'تم بدء الشوط الثاني.');
+    }
+
+    public function finish(LeagueMatch $match): RedirectResponse
+    {
+        $match->update([
+            'status' => 'finished',
+            'match_phase' => 'finished',
+            'period_started_at' => null,
+            'minute' => 90,
+            'home_score' => $match->home_score ?? 0,
+            'away_score' => $match->away_score ?? 0,
+        ]);
+
+        return back()->with('success', 'تم إنهاء المباراة وتحديث جدول الترتيب.');
+    }
+
+    public function storeEvent(Request $request, LeagueMatch $match): RedirectResponse
+    {
+        $validated = $request->validate([
+            'event_type' => ['required', Rule::in(array_keys(MatchEvent::EVENT_TYPES))],
+            'minute' => ['nullable', 'integer', 'min:1', 'max:130'],
+            'club_id' => ['nullable', 'exists:clubs,id'],
+            'player_name' => ['nullable', 'string', 'max:120'],
+            'description' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $minute = (int) ($validated['minute'] ?? $match->currentMinute() ?? 1);
+
+        $match->events()->create([
+            'event_type' => $validated['event_type'],
+            'minute' => $minute,
+            'club_id' => $validated['club_id'] ?? null,
+            'player_name' => $validated['player_name'] ?? null,
+            'description' => $validated['description'],
+        ]);
+
+        // Auto-increment score and scorers list when a goal event is logged for home or away club
+        if ($validated['event_type'] === 'goal' && ! empty($validated['club_id'])) {
+            $clubId = (int) $validated['club_id'];
+            $team = null;
+            if ($clubId === $match->home_club_id) {
+                $team = 'home';
+                $match->home_score = ($match->home_score ?? 0) + 1;
+            } elseif ($clubId === $match->away_club_id) {
+                $team = 'away';
+                $match->away_score = ($match->away_score ?? 0) + 1;
+            }
+
+            if ($team && ! empty($validated['player_name'])) {
+                $scorers = $match->scorers ?? [];
+                $scorers[] = [
+                    'player' => ['ar' => trim($validated['player_name'])],
+                    'minute' => $minute,
+                    'team' => $team,
+                ];
+                usort($scorers, fn (array $a, array $b) => $a['minute'] <=> $b['minute']);
+                $match->scorers = $scorers;
+            }
+
+            $match->save();
+        }
+
+        return back()->with('success', 'تمت إضافة الحدث والتعليق المباشر.');
+    }
+
+    public function destroyEvent(LeagueMatch $match, MatchEvent $event): RedirectResponse
+    {
+        if ($event->league_match_id !== $match->id) {
+            abort(404);
+        }
+
+        $event->delete();
+
+        return back()->with('success', 'تم حذف الحدث.');
+    }
+
+    private function validateMatch(Request $request): array
+    {
+        $statKeys = [
+            'possession',
+            'shots',
+            'shots_on_target',
+            'corners',
+            'fouls',
+            'offsides',
+            'yellow_cards',
+            'red_cards',
+        ];
+
+        $rules = [
+            'season' => ['required', 'string', 'max:20'],
+            'round' => ['required', 'integer', 'min:1', 'max:50'],
+            'home_club_id' => ['required', 'exists:clubs,id', 'different:away_club_id'],
+            'away_club_id' => ['required', 'exists:clubs,id'],
+            'home_score' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'away_score' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'status' => ['required', Rule::in(['scheduled', 'live', 'finished'])],
+            'minute' => ['nullable', 'integer', 'min:1', 'max:130'],
+            'kickoff_at' => ['required', 'date'],
+            'venue.ar' => ['nullable', 'string', 'max:150'],
+            'scorers_rows' => ['nullable', 'array'],
+            'scorers_rows.*.player' => ['nullable', 'string', 'max:120'],
+            'scorers_rows.*.minute' => ['nullable', 'integer', 'min:1', 'max:130'],
+            'scorers_rows.*.team' => ['nullable', Rule::in(['home', 'away'])],
+        ];
+
+        foreach ($statKeys as $key) {
+            $rules["stats.{$key}.home"] = ['nullable', 'integer', 'min:0', 'max:200'];
+            $rules["stats.{$key}.away"] = ['nullable', 'integer', 'min:0', 'max:200'];
+        }
+
+        $validated = $request->validate($rules);
+
+        if (empty($validated['venue']['ar'] ?? null)) {
+            $homeClub = Club::find($validated['home_club_id']);
+            $validated['venue'] = [
+                'ar' => $homeClub?->stadium['ar'] ?? '',
+            ];
+        }
+
+        // Normalize match stats (store null if all fields are blank)
+        $cleanStats = [];
+        foreach ($statKeys as $key) {
+            $homeVal = $validated['stats'][$key]['home'] ?? null;
+            $awayVal = $validated['stats'][$key]['away'] ?? null;
+            if ($homeVal !== null || $awayVal !== null) {
+                $cleanStats[$key] = [
+                    'home' => (int) ($homeVal ?? 0),
+                    'away' => (int) ($awayVal ?? 0),
+                ];
+            }
+        }
+        $validated['stats'] = $cleanStats !== [] ? $cleanStats : null;
+
+        // Normalize goal scorers
+        $cleanScorers = [];
+        foreach ($validated['scorers_rows'] ?? [] as $row) {
+            $player = trim((string) ($row['player'] ?? ''));
+            $minute = $row['minute'] ?? null;
+            if ($player !== '' && $minute !== null) {
+                $cleanScorers[] = [
+                    'player' => ['ar' => $player],
+                    'minute' => (int) $minute,
+                    'team' => $row['team'] ?? 'home',
+                ];
+            }
+        }
+        usort($cleanScorers, fn (array $a, array $b) => $a['minute'] <=> $b['minute']);
+        $validated['scorers'] = $cleanScorers !== [] ? $cleanScorers : null;
+        unset($validated['scorers_rows']);
+
+        if ($validated['status'] === 'scheduled') {
+            $validated['home_score'] = null;
+            $validated['away_score'] = null;
+            $validated['minute'] = null;
+            $validated['stats'] = null;
+            $validated['scorers'] = null;
+        }
+
+        return $validated;
+    }
+}

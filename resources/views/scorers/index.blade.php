@@ -1,0 +1,81 @@
+@extends('layouts.app')
+
+@section('title', __('messages.scorers.title') . ' — ' . __('messages.site_short'))
+@section('meta_description', __('messages.scorers.subtitle'))
+@section('og_type', 'website')
+
+@section('content')
+    <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ __('messages.scorers.title') }}</h1>
+            <p class="mt-1 text-sm text-slate-600">{{ __('messages.scorers.subtitle') }}</p>
+        </div>
+
+        <form method="GET" action="{{ route('scorers.index') }}">
+            <select
+                name="club"
+                onchange="this.form.submit()"
+                class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-red-600 focus:outline-none"
+            >
+                <option value="">{{ __('messages.scorers.all_clubs') }}</option>
+                @foreach ($clubs as $c)
+                    <option value="{{ $c->slug }}" @selected($clubSlug === $c->slug)>
+                        {{ $c->translate('name') }}
+                    </option>
+                @endforeach
+            </select>
+        </form>
+    </div>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        @if ($scorers->isEmpty())
+            <p class="py-8 text-center text-sm text-slate-500">{{ __('messages.scorers.empty') }}</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <caption class="sr-only">{{ __('messages.scorers.title') }}</caption>
+                    <thead>
+                        <tr class="border-b border-slate-200 text-xs text-slate-500">
+                            <th scope="col" class="py-3 px-2 text-start">{{ __('messages.scorers.rank') }}</th>
+                            <th scope="col" class="py-3 px-2 text-start">{{ __('messages.scorers.player') }}</th>
+                            <th scope="col" class="py-3 px-2 text-start">{{ __('messages.scorers.club') }}</th>
+                            <th scope="col" class="py-3 px-2 text-center hidden sm:table-cell">{{ __('messages.scorers.matches') }}</th>
+                            <th scope="col" class="py-3 px-2 text-center">{{ __('messages.scorers.goals') }}</th>
+                            <th scope="col" class="py-3 px-2 text-center">{{ __('messages.scorers.assists') }}</th>
+                            <th scope="col" class="py-3 px-2 text-center hidden md:table-cell">{{ __('messages.scorers.penalties') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($scorers as $index => $scorer)
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-2 font-bold">
+                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-xs {{ $index === 0 ? 'bg-amber-100 text-amber-800' : ($index <= 2 ? 'bg-slate-200 text-slate-800' : 'text-slate-600') }}">
+                                        {{ $index + 1 }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-2">
+                                    <div class="flex items-center gap-2.5">
+                                        @if ($scorer->photoUrl())
+                                            <img src="{{ $scorer->photoUrl() }}" alt="{{ $scorer->player_name }}" class="h-8 w-8 rounded-full object-cover border border-slate-200">
+                                        @endif
+                                        <span class="font-bold text-slate-900">{{ $scorer->player_name }}</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-2">
+                                    <a href="{{ route('clubs.show', ['slug' => $scorer->club->slug]) }}" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-red-700">
+                                        <x-club-badge :club="$scorer->club" size="sm" />
+                                        <span>{{ $scorer->club->translate('name') }}</span>
+                                    </a>
+                                </td>
+                                <td class="py-3 px-2 text-center text-slate-600 hidden sm:table-cell">{{ $scorer->matches_played }}</td>
+                                <td class="py-3 px-2 text-center font-extrabold text-red-700">{{ $scorer->goals }}</td>
+                                <td class="py-3 px-2 text-center font-semibold text-slate-700">{{ $scorer->assists }}</td>
+                                <td class="py-3 px-2 text-center text-slate-500 hidden md:table-cell">{{ $scorer->penalties }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+@endsection

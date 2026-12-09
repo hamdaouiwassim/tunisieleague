@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Club;
+use App\Models\LeagueScorer;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+class ScorerController extends Controller
+{
+    public function index(): View
+    {
+        $scorers = LeagueScorer::query()
+            ->with('club')
+            ->orderByDesc('goals')
+            ->orderByDesc('assists')
+            ->paginate(20);
+
+        return view('admin.scorers.index', compact('scorers'));
+    }
+
+    public function create(): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+        $scorer = new LeagueScorer([
+            'season' => '2025-2026',
+            'goals' => 0,
+            'assists' => 0,
+            'penalties' => 0,
+            'matches_played' => 0,
+        ]);
+
+        return view('admin.scorers.form', compact('scorer', 'clubs'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validateScorer($request);
+
+        if ($request->hasFile('photo')) {
+            $data['photo_path'] = $request->file('photo')->store('scorers', 'public');
+        }
+
+        LeagueScorer::create($data);
+
+        return redirect()->route('admin.scorers.index')->with('success', 'Top scorer added successfully.');
+    }
+
+    public function edit(LeagueScorer $scorer): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        return view('admin.scorers.form', compact('scorer', 'clubs'));
+    }
+
+    public function update(Request $request, LeagueScorer $scorer): RedirectResponse
+    {
+        $data = $this->validateScorer($request);
+
+        if ($request->boolean('remove_photo') && $scorer->photo_path) {
+            Storage::disk('public')->delete($scorer->photo_path);
+            $data['photo_path'] = null;
+        }
+
+        if ($request->hasFile('photo')) {
+            if ($scorer->photo_path) {
+                Storage::disk('public')->delete($scorer->photo_path);
+            }
+            $data['photo_path'] = $request->file('photo')->store('scorers', 'public');
+        }
+
+        $scorer->update($data);
+
+        return redirect()->route('admin.scorers.index')->with('success', 'Top scorer updated successfully.');
+    }
+
+    public function destroy(LeagueScorer $scorer): RedirectResponse
+    {
+        if ($scorer->photo_path) {
+            Storage::disk('public')->delete($scorer->photo_path);
+        }
+
+        $scorer->delete();
+
+        return redirect()->route('admin.scorers.index')->with('success', 'Top scorer deleted successfully.');
+    }
+
+    private function validateScorer(Request $request): array
+    {
+        return $request->validate([
+            'season' => ['required', 'string', 'max:20'],
+            'club_id' => ['required', 'exists:clubs,id'],
+            'player_name' => ['required', 'string', 'max:150'],
+            'goals' => ['required', 'integer', 'min:0', 'max:200'],
+            'assists' => ['required', 'integer', 'min:0', 'max:200'],
+            'penalties' => ['required', 'integer', 'min:0', 'max:100'],
+            'matches_played' => ['required', 'integer', 'min:0', 'max:100'],
+            'photo' => ['nullable', 'image', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
+        ]);
+    }
+}

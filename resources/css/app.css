@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+@import 'quill/dist/quill.snow.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Quill WYSIWYG Editor customization */
+.ql-toolbar.ql-snow {
+    border-top-left-radius: 0.5rem;
+    border-top-right-radius: 0.5rem;
+    border-color: #cbd5e1;
+    background-color: #f8fafc;
+}
+
+.ql-container.ql-snow {
+    border-bottom-left-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+    border-color: #cbd5e1;
+    background-color: #ffffff;
+    font-family: inherit;
+    font-size: 0.95rem;
+}
+
+.ql-editor {
+    min-height: 260px;
+    line-height: 1.8;
+}
+
+/* Public rich article content styling */
+.article-rich-content,
+.article-rich-content * {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.article-rich-content h2 {
+    font-size: 1.375rem;
+    font-weight: 800;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+    color: #0f172a;
+}
+
+.article-rich-content h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: #1e293b;
+}
+
+.article-rich-content p {
+    margin-bottom: 1rem;
+}
+
+.article-rich-content ul {
+    list-style-type: disc;
+    padding-inline-start: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.article-rich-content ol {
+    list-style-type: decimal;
+    padding-inline-start: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.article-rich-content blockquote {
+    border-inline-start: 4px solid #dc2626;
+    padding-inline-start: 1rem;
+    margin: 1.25rem 0;
+    color: #475569;
+    font-style: italic;
+}
+
+.article-rich-content a {
+    color: #b91c1c;
+    text-decoration: underline;
+}

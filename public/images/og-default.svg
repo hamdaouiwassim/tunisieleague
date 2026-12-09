@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="80" y="90" width="96" height="96" rx="20" fill="#dc2626"/>
+  <text x="128" y="152" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="42" font-weight="900">TL</text>
+  <text x="200" y="152" fill="#ffffff" font-family="system-ui, sans-serif" font-size="48" font-weight="800">TunisieLeague</text>
+  <text x="80" y="310" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="54" font-weight="800">الرابطة المحترفة الأولى التونسية</text>
+  <text x="80" y="385" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="30" font-weight="500">الأخبار • النتائج والترتيب • الهدافون • الانتقالات • الأندية</text>
+  <rect x="80" y="510" width="220" height="6" rx="3" fill="#dc2626"/>
+</svg>

@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\LeagueMatch;
+use App\Services\StandingsService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class ResultController extends Controller
+{
+    public function index(Request $request, StandingsService $standingsService): View
+    {
+        $round = $request->integer('round') ?: null;
+        $status = $request->string('status')->toString();
+
+        $rounds = LeagueMatch::query()
+            ->select('round')
+            ->distinct()
+            ->orderByDesc('round')
+            ->pluck('round');
+
+        $matches = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->when($round, fn ($q) => $q->where('round', $round))
+            ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->orderByDesc('round')
+            ->orderByRaw("CASE status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END")
+            ->orderByDesc('kickoff_at')
+            ->get();
+
+        $standings = $standingsService->getTable();
+
+        return view('results.index', compact('matches', 'rounds', 'round', 'status', 'standings'));
+    }
+
+    public function show(LeagueMatch $match): View
+    {
+        $match->load(['homeClub', 'awayClub', 'events.club']);
+
+        return view('results.show', compact('match'));
+    }
+
+    public function events(LeagueMatch $match): JsonResponse
+    {
+        $match->load(['events.club']);
+
+        return response()->json([
+            'status' => $match->status,
+            'match_phase' => $match->match_phase,
+            'home_score' => $match->home_score,
+            'away_score' => $match->away_score,
+            'events' => $match->events->map(fn ($e) => [
+                'id' => $e->id,
+                'minute' => $e->minute,
+                'icon' => $e->typeIcon(),
+                'label' => $e->typeLabel(),
+                'club_name' => $e->club?->translate('name', 'ar'),
+                'player_name' => $e->player_name,
+                'description' => $e->description,
+            ]),
+        ]);
+    }
+}

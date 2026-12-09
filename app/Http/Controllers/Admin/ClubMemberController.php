@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Club;
+use App\Models\ClubMember;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class ClubMemberController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $clubId = $request->integer('club_id') ?: null;
+        $memberType = $request->string('member_type')->toString();
+
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        $members = ClubMember::query()
+            ->with('club')
+            ->when($clubId, fn ($q) => $q->where('club_id', $clubId))
+            ->when($memberType && $memberType !== 'all', fn ($q) => $q->where('member_type', $memberType))
+            ->orderBy('club_id')
+            ->orderBy('member_type')
+            ->orderBy('sort_order')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.members.index', compact('members', 'clubs', 'clubId', 'memberType'));
+    }
+
+    public function create(Request $request): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+        $member = new ClubMember([
+            'club_id' => $request->integer('club_id') ?: null,
+            'member_type' => 'player',
+            'sort_order' => 0,
+        ]);
+
+        return view('admin.members.form', compact('member', 'clubs'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validateMember($request);
+
+        if ($request->hasFile('photo')) {
+            $data['photo_path'] = $request->file('photo')->store('members', 'public');
+        }
+
+        ClubMember::create($data);
+
+        return redirect()->route('admin.members.index', ['club_id' => $data['club_id']])
+            ->with('success', 'Club member added successfully.');
+    }
+
+    public function edit(ClubMember $member): View
+    {
+        $clubs = Club::query()->orderBy('short_name')->get();
+
+        return view('admin.members.form', compact('member', 'clubs'));
+    }
+
+    public function update(Request $request, ClubMember $member): RedirectResponse
+    {
+        $data = $this->validateMember($request);
+
+        if ($request->boolean('remove_photo') && $member->photo_path) {
+            Storage::disk('public')->delete($member->photo_path);
+            $data['photo_path'] = null;
+        }
+
+        if ($request->hasFile('photo')) {
+            if ($member->photo_path) {
+                Storage::disk('public')->delete($member->photo_path);
+            }
+            $data['photo_path'] = $request->file('photo')->store('members', 'public');
+        }
+
+        $member->update($data);
+
+        return redirect()->route('admin.members.index', ['club_id' => $data['club_id']])
+            ->with('success', 'Club member updated successfully.');
+    }
+
+    public function destroy(ClubMember $member): RedirectResponse
+    {
+        $clubId = $member->club_id;
+        if ($member->photo_path) {
+            Storage::disk('public')->delete($member->photo_path);
+        }
+
+        $member->delete();
+
+        return redirect()->route('admin.members.index', ['club_id' => $clubId])
+            ->with('success', 'Club member deleted successfully.');
+    }
+
+    private function validateMember(Request $request): array
+    {
+        $validated = $request->validate([
+            'club_id' => ['required', 'exists:clubs,id'],
+            'name' => ['required', 'string', 'max:150'],
+            'member_type' => ['required', Rule::in(['staff', 'player'])],
+            'role' => ['required', 'string', 'max:100', Rule::in(ClubMember::allRoles())],
+            'squad_number' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'nationality' => ['nullable', 'string', 'max:80'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
+            'photo' => ['nullable', 'image', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
+        ]);
+
+        if ($validated['member_type'] === 'staff') {
+            $validated['squad_number'] = null;
+        }
+
+        return $validated;
+    }
+}

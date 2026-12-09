@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\HasTranslations;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Club extends Model
+{
+    use HasTranslations;
+
+    protected $fillable = [
+        'slug',
+        'short_name',
+        'name',
+        'city',
+        'stadium',
+        'primary_color',
+        'secondary_color',
+        'founded_year',
+        'titles_count',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'name' => 'array',
+            'city' => 'array',
+            'stadium' => 'array',
+            'founded_year' => 'integer',
+            'titles_count' => 'integer',
+        ];
+    }
+
+    public function newsArticles(): HasMany
+    {
+        return $this->hasMany(NewsArticle::class);
+    }
+
+    public function homeMatches(): HasMany
+    {
+        return $this->hasMany(LeagueMatch::class, 'home_club_id');
+    }
+
+    public function awayMatches(): HasMany
+    {
+        return $this->hasMany(LeagueMatch::class, 'away_club_id');
+    }
+
+    public function incomingTransfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class, 'to_club_id');
+    }
+
+    public function outgoingTransfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class, 'from_club_id');
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(ClubMember::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function staff(): HasMany
+    {
+        return $this->members()->where('member_type', 'staff');
+    }
+
+    public function players(): HasMany
+    {
+        return $this->members()->where('member_type', 'player');
+    }
+
+    public function scorers(): HasMany
+    {
+        return $this->hasMany(LeagueScorer::class)->orderByDesc('goals');
+    }
+}

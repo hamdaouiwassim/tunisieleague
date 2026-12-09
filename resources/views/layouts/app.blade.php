@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    @php
+        $pageTitle = trim($__env->yieldContent('title', __('messages.site_name')));
+        $metaDescription = trim($__env->yieldContent('meta_description', __('messages.tagline')));
+        $canonicalUrl = trim($__env->yieldContent('canonical', url()->current()));
+        $ogType = trim($__env->yieldContent('og_type', 'website'));
+        $ogTitle = trim($__env->yieldContent('og_title', $pageTitle));
+        $ogImage = trim($__env->yieldContent('og_image', asset('images/og-default.svg')));
+    @endphp
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+
+    <!-- Open Graph -->
+    <meta property="og:site_name" content="{{ __('messages.site_short') }}">
+    <meta property="og:locale" content="ar_TN">
+    <meta property="og:type" content="{{ $ogType }}">
+    <meta property="og:title" content="{{ $ogTitle }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $ogTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+
+    @stack('meta')
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body {
+            font-family: 'Cairo', system-ui, sans-serif;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 antialiased flex flex-col">
+    <!-- Top League Banner -->
+    <div class="bg-slate-950 text-slate-200 text-xs border-b border-slate-800">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6 lg:px-8">
+            <div class="flex items-center gap-2">
+                <span class="inline-block h-2 w-2 rounded-full bg-red-600"></span>
+                <span class="font-semibold text-white">{{ __('messages.league_name') }}</span>
+                <span class="hidden text-slate-400 sm:inline">• {{ __('messages.season') }}</span>
+            </div>
+
+            <span class="hidden text-slate-400 md:inline">{{ __('messages.tagline') }}</span>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5">
+                <span
+                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-sm font-black text-white shadow-xs">
+                    TL
+                </span>
+                <div>
+                    <span class="block text-base font-extrabold tracking-tight text-slate-900">
+                        {{ __('messages.site_short') }}
+                    </span>
+                    <span class="hidden text-[11px] text-slate-500 sm:block">
+                        {{ __('messages.season') }}
+                    </span>
+                </div>
+            </a>
+
+            <nav aria-label="Main" class="hidden items-center gap-1 md:flex">
+                @php
+                    $isIntlNews = request()->routeIs('news.index') && request('category') === 'international';
+                    $navItems = [
+                        ['url' => route('home'), 'label' => __('messages.nav.home'), 'active' => request()->routeIs('home')],
+                        ['url' => route('news.index'), 'label' => __('messages.nav.news'), 'active' => request()->routeIs('news.*') && !$isIntlNews],
+                        ['url' => route('news.index', ['category' => 'international']), 'label' => __('messages.nav.international'), 'active' => $isIntlNews],
+                        ['url' => route('results.index'), 'label' => __('messages.nav.results'), 'active' => request()->routeIs('results.*')],
+                        ['url' => route('transfers.index'), 'label' => __('messages.nav.transfers'), 'active' => request()->routeIs('transfers.*')],
+                        ['url' => route('scorers.index'), 'label' => __('messages.nav.scorers'), 'active' => request()->routeIs('scorers.*')],
+                        ['url' => route('clubs.index'), 'label' => __('messages.nav.clubs'), 'active' => request()->routeIs('clubs.*')],
+                    ];
+                @endphp
+                @foreach ($navItems as $item)
+                    <a href="{{ $item['url'] }}"
+                        class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $item['active'] ? 'bg-red-50 text-red-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+            </nav>
+
+            <!-- Mobile menu button -->
+            <button type="button" id="mobile-menu-toggle"
+                class="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+                aria-expanded="false" aria-controls="mobile-nav">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+        </div>
+
+        <nav id="mobile-nav" class="hidden border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+            <div class="flex flex-col gap-1">
+                @foreach ($navItems as $item)
+                    <a href="{{ $item['url'] }}"
+                        class="rounded-lg px-3 py-2 text-sm font-semibold {{ $item['active'] ? 'bg-red-50 text-red-700' : 'text-slate-700 hover:bg-slate-100' }}">
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+            </div>
+        </nav>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        @yield('content')
+    </main>
+
+    <footer class="mt-12 border-t border-slate-200 bg-white">
+        <div
+            class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
+            <p>{{ __('messages.footer.rights', ['year' => date('Y')]) }}</p>
+            <div class="flex items-center gap-4">
+                <p>{{ __('messages.footer.built_with') }}</p>
+                <a href="{{ route('admin.dashboard') }}" class="font-semibold text-slate-700 hover:text-red-700">
+                    {{ __('messages.footer.admin') }}
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('mobile-menu-toggle')?.addEventListener('click', function () {
+            const nav = document.getElementById('mobile-nav');
+            if (!nav) return;
+            const isHidden = nav.classList.toggle('hidden');
+            this.setAttribute('aria-expanded', String(!isHidden));
+        });
+    </script>
+</body>
+
+</html>

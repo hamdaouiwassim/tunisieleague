@@ -1,0 +1,384 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Club;
+use App\Models\ClubMember;
+use App\Models\LeagueMatch;
+use App\Models\LeagueScorer;
+use App\Models\MatchEvent;
+use App\Models\NewsArticle;
+use App\Models\Transfer;
+use App\Models\User;
+use Database\Seeders\TunisianLeagueSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AdminTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TunisianLeagueSeeder::class);
+    }
+
+    public function test_guest_is_redirected_to_admin_login(): void
+    {
+        $this->get('/admin')->assertRedirect('/admin/login');
+    }
+
+    public function test_non_admin_user_is_forbidden(): void
+    {
+        $user = User::factory()->create(['is_admin' => false]);
+
+        $this->actingAs($user)->get('/admin')->assertForbidden();
+    }
+
+    public function test_admin_can_login_and_access_dashboard(): void
+    {
+        $response = $this->post('/admin/login', [
+            'email' => 'admin@tunisieleague.tn',
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect('/admin');
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee('lang="ar"', false)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('TunisieLeague')
+            ->assertSee('لوحة التحكم')
+            ->assertSee('إدارة الكل');
+    }
+
+    public function test_admin_can_crud_clubs_news_matches_and_transfers(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Create Club
+        $this->post('/admin/clubs', [
+            'short_name' => 'USM',
+            'name' => ['ar' => 'نادي تجريبي'],
+            'city' => ['ar' => 'تونس'],
+            'stadium' => ['ar' => 'ملعب تجريبي'],
+            'primary_color' => '#111111',
+            'secondary_color' => '#FFFFFF',
+            'founded_year' => 2000,
+            'titles_count' => 1,
+        ])->assertRedirect('/admin/clubs');
+
+        $club = Club::where('short_name', 'USM')->firstOrFail();
+        $this->assertDatabaseHas('clubs', ['id' => $club->id, 'short_name' => 'USM']);
+
+        // Create News
+        $this->post('/admin/news', [
+            'category' => 'club_news',
+            'club_id' => $club->id,
+            'author_name' => 'Admin',
+            'reading_minutes' => 2,
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'title' => ['ar' => 'خبر تجريبي'],
+            'excerpt' => ['ar' => 'مقتطف تجريبي'],
+            'body' => ['ar' => 'محتوى الخبر التجريبي'],
+        ])->assertRedirect('/admin/news');
+
+        $article = NewsArticle::where('club_id', $club->id)->firstOrFail();
+        $this->assertDatabaseHas('news_articles', ['id' => $article->id]);
+
+        // Update & Delete Match
+        $otherClub = Club::where('short_name', 'EST')->firstOrFail();
+        $this->post('/admin/matches', [
+            'season' => '2025-2026',
+            'round' => 16,
+            'home_club_id' => $club->id,
+            'away_club_id' => $otherClub->id,
+            'status' => 'finished',
+            'home_score' => 2,
+            'away_score' => 1,
+            'kickoff_at' => now()->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        $match = LeagueMatch::where('round', 16)->where('home_club_id', $club->id)->firstOrFail();
+        $this->assertEquals(2, $match->home_score);
+
+        // Create Transfer
+        $this->post('/admin/transfers', [
+            'player_name' => ['ar' => 'لاعب تجريبي'],
+            'position' => 'MF',
+            'from_club_id' => $otherClub->id,
+            'to_club_id' => $club->id,
+            'transfer_type' => 'permanent',
+            'status' => 'official',
+            'fee_display' => ['ar' => 'انتقال حر'],
+            'summary' => ['ar' => 'ملخص الصفقة'],
+            'announced_at' => now()->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/transfers');
+
+        $transfer = Transfer::where('to_club_id', $club->id)->firstOrFail();
+        $this->assertDatabaseHas('transfers', ['id' => $transfer->id]);
+
+        // Cleanup via DELETE endpoints
+        $this->delete("/admin/transfers/{$transfer->id}")->assertRedirect('/admin/transfers');
+        $this->delete("/admin/matches/{$match->id}")->assertRedirect('/admin/matches');
+        $this->delete("/admin/news/{$article->id}")->assertRedirect('/admin/news');
+        $this->delete("/admin/clubs/{$club->id}")->assertRedirect('/admin/clubs');
+
+        $this->assertDatabaseMissing('clubs', ['id' => $club->id]);
+    }
+
+    public function test_admin_news_form_has_wysiwyg_editor_and_sanitizes_html(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/admin/news/create')
+            ->assertOk()
+            ->assertSee('data-wysiwyg-editor', false);
+
+        $this->post('/admin/news', [
+            'category' => 'analysis',
+            'author_name' => 'Admin',
+            'reading_minutes' => 4,
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'slug' => 'wysiwyg-test-article',
+            'title' => ['ar' => 'مقال بالمحرر المرئي'],
+            'excerpt' => ['ar' => 'ملخص المقال'],
+            'body' => ['ar' => '<p>فقرة <strong>مهمة</strong></p><script>alert(1)</script>'],
+        ])->assertRedirect('/admin/news');
+
+        $article = NewsArticle::where('slug', 'wysiwyg-test-article')->firstOrFail();
+        $this->assertStringContainsString('<p>فقرة <strong>مهمة</strong></p>', $article->body['ar']);
+        $this->assertStringNotContainsString('<script>', $article->body['ar']);
+
+        $this->get('/news/wysiwyg-test-article')
+            ->assertOk()
+            ->assertSee('<p>فقرة <strong>مهمة</strong></p>', false)
+            ->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_admin_can_upload_and_delete_news_thumbnail(): void
+    {
+        Storage::fake('public');
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $file = UploadedFile::fake()->image('derby.jpg', 800, 450);
+
+        $this->post('/admin/news', [
+            'category' => 'match_report',
+            'author_name' => 'Admin',
+            'reading_minutes' => 3,
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'slug' => 'thumbnail-test-article',
+            'title' => ['ar' => 'مقال مع صورة مصغرة'],
+            'excerpt' => ['ar' => 'ملخص'],
+            'body' => ['ar' => '<p>محتوى</p>'],
+            'thumbnail' => $file,
+        ])->assertRedirect('/admin/news');
+
+        $article = NewsArticle::where('slug', 'thumbnail-test-article')->firstOrFail();
+        $this->assertNotNull($article->thumbnail_path);
+        Storage::disk('public')->assertExists($article->thumbnail_path);
+
+        $this->get('/news/thumbnail-test-article')
+            ->assertOk()
+            ->assertSee($article->thumbnailUrl(), false);
+
+        $path = $article->thumbnail_path;
+        $this->delete("/admin/news/{$article->id}")->assertRedirect('/admin/news');
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_admin_can_manage_club_staff_and_members(): void
+    {
+        Storage::fake('public');
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $club = Club::where('short_name', 'EST')->firstOrFail();
+        $photo = UploadedFile::fake()->image('coach.jpg', 300, 300);
+
+        $this->post('/admin/members', [
+            'club_id' => $club->id,
+            'name' => 'نبيل معلول',
+            'member_type' => 'staff',
+            'role' => 'مدير فني',
+            'nationality' => 'تونس',
+            'sort_order' => 5,
+            'photo' => $photo,
+        ])->assertRedirect("/admin/members?club_id={$club->id}");
+
+        $member = ClubMember::where('name', 'نبيل معلول')->firstOrFail();
+        Storage::disk('public')->assertExists($member->photo_path);
+
+        $this->get('/clubs/esperance-tunis')
+            ->assertOk()
+            ->assertSee('نبيل معلول')
+            ->assertSee('مدير فني');
+
+        $photoPath = $member->photo_path;
+        $this->delete("/admin/members/{$member->id}")
+            ->assertRedirect("/admin/members?club_id={$club->id}");
+
+        Storage::disk('public')->assertMissing($photoPath);
+        $this->assertDatabaseMissing('club_members', ['id' => $member->id]);
+    }
+
+    public function test_admin_can_manage_league_top_scorers(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $club = Club::where('short_name', 'CA')->firstOrFail();
+
+        $this->post('/admin/scorers', [
+            'season' => '2025-2026',
+            'club_id' => $club->id,
+            'player_name' => 'هداف تجريبي',
+            'goals' => 15,
+            'assists' => 4,
+            'penalties' => 2,
+            'matches_played' => 14,
+        ])->assertRedirect('/admin/scorers');
+
+        $scorer = LeagueScorer::where('player_name', 'هداف تجريبي')->firstOrFail();
+        $this->assertEquals(15, $scorer->goals);
+
+        $this->get('/scorers')
+            ->assertOk()
+            ->assertSee('هداف تجريبي');
+
+        $this->delete("/admin/scorers/{$scorer->id}")->assertRedirect('/admin/scorers');
+        $this->assertDatabaseMissing('league_scorers', ['id' => $scorer->id]);
+    }
+
+    public function test_admin_can_save_match_stats_and_goal_scorers(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $home = Club::where('short_name', 'CA')->firstOrFail();
+        $away = Club::where('short_name', 'CSS')->firstOrFail();
+
+        $this->post('/admin/matches', [
+            'season' => '2025-2026',
+            'round' => 17,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'status' => 'finished',
+            'home_score' => 2,
+            'away_score' => 0,
+            'kickoff_at' => now()->format('Y-m-d\TH:i'),
+            'stats' => [
+                'possession' => ['home' => 58, 'away' => 42],
+                'corners' => ['home' => 8, 'away' => 3],
+                'yellow_cards' => ['home' => 1, 'away' => 4],
+                'red_cards' => ['home' => 0, 'away' => 1],
+            ],
+            'scorers_rows' => [
+                ['player' => 'حمدي العبيدي', 'minute' => 24, 'team' => 'home'],
+                ['player' => 'بسام الصرارفي', 'minute' => 77, 'team' => 'home'],
+            ],
+        ])->assertRedirect('/admin/matches');
+
+        $match = LeagueMatch::where('round', 17)->where('home_club_id', $home->id)->firstOrFail();
+        $this->assertEquals(8, $match->stats['corners']['home']);
+        $this->assertEquals(1, $match->stats['red_cards']['away']);
+        $this->assertCount(2, $match->scorers);
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSee('إحصائيات المباراة')
+            ->assertSee('البطاقات الحمراء')
+            ->assertSee('حمدي العبيدي');
+    }
+
+    public function test_admin_can_control_live_match_phases_in_realtime(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+
+        // Start Match (1st half)
+        $this->post("/admin/matches/{$match->id}/start")->assertRedirect();
+        $match->refresh();
+        $this->assertEquals('live', $match->status);
+        $this->assertEquals('first_half', $match->match_phase);
+        $this->assertNotNull($match->period_started_at);
+        $this->assertEquals(0, $match->home_score);
+
+        // Halftime (Mi-temps)
+        $this->post("/admin/matches/{$match->id}/halftime")->assertRedirect();
+        $match->refresh();
+        $this->assertEquals('live', $match->status);
+        $this->assertEquals('halftime', $match->match_phase);
+        $this->assertNull($match->period_started_at);
+        $this->assertEquals(45, $match->currentMinute());
+
+        // Start 2nd Half
+        $this->post("/admin/matches/{$match->id}/second-half")->assertRedirect();
+        $match->refresh();
+        $this->assertEquals('live', $match->status);
+        $this->assertEquals('second_half', $match->match_phase);
+        $this->assertNotNull($match->period_started_at);
+        $this->assertGreaterThanOrEqual(46, $match->currentMinute());
+
+        // Finish Match
+        $this->post("/admin/matches/{$match->id}/finish")->assertRedirect();
+        $match->refresh();
+        $this->assertEquals('finished', $match->status);
+        $this->assertEquals('finished', $match->match_phase);
+        $this->assertNull($match->period_started_at);
+    }
+
+    public function test_admin_can_add_and_delete_live_match_commentary_events(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+        $this->post("/admin/matches/{$match->id}/start")->assertRedirect();
+
+        // Add goal event for home club
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'goal',
+            'minute' => 14,
+            'club_id' => $match->home_club_id,
+            'player_name' => 'يوسف البلايلي',
+            'description' => 'تسديدة صاروخية تسكن الشباك!',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertEquals(1, $match->home_score);
+        $this->assertCount(1, $match->scorers);
+
+        // Add commentary event
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'yellow_card',
+            'minute' => 22,
+            'club_id' => $match->away_club_id,
+            'player_name' => 'لاعب الوسط',
+            'description' => 'إنذار بعد تدخل قوي في وسط الميدان.',
+        ])->assertRedirect();
+
+        $this->get("/matches/{$match->id}")
+            ->assertOk()
+            ->assertSee('التعليق المباشر وأحداث المباراة')
+            ->assertSee('تسديدة صاروخية تسكن الشباك!')
+            ->assertSee('إنذار بعد تدخل قوي في وسط الميدان.');
+
+        $this->getJson("/matches/{$match->id}/events")
+            ->assertOk()
+            ->assertJsonCount(2, 'events');
+
+        $event = MatchEvent::where('league_match_id', $match->id)->firstOrFail();
+        $this->delete("/admin/matches/{$match->id}/events/{$event->id}")->assertRedirect();
+        $this->assertDatabaseMissing('match_events', ['id' => $event->id]);
+    }
+}

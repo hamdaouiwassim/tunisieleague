@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature;
+
+use Database\Seeders\TunisianLeagueSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TunisianLeagueTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TunisianLeagueSeeder::class);
+    }
+
+    public function test_home_renders_in_arabic_with_rtl_and_tunisieleague_branding(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('lang="ar"', false)
+            ->assertSee('dir="rtl"', false)
+            ->assertSee('TunisieLeague')
+            ->assertSee('الترجي الرياضي التونسي')
+            ->assertSee('هدافو البطولة')
+            ->assertSee('ركن الأخبار العالميّة')
+            ->assertDontSee('English')
+            ->assertDontSee('Français');
+    }
+
+    public function test_news_results_transfers_and_clubs_pages_load_in_arabic(): void
+    {
+        $this->get('/news')
+            ->assertOk()
+            ->assertSee('أخبار الرابطة التونسية');
+
+        $this->get('/news?category=international')
+            ->assertOk()
+            ->assertSee('دوري أبطال أفريقيا: مواجهات نارية مرتقبة');
+
+        $this->get('/news/tunis-derby-ends-in-thrilling-draw-rades')
+            ->assertOk()
+            ->assertSee('ديربي العاصمة ينتهي بتعادل مثير');
+
+        $this->get('/results')
+            ->assertOk()
+            ->assertSee('النتائج والترتيب')
+            ->assertSee('النادي الإفريقي');
+
+        $this->get('/scorers')
+            ->assertOk()
+            ->assertSee('ترتيب هدافي الرابطة المحترفة الأولى')
+            ->assertSee('يوسف البلايلي');
+
+        $this->get('/transfers')
+            ->assertOk()
+            ->assertSee('سوق الانتقالات التونسي')
+            ->assertSee('أشرف الجبري');
+
+        $this->get('/clubs')
+            ->assertOk()
+            ->assertSee('أندية الرابطة المحترفة الأولى');
+
+        $this->get('/clubs/esperance-tunis')
+            ->assertOk()
+            ->assertSee('الترجي الرياضي التونسي')
+            ->assertSee('الطاقم الفني والإداري')
+            ->assertSee('ماهر الكنزاري')
+            ->assertSee('قائمة اللاعبين')
+            ->assertSee('أمان الله مميش');
+    }
+
+    public function test_pages_include_opengraph_and_seo_meta_tags(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<meta property="og:site_name" content="TunisieLeague">', false)
+            ->assertSee('<meta property="og:locale" content="ar_TN">', false)
+            ->assertSee('<meta property="og:type" content="website">', false)
+            ->assertSee('<meta name="twitter:card" content="summary_large_image">', false)
+            ->assertSee('<link rel="canonical"', false);
+
+        $this->get('/news/tunis-derby-ends-in-thrilling-draw-rades')
+            ->assertOk()
+            ->assertSee('<meta property="og:type" content="article">', false)
+            ->assertSee('<meta property="article:published_time"', false)
+            ->assertSee('<meta property="article:author"', false);
+
+        $this->get('/clubs/esperance-tunis')
+            ->assertOk()
+            ->assertSee('<meta property="og:type" content="profile">', false);
+
+        $derby = \App\Models\LeagueMatch::where('round', 13)->whereNotNull('stats')->firstOrFail();
+        $this->get("/matches/{$derby->id}")
+            ->assertOk()
+            ->assertSee('إحصائيات المباراة')
+            ->assertSee('الركنيات')
+            ->assertSee('يوسف البلايلي');
+    }
+}

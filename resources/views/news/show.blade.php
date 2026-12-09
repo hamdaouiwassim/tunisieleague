@@ -1,0 +1,100 @@
+@extends('layouts.app')
+
+@section('title', $article->translate('title') . ' — ' . __('messages.site_short'))
+@section('meta_description', $article->translate('excerpt'))
+@section('og_type', 'article')
+@section('og_title', $article->translate('title'))
+@if ($article->thumbnailUrl())
+@section('og_image', $article->thumbnailUrl())
+@endif
+
+@push('meta')
+    <meta property="article:published_time" content="{{ $article->published_at->toIso8601String() }}">
+    <meta property="article:author" content="{{ $article->author_name }}">
+    <meta property="article:section" content="{{ __('messages.news.categories.' . $article->category) }}">
+@endpush
+
+@section('content')
+    <div class="mb-4">
+        <a href="{{ route('news.index') }}"
+            class="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 hover:underline">
+            <span>{{ app()->getLocale() === 'ar' ? '→' : '←' }}</span>
+            <span>{{ __('messages.news.back_to_news') }}</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <article class="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">
+            <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
+                <span class="rounded-full bg-red-50 px-3 py-1 font-semibold text-red-700">
+                    {{ __('messages.news.categories.' . $article->category) }}
+                </span>
+                @if ($article->club)
+                    <a href="{{ route('clubs.show', ['slug' => $article->club->slug]) }}"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-200">
+                        <x-club-badge :club="$article->club" size="sm" />
+                        <span>{{ $article->club->translate('name') }}</span>
+                    </a>
+                @endif
+            </div>
+
+            <h1 class="text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">
+                {{ $article->translate('title') }}
+            </h1>
+
+            <div class="mt-4 flex flex-wrap items-center gap-3 border-b border-slate-100 pb-5 text-xs text-slate-500">
+                <span
+                    class="font-semibold text-slate-700">{{ __('messages.news.by_author', ['author' => $article->author_name]) }}</span>
+                <span>•</span>
+                <span>{{ $article->published_at->format('d M Y, H:i') }}</span>
+                <span>•</span>
+                <span>{{ __('messages.news.min_read', ['min' => $article->reading_minutes]) }}</span>
+            </div>
+
+            @if ($article->thumbnailUrl())
+                <div class="mt-5 overflow-hidden rounded-xl border border-slate-200">
+                    <img src="{{ $article->thumbnailUrl() }}" alt="{{ $article->translate('title') }}"
+                        class="max-h-96 w-full object-cover">
+                </div>
+            @endif
+
+            <p class="mt-5 text-base font-medium leading-relaxed text-slate-700">
+                {{ $article->translate('excerpt') }}
+            </p>
+
+            @php
+                $rawBody = str_replace(['&nbsp;', "\xC2\xA0"], ' ', $article->translate('body'));
+                $isHtml = $rawBody !== strip_tags($rawBody);
+                $safeBody = $isHtml
+                    ? strip_tags($rawBody, '<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><a><span>')
+                    : nl2br(e($rawBody));
+            @endphp
+            <div class="article-rich-content mt-5 text-base leading-relaxed text-slate-800 break-words">
+                {!! $safeBody !!}
+            </div>
+        </article>
+
+        <aside class="min-w-0 lg:col-span-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.news.related_news') }}</h2>
+                <div class="space-y-4">
+                    @forelse ($related as $item)
+                        <article class="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
+                            <span class="text-[11px] font-semibold text-red-700">
+                                {{ __('messages.news.categories.' . $item->category) }}
+                            </span>
+                            <h3 class="mt-1 text-sm font-bold leading-snug text-slate-900">
+                                <a href="{{ route('news.show', ['slug' => $item->slug]) }}" class="hover:text-red-700">
+                                    {{ $item->translate('title') }}
+                                </a>
+                            </h3>
+                            <span class="mt-1 block text-xs text-slate-400">{{ $item->published_at->diffForHumans() }}</span>
+                        </article>
+                    @empty
+                        <p class="text-xs text-slate-500">{{ __('messages.news.empty') }}</p>
+                    @endforelse
+                </div>
+            </div>
+        </aside>
+    </div>
+@endsection

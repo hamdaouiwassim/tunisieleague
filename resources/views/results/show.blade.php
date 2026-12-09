@@ -1,0 +1,208 @@
+@extends('layouts.app')
+
+@php
+    $homeName = $match->homeClub->translate('name');
+    $awayName = $match->awayClub->translate('name');
+    $scoreText = $match->status === 'scheduled' ? 'vs' : "{$match->home_score} - {$match->away_score}";
+    $matchTitle = "{$homeName} {$scoreText} {$awayName}";
+@endphp
+
+@section('title', $matchTitle . ' — ' . __('messages.site_short'))
+@section('meta_description', $matchTitle . ' • ' . __('messages.results.round_label', ['round' => $match->round]) . ' • ' . $match->translate('venue'))
+@section('og_type', 'article')
+@section('og_title', $matchTitle)
+
+@section('content')
+    <div class="mb-4">
+        <a href="{{ route('results.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 hover:underline">
+            <span>→</span>
+            <span>{{ __('messages.results.back_to_results') }}</span>
+        </a>
+    </div>
+
+    <!-- Match Header -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="font-bold text-slate-700">{{ __('messages.league_name') }} • {{ __('messages.results.round_label', ['round' => $match->round]) }}</span>
+            <div class="flex items-center gap-3">
+                <span>{{ $match->kickoff_at->format('d/m/Y H:i') }}</span>
+                @if ($match->status === 'live')
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 font-bold text-red-700">
+                        <span class="h-2 w-2 animate-pulse rounded-full bg-red-600"></span>
+                        <span
+                            data-live-clock
+                            data-phase="{{ $match->match_phase }}"
+                            data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                            data-show-seconds="true"
+                        >
+                            @if ($match->match_phase === 'halftime')
+                                {{ __('messages.results.status.halftime') }} (45')
+                            @else
+                                {{ __('messages.results.status.live') }} {{ $match->currentMinute() }}'
+                            @endif
+                        </span>
+                    </span>
+                @elseif ($match->status === 'finished')
+                    <span class="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-700">
+                        {{ __('messages.results.status.finished') }}
+                    </span>
+                @else
+                    <span class="rounded-full bg-emerald-50 px-3 py-1 font-bold text-emerald-700">
+                        {{ __('messages.results.status.scheduled') }}
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-2">
+            <a href="{{ route('clubs.show', ['slug' => $match->homeClub->slug]) }}" class="flex flex-col items-center gap-2 text-center hover:text-red-700 sm:flex-row sm:justify-end sm:text-end">
+                <span class="text-base font-extrabold text-slate-900 sm:text-xl">{{ $homeName }}</span>
+                <x-club-badge :club="$match->homeClub" size="lg" />
+            </a>
+
+            <div id="match-scoreline" class="min-w-[6.5rem] rounded-2xl bg-slate-900 px-5 py-3 text-center font-mono text-2xl font-black text-white sm:text-3xl" dir="ltr">
+                @if ($match->status === 'finished' || $match->status === 'live')
+                    {{ $match->home_score }} - {{ $match->away_score }}
+                @else
+                    vs
+                @endif
+            </div>
+
+            <a href="{{ route('clubs.show', ['slug' => $match->awayClub->slug]) }}" class="flex flex-col-reverse items-center gap-2 text-center hover:text-red-700 sm:flex-row sm:justify-start sm:text-start">
+                <x-club-badge :club="$match->awayClub" size="lg" />
+                <span class="text-base font-extrabold text-slate-900 sm:text-xl">{{ $awayName }}</span>
+            </a>
+        </div>
+
+        <p class="mt-4 text-center text-xs text-slate-500">{{ $match->translate('venue') }}</p>
+
+        @if (! empty($match->scorers))
+            <div class="mt-6 grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+                <div class="space-y-1.5 text-xs">
+                    <h2 class="font-bold text-slate-700">{{ $homeName }} — {{ __('messages.results.scorers') }}</h2>
+                    @foreach (collect($match->scorers)->where('team', 'home') as $s)
+                        @php $pName = is_array($s['player']) ? ($s['player']['ar'] ?? '') : $s['player']; @endphp
+                        <p class="text-slate-600">⚽ {{ $pName }} <span class="font-bold text-red-700">({{ $s['minute'] }}')</span></p>
+                    @endforeach
+                </div>
+                <div class="space-y-1.5 text-xs sm:text-end">
+                    <h2 class="font-bold text-slate-700">{{ $awayName }} — {{ __('messages.results.scorers') }}</h2>
+                    @foreach (collect($match->scorers)->where('team', 'away') as $s)
+                        @php $pName = is_array($s['player']) ? ($s['player']['ar'] ?? '') : $s['player']; @endphp
+                        <p class="text-slate-600">⚽ {{ $pName }} <span class="font-bold text-red-700">({{ $s['minute'] }}')</span></p>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </section>
+
+    <!-- Live Commentary & Match Events Timeline -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-5 flex items-center justify-between">
+            <h2 class="text-xl font-extrabold text-slate-900">التعليق المباشر وأحداث المباراة</h2>
+            @if ($match->status === 'live')
+                <span class="text-xs font-semibold text-red-700">تحديث تلقائي</span>
+            @endif
+        </div>
+
+        <div id="live-events-feed" class="space-y-3">
+            @forelse ($match->events as $event)
+                <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
+                    <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white">
+                        {{ $event->minute }}'
+                    </span>
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">
+                            <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
+                            @if ($event->club)
+                                <span class="text-slate-500">• {{ $event->club->translate('name') }}</span>
+                            @endif
+                            @if ($event->player_name)
+                                <span class="text-red-700">({{ $event->player_name }})</span>
+                            @endif
+                        </p>
+                        <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ $event->description }}</p>
+                    </div>
+                </div>
+            @empty
+                <p id="no-events-msg" class="py-4 text-center text-sm text-slate-500">لا توجد أحداث أو تعليقات مسجلة لهذه المباراة بعد.</p>
+            @endforelse
+        </div>
+    </section>
+
+    @if ($match->status === 'live')
+        <script>
+            (function () {
+                const feed = document.getElementById('live-events-feed');
+                const scoreBox = document.getElementById('match-scoreline');
+                if (!feed) return;
+
+                const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+
+                setInterval(async () => {
+                    try {
+                        const res = await fetch('{{ route('matches.events', $match) }}', { headers: { 'Accept': 'application/json' } });
+                        if (!res.ok) return;
+                        const data = await res.json();
+
+                        if (scoreBox && data.home_score !== null && data.away_score !== null) {
+                            scoreBox.textContent = `${data.home_score} - ${data.away_score}`;
+                        }
+
+                        if (Array.isArray(data.events) && data.events.length > 0) {
+                            feed.innerHTML = data.events.map((ev) => `
+                                <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
+                                    <span class="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white">${escapeHtml(ev.minute)}'</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900">
+                                            <span>${escapeHtml(ev.icon)} ${escapeHtml(ev.label)}</span>
+                                            ${ev.club_name ? `<span class="text-slate-500">• ${escapeHtml(ev.club_name)}</span>` : ''}
+                                            ${ev.player_name ? `<span class="text-red-700">(${escapeHtml(ev.player_name)})</span>` : ''}
+                                        </p>
+                                        <p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>
+                                    </div>
+                                </div>
+                            `).join('');
+                        }
+                    } catch (_) {}
+                }, 15000);
+            })();
+        </script>
+    @endif
+
+    <!-- Match Statistics -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <h2 class="mb-6 text-xl font-extrabold text-slate-900">{{ __('messages.results.match_stats') }}</h2>
+
+        @if (empty($match->stats))
+            <p class="py-6 text-center text-sm text-slate-500">{{ __('messages.results.no_stats') }}</p>
+        @else
+            <div class="space-y-5">
+                @foreach (__('messages.results.stats_labels') as $key => $label)
+                    @if (isset($match->stats[$key]))
+                        @php
+                            $h = (int) ($match->stats[$key]['home'] ?? 0);
+                            $a = (int) ($match->stats[$key]['away'] ?? 0);
+                            $total = $h + $a;
+                            $hPct = $total > 0 ? round(($h / $total) * 100) : 50;
+                            $aPct = $total > 0 ? 100 - $hPct : 50;
+                        @endphp
+                        <div>
+                            <div class="mb-1.5 flex items-center justify-between text-sm font-bold">
+                                <span class="text-slate-900">{{ $h }}{{ $key === 'possession' ? '%' : '' }}</span>
+                                <span class="text-xs font-semibold text-slate-600">{{ $label }}</span>
+                                <span class="text-slate-900">{{ $a }}{{ $key === 'possession' ? '%' : '' }}</span>
+                            </div>
+                            <div class="flex h-2.5 overflow-hidden rounded-full bg-slate-100" dir="ltr">
+                                <div class="bg-red-600 transition-all" style="width: {{ $hPct }}%"></div>
+                                <div class="bg-slate-800 transition-all" style="width: {{ $aPct }}%"></div>
+                            </div>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        @endif
+    </section>
+@endsection

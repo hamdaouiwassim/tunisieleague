@@ -1,0 +1,54 @@
+<?php
+
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\ClubController as AdminClubController;
+use App\Http\Controllers\Admin\ClubMemberController as AdminClubMemberController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MatchController as AdminMatchController;
+use App\Http\Controllers\Admin\NewsController as AdminNewsController;
+use App\Http\Controllers\Admin\ScorerController as AdminScorerController;
+use App\Http\Controllers\Admin\TransferController as AdminTransferController;
+use App\Http\Controllers\ClubController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NewsController;
+use App\Http\Controllers\ResultController;
+use App\Http\Controllers\ScorerController;
+use App\Http\Controllers\TransferController;
+use Illuminate\Support\Facades\Route;
+
+// Administration Routes
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::resource('clubs', AdminClubController::class)->except(['show']);
+        Route::resource('members', AdminClubMemberController::class)->except(['show']);
+        Route::resource('news', AdminNewsController::class)->except(['show']);
+        Route::resource('matches', AdminMatchController::class)->except(['show']);
+        Route::post('/matches/{match}/start', [AdminMatchController::class, 'start'])->name('matches.start');
+        Route::post('/matches/{match}/halftime', [AdminMatchController::class, 'halftime'])->name('matches.halftime');
+        Route::post('/matches/{match}/second-half', [AdminMatchController::class, 'secondHalf'])->name('matches.second-half');
+        Route::post('/matches/{match}/finish', [AdminMatchController::class, 'finish'])->name('matches.finish');
+        Route::post('/matches/{match}/events', [AdminMatchController::class, 'storeEvent'])->name('matches.events.store');
+        Route::delete('/matches/{match}/events/{event}', [AdminMatchController::class, 'destroyEvent'])->name('matches.events.destroy');
+        Route::resource('scorers', AdminScorerController::class)->except(['show']);
+        Route::resource('transfers', AdminTransferController::class)->except(['show']);
+    });
+});
+
+// Public Arabic Routes
+Route::middleware('set.locale')->group(function () {
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+    Route::get('/news/{slug}', [NewsController::class, 'show'])->name('news.show');
+    Route::get('/results', [ResultController::class, 'index'])->name('results.index');
+    Route::get('/matches/{match}', [ResultController::class, 'show'])->name('matches.show');
+    Route::get('/matches/{match}/events', [ResultController::class, 'events'])->name('matches.events');
+    Route::get('/scorers', [ScorerController::class, 'index'])->name('scorers.index');
+    Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
+    Route::get('/clubs', [ClubController::class, 'index'])->name('clubs.index');
+    Route::get('/clubs/{slug}', [ClubController::class, 'show'])->name('clubs.show');
+});

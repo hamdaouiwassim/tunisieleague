@@ -1,0 +1,152 @@
+@extends('layouts.app')
+
+@section('title', $club->translate('name') . ' — ' . __('messages.site_short'))
+@section('meta_description', $club->translate('name') . ' — ' . $club->translate('city') . ' • ' . $club->translate('stadium'))
+@section('og_type', 'profile')
+@section('og_title', $club->translate('name') . ' — ' . __('messages.site_short'))
+
+@section('content')
+    <!-- Club Header -->
+    <section class="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-4">
+                <x-club-badge :club="$club" size="xl" />
+                <div>
+                    <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ $club->translate('name') }}</h1>
+                    <p class="mt-1 text-sm text-slate-600">{{ $club->translate('city') }} • {{ $club->translate('stadium') }}</p>
+                </div>
+            </div>
+
+            <div class="flex gap-6 text-center">
+                <div class="rounded-xl bg-slate-50 px-4 py-2.5">
+                    <span class="block text-[11px] text-slate-500">{{ __('messages.clubs.founded') }}</span>
+                    <span class="text-lg font-extrabold text-slate-900">{{ $club->founded_year }}</span>
+                </div>
+                <div class="rounded-xl bg-slate-50 px-4 py-2.5">
+                    <span class="block text-[11px] text-slate-500">{{ __('messages.clubs.titles') }}</span>
+                    <span class="text-lg font-extrabold text-red-700">{{ $club->titles_count }}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Club Staff & Squad Members -->
+    <div class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Club Staff -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+            <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.clubs.staff') }}</h2>
+            <div class="space-y-3">
+                @forelse ($club->staff as $member)
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div class="flex items-center gap-3">
+                            @if ($member->photoUrl())
+                                <img src="{{ $member->photoUrl() }}" alt="{{ $member->name }}" class="h-11 w-11 rounded-full object-cover border border-slate-200">
+                            @else
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-extrabold" style="background-color: {{ $club->primary_color }}; color: {{ $club->secondary_color }};">
+                                    {{ mb_substr($member->name, 0, 2) }}
+                                </span>
+                            @endif
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">{{ $member->name }}</p>
+                                <p class="text-xs font-medium text-red-700">{{ $member->role }}</p>
+                            </div>
+                        </div>
+                        @if ($member->nationality)
+                            <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200">{{ $member->nationality }}</span>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-500">{{ __('messages.clubs.no_staff') }}</p>
+                @endforelse
+            </div>
+        </section>
+
+        <!-- Squad Members -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+            <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.clubs.squad') }}</h2>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                @forelse ($club->players as $player)
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                        <div class="flex items-center gap-3">
+                            @if ($player->photoUrl())
+                                <img src="{{ $player->photoUrl() }}" alt="{{ $player->name }}" class="h-11 w-11 rounded-full object-cover border border-slate-200">
+                            @else
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-extrabold text-white">
+                                    {{ $player->squad_number ?? '—' }}
+                                </span>
+                            @endif
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">
+                                    @if ($player->squad_number && $player->photoUrl())
+                                        <span class="text-xs font-extrabold text-red-700">#{{ $player->squad_number }}</span>
+                                    @endif
+                                    {{ $player->name }}
+                                </p>
+                                <p class="text-xs text-slate-500">{{ $player->role }}</p>
+                            </div>
+                        </div>
+                        @if ($player->nationality)
+                            <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200">{{ $player->nationality }}</span>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-500 sm:col-span-2">{{ __('messages.clubs.no_squad') }}</p>
+                @endforelse
+            </div>
+        </section>
+    </div>
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <!-- Club Matches -->
+        <section class="lg:col-span-7">
+            <h2 class="mb-4 text-xl font-extrabold text-slate-900">{{ __('messages.clubs.recent_matches') }}</h2>
+            <div class="space-y-4">
+                @forelse ($matches as $match)
+                    <x-match-card :match="$match" />
+                @empty
+                    <p class="text-sm text-slate-500">{{ __('messages.results.empty') }}</p>
+                @endforelse
+            </div>
+        </section>
+
+        <!-- Club News & Transfers -->
+        <aside class="space-y-8 lg:col-span-5">
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.clubs.club_news') }}</h2>
+                <div class="space-y-4">
+                    @forelse ($news as $article)
+                        <article class="border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
+                            <h3 class="text-sm font-bold text-slate-900">
+                                <a href="{{ route('news.show', ['slug' => $article->slug]) }}" class="hover:text-red-700">
+                                    {{ $article->translate('title') }}
+                                </a>
+                            </h3>
+                            <p class="mt-1 text-xs text-slate-500">{{ $article->published_at->diffForHumans() }}</p>
+                        </article>
+                    @empty
+                        <p class="text-xs text-slate-500">{{ __('messages.news.empty') }}</p>
+                    @endforelse
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.clubs.club_transfers') }}</h2>
+                <div class="space-y-3">
+                    @forelse ($transfers as $transfer)
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 text-xs last:border-b-0 last:pb-0">
+                            <div>
+                                <span class="block font-bold text-slate-900">{{ $transfer->translate('player_name') }}</span>
+                                <span class="text-slate-500">{{ $transfer->fromClubName() }} {{ app()->getLocale() === 'ar' ? '←' : '→' }} {{ $transfer->toClubName() }}</span>
+                            </div>
+                            <span class="rounded-full px-2 py-0.5 font-semibold {{ $transfer->status === 'official' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
+                                {{ __('messages.transfers.status.' . $transfer->status) }}
+                            </span>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500">{{ __('messages.transfers.empty') }}</p>
+                    @endforelse
+                </div>
+            </section>
+        </aside>
+    </div>
+@endsection

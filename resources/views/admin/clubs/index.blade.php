@@ -1,0 +1,60 @@
+@extends('admin.layout')
+
+@section('title', 'الأندية — إدارة TunisieLeague')
+@section('heading', 'إدارة الأندية')
+
+@section('content')
+    <div class="mb-5 flex items-center justify-between">
+        <p class="text-sm text-slate-600">جميع أندية الرابطة المحترفة الأولى التونسية.</p>
+        <a href="{{ route('admin.clubs.create') }}" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
+            + إضافة نادي
+        </a>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3 text-start">النادي</th>
+                        <th class="px-4 py-3 text-start">المدينة</th>
+                        <th class="px-4 py-3 text-start">الملعب</th>
+                        <th class="px-4 py-3 text-center">الألقاب</th>
+                        <th class="px-4 py-3 text-end">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach ($clubs as $club)
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 font-semibold text-slate-900">
+                                <div class="flex items-center gap-2.5">
+                                    <x-club-badge :club="$club" size="sm" />
+                                    <div>
+                                        <span class="block">{{ $club->translate('name', 'ar') }}</span>
+                                        <span class="text-xs text-slate-400">{{ $club->short_name }} • {{ $club->slug }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ $club->translate('city', 'ar') }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ $club->translate('stadium', 'ar') }}</td>
+                            <td class="px-4 py-3 text-center font-bold text-slate-800">{{ $club->titles_count }}</td>
+                            <td class="px-4 py-3 text-end">
+                                <div class="inline-flex items-center gap-2">
+                                    <a href="{{ route('admin.members.index', ['club_id' => $club->id]) }}" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">الطاقم واللاعبون</a>
+                                    <a href="{{ route('admin.clubs.edit', $club) }}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">تعديل</a>
+                                    <form method="POST" action="{{ route('admin.clubs.destroy', $club) }}" onsubmit="return confirm('هل أنت متأكد من حذف هذا النادي؟')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-4">{{ $clubs->links() }}</div>
+@endsection

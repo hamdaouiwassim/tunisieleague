@@ -46,7 +46,7 @@
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">
                                     @if ($article->thumbnailUrl())
-                                        <img src="{{ $article->thumbnailUrl() }}" alt="" class="h-10 w-14 shrink-0 rounded-md object-cover border border-slate-200">
+                                        <img src="{{ $article->thumbnailUrl() }}" alt="{{ $article->translate('title', 'ar') }}" class="h-10 w-14 shrink-0 rounded-md object-cover border border-slate-200">
                                     @endif
                                     <div>
                                         <p class="font-semibold text-slate-900">

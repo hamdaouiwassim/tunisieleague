@@ -79,7 +79,7 @@
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
                 @if ($article->thumbnailUrl())
                     <div class="shrink-0">
-                        <img src="{{ $article->thumbnailUrl() }}" alt="الصورة المصغرة الحالية" class="h-20 w-32 rounded-lg border border-slate-200 object-cover">
+                        <img src="{{ $article->thumbnailUrl() }}" alt="{{ $article->translate('title', 'ar') }}" class="h-20 w-32 rounded-lg border border-slate-200 object-cover">
                     </div>
                 @endif
                 <div class="flex-1 space-y-2">

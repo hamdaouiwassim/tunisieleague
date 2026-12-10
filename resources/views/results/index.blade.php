@@ -92,7 +92,10 @@
 
     <!-- Full Standings Table -->
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <h2 class="mb-4 text-xl font-extrabold text-slate-900">{{ __('messages.home.standings_title') }} — موسم {{ \App\Models\SiteSetting::currentSeason() }}</h2>
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <h2 class="text-xl font-extrabold text-slate-900">{{ __('messages.home.standings_title') }} — موسم {{ \App\Models\SiteSetting::currentSeason() }}</h2>
+            <x-admin-edit-link :href="route('admin.standings.edit')" />
+        </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

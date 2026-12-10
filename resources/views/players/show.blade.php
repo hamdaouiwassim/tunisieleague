@@ -16,6 +16,7 @@
                 <span>{{ __('messages.nav.clubs') }}</span>
             </a>
         @endif
+        <x-admin-edit-link :href="route('admin.members.edit', $player)" />
     </div>
 
     <!-- Player Header -->

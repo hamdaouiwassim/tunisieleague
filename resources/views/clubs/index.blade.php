@@ -38,7 +38,8 @@
                     </dl>
                 </div>
 
-                <div class="mt-4 border-t border-slate-100 pt-3 text-end">
+                <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                    <x-admin-edit-link :href="route('admin.clubs.edit', $club)" />
                     <a href="{{ route('clubs.show', ['slug' => $club->slug]) }}" class="text-xs font-semibold text-red-700 hover:underline">
                         {{ __('messages.clubs.view_club') }}
                     </a>

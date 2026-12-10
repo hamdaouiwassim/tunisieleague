@@ -13,11 +13,12 @@
 @section('og_title', $matchTitle)
 
 @section('content')
-    <div class="mb-4">
+    <div class="mb-4 flex items-center justify-between gap-3">
         <a href="{{ route('results.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 hover:underline">
             <span>→</span>
             <span>{{ __('messages.results.back_to_results') }}</span>
         </a>
+        <x-admin-edit-link :href="route('admin.matches.edit', $match)" />
     </div>
 
     <!-- Match Header -->

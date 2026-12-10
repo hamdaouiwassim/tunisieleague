@@ -114,9 +114,12 @@
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="mb-4 flex items-center justify-between">
                     <h2 class="text-lg font-extrabold text-slate-900">{{ __('messages.home.standings_title') }}</h2>
-                    <a href="{{ route('results.index') }}" class="text-xs font-semibold text-red-700 hover:underline">
-                        {{ __('messages.home.full_table') }}
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <x-admin-edit-link :href="route('admin.standings.edit')" />
+                        <a href="{{ route('results.index') }}" class="text-xs font-semibold text-red-700 hover:underline">
+                            {{ __('messages.home.full_table') }}
+                        </a>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -165,9 +168,12 @@
             <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div class="mb-4 flex items-center justify-between">
                     <h2 class="text-lg font-extrabold text-slate-900">{{ __('messages.home.top_scorers') }}</h2>
-                    <a href="{{ route('scorers.index') }}" class="text-xs font-semibold text-red-700 hover:underline">
-                        {{ __('messages.home.all_scorers') }}
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <x-admin-edit-link :href="route('admin.scorers.index')" />
+                        <a href="{{ route('scorers.index') }}" class="text-xs font-semibold text-red-700 hover:underline">
+                            {{ __('messages.home.all_scorers') }}
+                        </a>
+                    </div>
                 </div>
                 <div class="space-y-3">
                     @foreach ($topScorers as $index => $scorer)
@@ -317,6 +323,7 @@
                             <span>{{ $transfer->fromClubName() }}</span>
                             <span class="text-red-600 font-bold">{{ app()->getLocale() === 'ar' ? '←' : '→' }}</span>
                             <span class="text-slate-900">{{ $transfer->toClubName() }}</span>
+                            <x-admin-edit-link :href="route('admin.transfers.edit', $transfer)" />
                         </div>
                     </div>
                 </article>

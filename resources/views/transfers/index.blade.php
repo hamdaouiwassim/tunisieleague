@@ -114,9 +114,12 @@
                         </div>
                     </div>
 
-                    <p class="text-xs leading-relaxed text-slate-600">
-                        {{ $transfer->translate('summary') }}
-                    </p>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs leading-relaxed text-slate-600">
+                            {{ $transfer->translate('summary') }}
+                        </p>
+                        <x-admin-edit-link :href="route('admin.transfers.edit', $transfer)" />
+                    </div>
                 </article>
             @endforeach
         </div>

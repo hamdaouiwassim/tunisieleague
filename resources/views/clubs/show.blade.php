@@ -12,7 +12,10 @@
             <div class="flex items-center gap-4">
                 <x-club-badge :club="$club" size="xl" />
                 <div>
-                    <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ $club->translate('name') }}</h1>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ $club->translate('name') }}</h1>
+                        <x-admin-edit-link :href="route('admin.clubs.edit', $club)" />
+                    </div>
                     <p class="mt-1 text-sm text-slate-600">{{ $club->translate('city') }} • {{ $club->translate('stadium') }}</p>
                 </div>
             </div>

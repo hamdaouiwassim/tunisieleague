@@ -262,6 +262,43 @@ class AdminTest extends TestCase
         $this->get('/news/' . urlencode($article->slug))->assertOk()->assertSee($editUrl, false);
     }
 
+    public function test_admin_sees_edit_buttons_on_matches_results_clubs_players_transfers_and_scorers(): void
+    {
+        $match = LeagueMatch::firstOrFail();
+        $club = Club::firstOrFail();
+        $player = ClubMember::where('member_type', 'player')->firstOrFail();
+        $transfer = Transfer::firstOrFail();
+        $scorer = LeagueScorer::firstOrFail();
+
+        $matchEditUrl = route('admin.matches.edit', $match);
+        $standingsEditUrl = route('admin.standings.edit');
+        $clubEditUrl = route('admin.clubs.edit', $club);
+        $playerEditUrl = route('admin.members.edit', $player);
+        $transferEditUrl = route('admin.transfers.edit', $transfer);
+        $scorerEditUrl = route('admin.scorers.edit', $scorer);
+
+        // Guests must not see admin edit links
+        $this->get('/results')->assertOk()->assertDontSee($standingsEditUrl, false);
+        $this->get("/matches/{$match->id}")->assertOk()->assertDontSee($matchEditUrl, false);
+        $this->get('/clubs')->assertOk()->assertDontSee($clubEditUrl, false);
+        $this->get("/clubs/{$club->slug}")->assertOk()->assertDontSee($clubEditUrl, false);
+        $this->get("/players/{$player->id}")->assertOk()->assertDontSee($playerEditUrl, false);
+        $this->get('/transfers')->assertOk()->assertDontSee($transferEditUrl, false);
+        $this->get('/scorers')->assertOk()->assertDontSee($scorerEditUrl, false);
+
+        // Logged-in admin sees all edit links
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/results')->assertOk()->assertSee($standingsEditUrl, false);
+        $this->get("/matches/{$match->id}")->assertOk()->assertSee($matchEditUrl, false);
+        $this->get('/clubs')->assertOk()->assertSee($clubEditUrl, false);
+        $this->get("/clubs/{$club->slug}")->assertOk()->assertSee($clubEditUrl, false);
+        $this->get("/players/{$player->id}")->assertOk()->assertSee($playerEditUrl, false);
+        $this->get('/transfers')->assertOk()->assertSee($transferEditUrl, false);
+        $this->get('/scorers')->assertOk()->assertSee($scorerEditUrl, false);
+    }
+
     public function test_admin_can_upload_and_delete_news_thumbnail(): void
     {
         Storage::fake('public');

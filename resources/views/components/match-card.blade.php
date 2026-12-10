@@ -84,8 +84,11 @@
                 {{ $match->translate('venue') }}
             @endif
         </span>
-        <a href="{{ route('matches.show', $match) }}" class="shrink-0 font-semibold text-red-700 hover:underline">
-            {{ __('messages.results.match_details') }}
-        </a>
+        <div class="flex items-center gap-2 shrink-0">
+            <x-admin-edit-link :href="route('admin.matches.edit', $match)" />
+            <a href="{{ route('matches.show', $match) }}" class="font-semibold text-red-700 hover:underline">
+                {{ __('messages.results.match_details') }}
+            </a>
+        </div>
     </div>
 </article>

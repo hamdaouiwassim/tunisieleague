@@ -43,6 +43,9 @@
                             <th scope="col" class="py-3 px-2 text-center">{{ __('messages.scorers.goals') }}</th>
                             <th scope="col" class="py-3 px-2 text-center">{{ __('messages.scorers.assists') }}</th>
                             <th scope="col" class="py-3 px-2 text-center hidden md:table-cell">{{ __('messages.scorers.penalties') }}</th>
+                            @if (auth()->check() && auth()->user()->is_admin)
+                                <th scope="col" class="py-3 px-2 text-end"></th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -74,6 +77,11 @@
                                 <td class="py-3 px-2 text-center font-extrabold text-red-700">{{ $scorer->goals }}</td>
                                 <td class="py-3 px-2 text-center font-semibold text-slate-700">{{ $scorer->assists }}</td>
                                 <td class="py-3 px-2 text-center text-slate-500 hidden md:table-cell">{{ $scorer->penalties }}</td>
+                                @if (auth()->check() && auth()->user()->is_admin)
+                                    <td class="py-3 px-2 text-end">
+                                        <x-admin-edit-link :href="route('admin.scorers.edit', $scorer)" />
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>

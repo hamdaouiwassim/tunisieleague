@@ -5,13 +5,21 @@
 
 @section('content')
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <p class="text-xs font-semibold text-slate-600">مزامنة الترتيب وإحصائيات الهدافين مباشرة من المباريات المنتهية في قاعدة البيانات.</p>
-        <form method="POST" action="{{ route('admin.recalculate') }}">
-            @csrf
-            <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
-                إعادة احتساب الترتيب والهدافين
-            </button>
-        </form>
+        <p class="text-xs font-semibold text-slate-600">مزامنة الترتيب وإحصائيات الهدافين وإعادة توليد الروابط الصديقة لمحركات البحث.</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.regenerate-slugs') }}" onsubmit="return confirm('هل تريد إعادة توليد جميع الروابط والـ Slugs للمباريات واللاعبين والمقالات؟')">
+                @csrf
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50">
+                    إعادة توليد جميع الروابط (Slugs)
+                </button>
+            </form>
+            <form method="POST" action="{{ route('admin.recalculate') }}">
+                @csrf
+                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
+                    إعادة احتساب الترتيب والهدافين
+                </button>
+            </form>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

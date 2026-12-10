@@ -103,15 +103,92 @@ class StandingsService
             $table[$override->club_id]['is_manual'] = true;
         }
 
-        return collect($table)
+        $rows = collect($table)
             ->map(function (array $row) {
                 $row['gd'] = $row['gf'] - $row['ga'];
                 $row['form'] = array_slice($row['form'], -5);
+
                 return $row;
-            })
-            ->sort(function (array $a, array $b) {
-                if ($a['points'] !== $b['points']) {
-                    return $b['points'] <=> $a['points'];
+            });
+
+        $sorted = $rows
+            ->groupBy('points')
+            ->sortKeysDesc()
+            ->flatMap(fn (Collection $group) => $this->sortTiedGroup($group, $matches))
+            ->values()
+            ->map(function (array $row, int $index) {
+                $row['position'] = $index + 1;
+
+                return $row;
+            });
+
+        return $sorted;
+    }
+
+    /**
+     * Apply FTF Article 22 tiebreakers to a group of clubs sharing equal points:
+     * 1. Head-to-head points (mini-table among tied clubs, including partial mid-season fixtures)
+     * 2. Head-to-head goal difference (mini-table)
+     * 3. Overall goal difference
+     * 4. Overall goals scored
+     *
+     * @param Collection<int, array<string, mixed>> $group
+     * @param Collection<int, LeagueMatch> $matches
+     * @return array<int, array<string, mixed>>
+     */
+    private function sortTiedGroup(Collection $group, Collection $matches): array
+    {
+        if ($group->count() <= 1) {
+            return $group->values()->all();
+        }
+
+        $tiedIds = $group->map(fn (array $row) => $row['club']->id)->flip()->all();
+
+        $h2h = [];
+        foreach (array_keys($tiedIds) as $clubId) {
+            $h2h[$clubId] = ['points' => 0, 'gf' => 0, 'ga' => 0, 'gd' => 0];
+        }
+
+        foreach ($matches as $match) {
+            $homeId = $match->home_club_id;
+            $awayId = $match->away_club_id;
+
+            if (! isset($tiedIds[$homeId], $tiedIds[$awayId])) {
+                continue;
+            }
+
+            $hs = (int) $match->home_score;
+            $as = (int) $match->away_score;
+
+            $h2h[$homeId]['gf'] += $hs;
+            $h2h[$homeId]['ga'] += $as;
+            $h2h[$awayId]['gf'] += $as;
+            $h2h[$awayId]['ga'] += $hs;
+
+            if ($hs > $as) {
+                $h2h[$homeId]['points'] += 3;
+            } elseif ($hs < $as) {
+                $h2h[$awayId]['points'] += 3;
+            } else {
+                $h2h[$homeId]['points'] += 1;
+                $h2h[$awayId]['points'] += 1;
+            }
+        }
+
+        foreach ($h2h as $clubId => $stats) {
+            $h2h[$clubId]['gd'] = $stats['gf'] - $stats['ga'];
+        }
+
+        return $group
+            ->sort(function (array $a, array $b) use ($h2h) {
+                $aId = $a['club']->id;
+                $bId = $b['club']->id;
+
+                if ($h2h[$aId]['points'] !== $h2h[$bId]['points']) {
+                    return $h2h[$bId]['points'] <=> $h2h[$aId]['points'];
+                }
+                if ($h2h[$aId]['gd'] !== $h2h[$bId]['gd']) {
+                    return $h2h[$bId]['gd'] <=> $h2h[$aId]['gd'];
                 }
                 if ($a['gd'] !== $b['gd']) {
                     return $b['gd'] <=> $a['gd'];
@@ -119,12 +196,10 @@ class StandingsService
                 if ($a['gf'] !== $b['gf']) {
                     return $b['gf'] <=> $a['gf'];
                 }
+
                 return strcmp($a['club']->short_name, $b['club']->short_name);
             })
             ->values()
-            ->map(function (array $row, int $index) {
-                $row['position'] = $index + 1;
-                return $row;
-            });
+            ->all();
     }
 }

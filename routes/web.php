@@ -29,6 +29,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::post('/recalculate', [DashboardController::class, 'recalculate'])->name('recalculate');
+        Route::post('/regenerate-slugs', [DashboardController::class, 'regenerateSlugs'])->name('regenerate-slugs');
         Route::delete('/clubs/destroy-selected', [AdminClubController::class, 'destroySelected'])->name('clubs.destroy-selected');
         Route::resource('clubs', AdminClubController::class)->except(['show']);
         Route::delete('/members/destroy-selected', [AdminClubMemberController::class, 'destroySelected'])->name('members.destroy-selected');

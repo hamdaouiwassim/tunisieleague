@@ -242,4 +242,64 @@ class TunisianLeagueTest extends TestCase
 
         $this->assertSame('يوسف-المساكني-2', $duplicate->slug);
     }
+
+    public function test_standings_apply_ftf_article_22_head_to_head_tiebreakers(): void
+    {
+        $season = '2099-2100';
+
+        $est = \App\Models\Club::where('short_name', 'EST')->firstOrFail();
+        $ca = \App\Models\Club::where('short_name', 'CA')->firstOrFail();
+        $ess = \App\Models\Club::where('short_name', 'ESS')->firstOrFail();
+        $css = \App\Models\Club::where('short_name', 'CSS')->firstOrFail();
+
+        // EST beats CA 1-0 (EST +3 pts, CA 0 pts H2H)
+        \App\Models\LeagueMatch::create([
+            'season' => $season,
+            'round' => 1,
+            'home_club_id' => $est->id,
+            'away_club_id' => $ca->id,
+            'home_score' => 1,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDays(10),
+        ]);
+
+        // EST loses to ESS 0-3 (EST overall GD = -2, pts = 3)
+        \App\Models\LeagueMatch::create([
+            'season' => $season,
+            'round' => 2,
+            'home_club_id' => $ess->id,
+            'away_club_id' => $est->id,
+            'home_score' => 3,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب سوسة'],
+            'kickoff_at' => now()->subDays(5),
+        ]);
+
+        // CA beats CSS 5-0 (CA overall GD = +4, pts = 3)
+        \App\Models\LeagueMatch::create([
+            'season' => $season,
+            'round' => 2,
+            'home_club_id' => $ca->id,
+            'away_club_id' => $css->id,
+            'home_score' => 5,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDays(4),
+        ]);
+
+        // EST, CA, and ESS all have 3 points:
+        // H2H mini-table among {EST, CA, ESS}:
+        // - ESS: 3 pts, H2H GD +3 (beat EST 3-0, hasn't played CA yet)
+        // - EST: 3 pts, H2H GD -2 (beat CA 1-0, lost to ESS 0-3)
+        // - CA:  0 pts, H2H GD -1 (lost to EST 0-1)
+        // Even though CA has overall GD +4 and EST has overall GD -2, EST MUST rank ahead of CA!
+        $table = app(\App\Services\StandingsService::class)->getTable($season);
+        $topThreeIds = $table->take(3)->pluck('club.id')->all();
+
+        $this->assertSame([$ess->id, $est->id, $ca->id], $topThreeIds);
+    }
 }

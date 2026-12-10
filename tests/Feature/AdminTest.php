@@ -1248,4 +1248,58 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('تقرير ديربي العاصمة المثير');
     }
+
+    public function test_admin_can_regenerate_all_slugs_from_dashboard(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $ca = Club::where('short_name', 'CA')->firstOrFail();
+
+        $match = LeagueMatch::create([
+            'season' => '2026-2027',
+            'round' => 12,
+            'home_club_id' => $est->id,
+            'away_club_id' => $ca->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->addDays(2),
+            'slug' => 'old-match-slug',
+        ]);
+
+        $player = ClubMember::create([
+            'club_id' => $est->id,
+            'name' => 'أنيس البدري',
+            'member_type' => 'player',
+            'role' => 'جناح أيمن',
+            'sort_order' => 1,
+            'slug' => 'old-player-slug',
+        ]);
+
+        $article = NewsArticle::create([
+            'slug' => 'old-article-slug',
+            'category' => 'club_news',
+            'status' => 'published',
+            'club_id' => $est->id,
+            'title' => ['ar' => 'أخبار الترجي اليوم'],
+            'excerpt' => ['ar' => 'ملخص'],
+            'body' => ['ar' => '<p>نص الخبر</p>'],
+            'author_name' => 'Admin',
+            'reading_minutes' => 1,
+            'published_at' => now(),
+        ]);
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee(route('admin.regenerate-slugs'), false);
+
+        $this->post(route('admin.regenerate-slugs'))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('EST-vs-CA-round-12-2026-2027', $match->fresh()->slug);
+        $this->assertSame('أنيس-البدري', $player->fresh()->slug);
+        $this->assertSame('أخبار-الترجي-اليوم', $article->fresh()->slug);
+    }
 }

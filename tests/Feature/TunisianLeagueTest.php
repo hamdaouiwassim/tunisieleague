@@ -145,4 +145,26 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertSee('23 ديسمبر 2026، 15:00');
     }
+
+    public function test_scorers_page_uses_player_profile_photo_and_links_to_profile(): void
+    {
+        $player = \App\Models\ClubMember::where('member_type', 'player')->firstOrFail();
+        $player->update(['photo_path' => 'members/test-scorer-avatar.webp']);
+
+        \App\Models\LeagueScorer::create([
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'club_id' => $player->club_id,
+            'player_name' => $player->name,
+            'goals' => 25,
+            'assists' => 3,
+            'penalties' => 1,
+            'matches_played' => 14,
+            'photo_path' => null,
+        ]);
+
+        $this->get('/scorers')
+            ->assertOk()
+            ->assertSee('storage/members/test-scorer-avatar.webp', false)
+            ->assertSee(route('players.show', $player), false);
+    }
 }

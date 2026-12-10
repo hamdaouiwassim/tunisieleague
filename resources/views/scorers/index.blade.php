@@ -57,11 +57,21 @@
                                     </span>
                                 </td>
                                 <td class="py-3 px-2">
+                                    @php
+                                        $scorerPhoto = $scorer->photoUrl();
+                                        $playerProfile = $scorer->playerProfile();
+                                    @endphp
                                     <div class="flex items-center gap-2.5">
-                                        @if ($scorer->photoUrl())
-                                            <img src="{{ $scorer->photoUrl() }}" alt="{{ $scorer->player_name }}" class="h-8 w-8 rounded-full object-cover border border-slate-200">
+                                        @if ($scorerPhoto)
+                                            <img src="{{ $scorerPhoto }}" alt="{{ $scorer->player_name }}" class="h-8 w-8 shrink-0 rounded-full object-cover object-top border border-slate-200">
                                         @endif
-                                        <span class="font-bold text-slate-900">{{ $scorer->player_name }}</span>
+                                        @if ($playerProfile)
+                                            <a href="{{ route('players.show', $playerProfile) }}" class="font-bold text-slate-900 hover:text-red-700 hover:underline">
+                                                {{ $scorer->player_name }}
+                                            </a>
+                                        @else
+                                            <span class="font-bold text-slate-900">{{ $scorer->player_name }}</span>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="py-3 px-2">

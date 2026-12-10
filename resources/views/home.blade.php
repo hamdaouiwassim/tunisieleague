@@ -184,7 +184,11 @@
                                     class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[11px] font-bold {{ $index === 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' }}">
                                     {{ $index + 1 }}
                                 </span>
-                                <x-club-badge :club="$scorer->club" size="sm" />
+                                @if ($scorer->photoUrl())
+                                    <img src="{{ $scorer->photoUrl() }}" alt="{{ $scorer->player_name }}" class="h-6 w-6 shrink-0 rounded-full object-cover object-top border border-slate-200">
+                                @else
+                                    <x-club-badge :club="$scorer->club" size="sm" />
+                                @endif
                                 <div class="truncate">
                                     <p class="truncate text-xs font-bold text-slate-900">{{ $scorer->player_name }}</p>
                                     <p class="truncate text-[11px] text-slate-500">

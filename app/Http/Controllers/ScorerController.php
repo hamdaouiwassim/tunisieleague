@@ -24,6 +24,8 @@ class ScorerController extends Controller
             ->orderBy('matches_played')
             ->get();
 
+        LeagueScorer::attachPlayerProfiles($scorers);
+
         return view('scorers.index', compact('scorers', 'clubs', 'clubSlug'));
     }
 }

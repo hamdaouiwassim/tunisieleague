@@ -62,6 +62,8 @@ class HomeController extends Controller
             ->limit(5)
             ->get();
 
+        LeagueScorer::attachPlayerProfiles($topScorers);
+
         return view('home', compact(
             'featuredNews',
             'latestNews',

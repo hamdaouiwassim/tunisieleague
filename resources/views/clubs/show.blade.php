@@ -121,7 +121,10 @@
                                     {{ $article->translate('title') }}
                                 </a>
                             </h3>
-                            <p class="mt-1 text-xs text-slate-500">{{ $article->published_at->diffForHumans() }}</p>
+                            <div class="mt-1 flex items-center justify-between gap-2">
+                                <p class="text-xs text-slate-500">{{ $article->published_at->diffForHumans() }}</p>
+                                <x-article-edit-link :article="$article" />
+                            </div>
                         </article>
                     @empty
                         <p class="text-xs text-slate-500">{{ __('messages.news.empty') }}</p>

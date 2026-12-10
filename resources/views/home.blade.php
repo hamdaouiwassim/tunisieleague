@@ -43,12 +43,15 @@
                             {{ $featuredNews->translate('excerpt') }}
                         </p>
 
-                        <div class="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-300">
-                            <span>{{ __('messages.news.by_author', ['author' => $featuredNews->author_name]) }}</span>
-                            <span>•</span>
-                            <span>{{ $featuredNews->published_at->diffForHumans() }}</span>
-                            <span>•</span>
-                            <span>{{ __('messages.news.min_read', ['min' => $featuredNews->reading_minutes]) }}</span>
+                        <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-300">
+                            <div class="flex flex-wrap items-center gap-4">
+                                <span>{{ __('messages.news.by_author', ['author' => $featuredNews->author_name]) }}</span>
+                                <span>•</span>
+                                <span>{{ $featuredNews->published_at->diffForHumans() }}</span>
+                                <span>•</span>
+                                <span>{{ __('messages.news.min_read', ['min' => $featuredNews->reading_minutes]) }}</span>
+                            </div>
+                            <x-article-edit-link :article="$featuredNews" variant="dark" />
                         </div>
                     </div>
                 </article>
@@ -95,7 +98,10 @@
                             <div
                                 class="m-5 mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
                                 <span>{{ $article->club?->translate('name') ?? __('messages.league_name') }}</span>
-                                <span>{{ __('messages.news.min_read', ['min' => $article->reading_minutes]) }}</span>
+                                <div class="flex items-center gap-2">
+                                    <span>{{ __('messages.news.min_read', ['min' => $article->reading_minutes]) }}</span>
+                                    <x-article-edit-link :article="$article" />
+                                </div>
                             </div>
                         </article>
                     @endforeach
@@ -229,8 +235,9 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="p-4 pt-3 text-[11px] text-slate-400">
-                            {{ __('messages.news.min_read', ['min' => $intl->reading_minutes]) }}
+                        <div class="flex items-center justify-between p-4 pt-3 text-[11px] text-slate-400">
+                            <span>{{ __('messages.news.min_read', ['min' => $intl->reading_minutes]) }}</span>
+                            <x-article-edit-link :article="$intl" variant="dark" />
                         </div>
                     </article>
                 @endforeach

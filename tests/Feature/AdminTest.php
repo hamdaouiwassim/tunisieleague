@@ -245,6 +245,23 @@ class AdminTest extends TestCase
             ->assertSee('data-copy-link', false);
     }
 
+    public function test_admin_sees_edit_button_on_public_articles_while_guests_do_not(): void
+    {
+        $article = NewsArticle::published()->firstOrFail();
+        $editUrl = route('admin.news.edit', $article);
+
+        $this->get('/')->assertOk()->assertDontSee($editUrl, false);
+        $this->get('/news')->assertOk()->assertDontSee($editUrl, false);
+        $this->get('/news/' . urlencode($article->slug))->assertOk()->assertDontSee($editUrl, false);
+
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/')->assertOk()->assertSee($editUrl, false);
+        $this->get('/news')->assertOk()->assertSee($editUrl, false);
+        $this->get('/news/' . urlencode($article->slug))->assertOk()->assertSee($editUrl, false);
+    }
+
     public function test_admin_can_upload_and_delete_news_thumbnail(): void
     {
         Storage::fake('public');

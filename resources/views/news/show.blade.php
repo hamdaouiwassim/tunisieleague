@@ -25,17 +25,20 @@
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <article class="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">
-            <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
-                <span class="rounded-full bg-red-50 px-3 py-1 font-semibold text-red-700">
-                    {{ __('messages.news.categories.' . $article->category) }}
-                </span>
-                @if ($article->club)
-                    <a href="{{ route('clubs.show', ['slug' => $article->club->slug]) }}"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-200">
-                        <x-club-badge :club="$article->club" size="sm" />
-                        <span>{{ $article->club->translate('name') }}</span>
-                    </a>
-                @endif
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-full bg-red-50 px-3 py-1 font-semibold text-red-700">
+                        {{ __('messages.news.categories.' . $article->category) }}
+                    </span>
+                    @if ($article->club)
+                        <a href="{{ route('clubs.show', ['slug' => $article->club->slug]) }}"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-200">
+                            <x-club-badge :club="$article->club" size="sm" />
+                            <span>{{ $article->club->translate('name') }}</span>
+                        </a>
+                    @endif
+                </div>
+                <x-article-edit-link :article="$article" />
             </div>
 
             <h1 class="text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">

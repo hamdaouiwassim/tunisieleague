@@ -87,7 +87,10 @@
                                 <span>{{ $article->author_name }}</span>
                             @endif
                         </div>
-                        <span>{{ __('messages.news.min_read', ['min' => $article->reading_minutes]) }}</span>
+                        <div class="flex items-center gap-2">
+                            <span>{{ __('messages.news.min_read', ['min' => $article->reading_minutes]) }}</span>
+                            <x-article-edit-link :article="$article" />
+                        </div>
                     </div>
                 </article>
             @endforeach

@@ -6,6 +6,7 @@ use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Services\StandingsService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -59,8 +60,13 @@ class ResultController extends Controller
         ));
     }
 
-    public function show(LeagueMatch $match): View
+    public function show(Request $request, LeagueMatch $match): View|RedirectResponse
     {
+        $routeParam = rawurldecode((string) $request->route()?->originalParameter('match'));
+        if (filled($match->slug) && ctype_digit($routeParam) && $routeParam !== $match->slug) {
+            return redirect()->route('matches.show', $match, 301);
+        }
+
         $match->autoFinishIfElapsed();
         $match->load([
             'homeClub',
@@ -78,8 +84,13 @@ class ResultController extends Controller
         return view('results.show', compact('match', 'squadMembers'));
     }
 
-    public function events(LeagueMatch $match): JsonResponse
+    public function events(Request $request, LeagueMatch $match): JsonResponse|RedirectResponse
     {
+        $routeParam = rawurldecode((string) $request->route()?->originalParameter('match'));
+        if (filled($match->slug) && ctype_digit($routeParam) && $routeParam !== $match->slug) {
+            return redirect()->route('matches.events', $match, 301);
+        }
+
         $match->autoFinishIfElapsed();
         $match->load(['events.club']);
 

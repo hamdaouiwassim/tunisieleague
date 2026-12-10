@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\NewsArticle;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -30,13 +31,26 @@ class NewsController extends Controller
         return view('news.index', compact('articles', 'category', 'search'));
     }
 
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
         $article = NewsArticle::query()
             ->published()
             ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
             ->where('slug', $slug)
-            ->firstOrFail();
+            ->first();
+
+        if (! $article && ctype_digit($slug)) {
+            $article = NewsArticle::query()
+                ->published()
+                ->where('id', (int) $slug)
+                ->first();
+
+            if ($article && filled($article->slug) && $article->slug !== $slug) {
+                return redirect()->route('news.show', ['slug' => $article->slug], 301);
+            }
+        }
+
+        abort_if(! $article, 404);
 
         $related = NewsArticle::query()
             ->published()

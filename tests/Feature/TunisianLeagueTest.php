@@ -98,7 +98,7 @@ class TunisianLeagueTest extends TestCase
             ->assertSee('<meta property="og:type" content="profile">', false);
 
         $derby = \App\Models\LeagueMatch::where('round', 13)->whereNotNull('stats')->firstOrFail();
-        $this->get("/matches/{$derby->id}")
+        $this->get(route('matches.show', $derby))
             ->assertOk()
             ->assertSee('إحصائيات المباراة')
             ->assertSee('الركنيات')
@@ -194,7 +194,13 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertSee(route('matches.show', $match), false);
 
-        $this->get("/matches/{$match->id}")->assertOk();
+        $this->get("/matches/{$match->id}")
+            ->assertStatus(301)
+            ->assertRedirect(route('matches.show', $match));
+
+        $this->get("/matches/{$match->id}/events")
+            ->assertStatus(301)
+            ->assertRedirect(route('matches.events', $match));
 
         $duplicate = \App\Models\LeagueMatch::create([
             'season' => '2026-2027',
@@ -229,7 +235,9 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertSee('يوسف المساكني');
 
-        $this->get("/players/{$player->id}")->assertOk();
+        $this->get("/players/{$player->id}")
+            ->assertStatus(301)
+            ->assertRedirect(route('players.show', $player));
 
         $duplicate = \App\Models\ClubMember::create([
             'club_id' => $club->id,
@@ -301,5 +309,20 @@ class TunisianLeagueTest extends TestCase
         $topThreeIds = $table->take(3)->pluck('club.id')->all();
 
         $this->assertSame([$ess->id, $est->id, $ca->id], $topThreeIds);
+    }
+
+    public function test_id_urls_for_news_and_clubs_redirect_to_slugs(): void
+    {
+        $club = \App\Models\Club::firstOrFail();
+
+        $this->get("/clubs/{$club->id}")
+            ->assertStatus(301)
+            ->assertRedirect(route('clubs.show', ['slug' => $club->slug]));
+
+        $article = \App\Models\NewsArticle::published()->firstOrFail();
+
+        $this->get("/news/{$article->id}")
+            ->assertStatus(301)
+            ->assertRedirect(route('news.show', ['slug' => $article->slug]));
     }
 }

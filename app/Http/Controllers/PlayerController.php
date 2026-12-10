@@ -5,14 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Models\SiteSetting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class PlayerController extends Controller
 {
-    public function show(ClubMember $member): View
+    public function show(Request $request, ClubMember $member): View|RedirectResponse
     {
         abort_if($member->member_type !== 'player', 404);
+
+        $routeParam = rawurldecode((string) $request->route()?->originalParameter('member'));
+        if (filled($member->slug) && ctype_digit($routeParam) && $routeParam !== $member->slug) {
+            return redirect()->route('players.show', $member, 301);
+        }
 
         $member->load('club');
         $currentSeason = SiteSetting::currentSeason();

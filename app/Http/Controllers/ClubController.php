@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Club;
 use App\Models\LeagueMatch;
 use App\Models\Transfer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class ClubController extends Controller
@@ -19,14 +20,26 @@ class ClubController extends Controller
         return view('clubs.index', compact('clubs'));
     }
 
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
         LeagueMatch::autoFinishElapsedMatches();
 
         $club = Club::query()
             ->with(['staff', 'players'])
             ->where('slug', $slug)
-            ->firstOrFail();
+            ->first();
+
+        if (! $club && ctype_digit($slug)) {
+            $club = Club::query()
+                ->where('id', (int) $slug)
+                ->first();
+
+            if ($club && filled($club->slug) && $club->slug !== $slug) {
+                return redirect()->route('clubs.show', ['slug' => $club->slug], 301);
+            }
+        }
+
+        abort_if(! $club, 404);
 
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])

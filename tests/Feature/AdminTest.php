@@ -279,10 +279,10 @@ class AdminTest extends TestCase
 
         // Guests must not see admin edit links
         $this->get('/results')->assertOk()->assertDontSee($standingsEditUrl, false);
-        $this->get("/matches/{$match->id}")->assertOk()->assertDontSee($matchEditUrl, false);
+        $this->get(route('matches.show', $match))->assertOk()->assertDontSee($matchEditUrl, false);
         $this->get('/clubs')->assertOk()->assertDontSee($clubEditUrl, false);
         $this->get("/clubs/{$club->slug}")->assertOk()->assertDontSee($clubEditUrl, false);
-        $this->get("/players/{$player->id}")->assertOk()->assertDontSee($playerEditUrl, false);
+        $this->get(route('players.show', $player))->assertOk()->assertDontSee($playerEditUrl, false);
         $this->get('/transfers')->assertOk()->assertDontSee($transferEditUrl, false);
         $this->get('/scorers')->assertOk()->assertDontSee($scorerEditUrl, false);
 
@@ -291,10 +291,10 @@ class AdminTest extends TestCase
         $this->actingAs($admin);
 
         $this->get('/results')->assertOk()->assertSee($standingsEditUrl, false);
-        $this->get("/matches/{$match->id}")->assertOk()->assertSee($matchEditUrl, false);
+        $this->get(route('matches.show', $match))->assertOk()->assertSee($matchEditUrl, false);
         $this->get('/clubs')->assertOk()->assertSee($clubEditUrl, false);
         $this->get("/clubs/{$club->slug}")->assertOk()->assertSee($clubEditUrl, false);
-        $this->get("/players/{$player->id}")->assertOk()->assertSee($playerEditUrl, false);
+        $this->get(route('players.show', $player))->assertOk()->assertSee($playerEditUrl, false);
         $this->get('/transfers')->assertOk()->assertSee($transferEditUrl, false);
         $this->get('/scorers')->assertOk()->assertSee($scorerEditUrl, false);
     }
@@ -466,7 +466,7 @@ class AdminTest extends TestCase
         $this->assertEquals(1, $match->stats['red_cards']['away']);
         $this->assertCount(2, $match->scorers);
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('إحصائيات المباراة')
             ->assertSee('البطاقات الحمراء')
@@ -567,13 +567,13 @@ class AdminTest extends TestCase
             'description' => 'إنذار بعد تدخل قوي في وسط الميدان.',
         ])->assertRedirect();
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('التعليق المباشر وأحداث المباراة')
             ->assertSee('تسديدة صاروخية تسكن الشباك!')
             ->assertSee('إنذار بعد تدخل قوي في وسط الميدان.');
 
-        $this->getJson("/matches/{$match->id}/events")
+        $this->getJson(route('matches.events', $match))
             ->assertOk()
             ->assertJsonCount(2, 'events');
 
@@ -908,7 +908,7 @@ class AdminTest extends TestCase
         $match->refresh();
         $this->assertEquals('بسام الصرارفي', $match->man_of_the_match);
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('رجل المباراة:')
             ->assertSee('بسام الصرارفي');
@@ -974,7 +974,7 @@ class AdminTest extends TestCase
         $this->assertEquals([$homeSub->id], $match->home_squad['substitutes']);
         $this->assertEquals([$awayStarter->id], $match->away_squad['starters']);
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('تشكيلة الفريقين')
             ->assertSee('4-3-3')
@@ -1007,7 +1007,7 @@ class AdminTest extends TestCase
             'player_name' => 'خروج: أمين الشرميطي | دخول: بلال العيفة',
         ]);
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('خروج: أمين الشرميطي | دخول: بلال العيفة');
     }
@@ -1048,12 +1048,12 @@ class AdminTest extends TestCase
             'added_minute' => 3,
         ]);
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee("45 + 1'")
             ->assertSee("90 + 3'");
 
-        $this->getJson("/matches/{$match->id}/events")
+        $this->getJson(route('matches.events', $match))
             ->assertOk()
             ->assertJsonFragment(['minute' => '45 + 1'])
             ->assertJsonFragment(['minute' => '90 + 3']);
@@ -1108,7 +1108,7 @@ class AdminTest extends TestCase
             ],
         ]);
 
-        $this->get("/matches/{$match->id}")
+        $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSeeInOrder([
                 'حارس المرمى الأول',
@@ -1181,7 +1181,7 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee(route('players.show', $player), false);
 
-        $this->get("/players/{$player->id}")
+        $this->get(route('players.show', $player))
             ->assertOk()
             ->assertSee('طه ياسين الخنيسي')
             ->assertSee('🇹🇳')

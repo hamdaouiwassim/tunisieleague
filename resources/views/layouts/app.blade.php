@@ -8,6 +8,7 @@
         $pageTitle = trim($__env->yieldContent('title', __('messages.site_name')));
         $metaDescription = trim($__env->yieldContent('meta_description', __('messages.tagline')));
         $canonicalUrl = trim($__env->yieldContent('canonical', url()->current()));
+        $robotsContent = trim($__env->yieldContent('robots', 'index, follow'));
         $ogType = trim($__env->yieldContent('og_type', 'website'));
         $ogTitle = trim($__env->yieldContent('og_title', $pageTitle));
         $ogImage = trim($__env->yieldContent('og_image', asset('images/og-default.svg')));
@@ -18,6 +19,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $robotsContent }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
 
     <!-- Open Graph -->

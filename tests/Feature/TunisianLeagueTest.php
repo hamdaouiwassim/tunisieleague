@@ -87,7 +87,11 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertSee('<meta property="og:type" content="article">', false)
             ->assertSee('<meta property="article:published_time"', false)
-            ->assertSee('<meta property="article:author"', false);
+            ->assertSee('<meta property="article:author"', false)
+            ->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
+            ->assertSee('<link rel="canonical" href="' . route('news.show', ['slug' => 'tunis-derby-ends-in-thrilling-draw-rades']) . '">', false)
+            ->assertSee('application/ld+json', false)
+            ->assertSee('"@type":"NewsArticle"', false);
 
         $this->get('/clubs/esperance-tunis')
             ->assertOk()

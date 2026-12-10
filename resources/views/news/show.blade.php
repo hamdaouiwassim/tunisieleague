@@ -2,6 +2,8 @@
 
 @section('title', $article->translate('title') . ' — ' . __('messages.site_short'))
 @section('meta_description', $article->translate('excerpt'))
+@section('canonical', route('news.show', ['slug' => $article->slug]))
+@section('robots', $article->isPublished() ? 'index, follow, max-image-preview:large' : 'noindex, nofollow')
 @section('og_type', 'article')
 @section('og_title', $article->translate('title'))
 @if ($article->thumbnailUrl())
@@ -10,8 +12,41 @@
 
 @push('meta')
     <meta property="article:published_time" content="{{ $article->published_at->toIso8601String() }}">
+    <meta property="article:modified_time" content="{{ ($article->updated_at ?? $article->published_at)->toIso8601String() }}">
     <meta property="article:author" content="{{ $article->author_name }}">
     <meta property="article:section" content="{{ __('messages.news.categories.' . $article->category) }}">
+    @php
+        $articleUrl = route('news.show', ['slug' => $article->slug]);
+        $articleJsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'NewsArticle',
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $articleUrl,
+            ],
+            'headline' => $article->translate('title'),
+            'description' => $article->translate('excerpt'),
+            'image' => [$article->thumbnailUrl() ?: asset('images/og-default.svg')],
+            'datePublished' => $article->published_at->toIso8601String(),
+            'dateModified' => ($article->updated_at ?? $article->published_at)->toIso8601String(),
+            'inLanguage' => 'ar',
+            'articleSection' => __('messages.news.categories.' . $article->category),
+            'wordCount' => \App\Models\NewsArticle::countWords((string) $article->translate('body')),
+            'author' => [
+                '@type' => 'Person',
+                'name' => $article->author_name,
+            ],
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => __('messages.site_short'),
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => asset('images/logo.png'),
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($articleJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endpush
 
 @section('content')

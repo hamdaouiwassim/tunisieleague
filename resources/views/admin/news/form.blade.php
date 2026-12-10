@@ -13,7 +13,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-5">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف *</label>
-                <select name="category" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="category" id="news-category-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach (['match_report', 'club_news', 'national_team', 'analysis', 'international'] as $cat)
                         <option value="{{ $cat }}" @selected(old('category', $article->category) === $cat)>{{ __('messages.news.categories.' . $cat) }}</option>
                     @endforeach
@@ -26,12 +26,24 @@
                     <option value="draft" @selected(old('status', $article->status) === 'draft')>مسودة</option>
                 </select>
             </div>
-            <div>
+            @php $selectedCategory = old('category', $article->category ?? 'match_report'); @endphp
+            <div id="news-club-field" @class(['hidden' => $selectedCategory === 'match_report'])>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">النادي (اختياري)</label>
                 <select name="club_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">— بدون نادي —</option>
                     @foreach ($clubs as $c)
                         <option value="{{ $c->id }}" @selected(old('club_id', $article->club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div id="news-match-field" @class(['hidden' => $selectedCategory !== 'match_report'])>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">المباراة (فريقان)</label>
+                <select name="league_match_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">— اختر المباراة —</option>
+                    @foreach ($matches as $m)
+                        <option value="{{ $m->id }}" @selected(old('league_match_id', $article->league_match_id) == $m->id)>
+                            {{ $m->homeClub?->translate('name', 'ar') }} ضد {{ $m->awayClub?->translate('name', 'ar') }} — ج{{ $m->round }} ({{ $m->season }})
+                        </option>
                     @endforeach
                 </select>
             </div>
@@ -125,4 +137,22 @@
             <a href="{{ route('admin.news.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
         </div>
     </form>
+
+    <script>
+        (function () {
+            const categorySelect = document.getElementById('news-category-select');
+            const clubField = document.getElementById('news-club-field');
+            const matchField = document.getElementById('news-match-field');
+            if (!categorySelect || !clubField || !matchField) return;
+
+            const syncTargetFields = () => {
+                const isMatchReport = categorySelect.value === 'match_report';
+                clubField.classList.toggle('hidden', isMatchReport);
+                matchField.classList.toggle('hidden', !isMatchReport);
+            };
+
+            categorySelect.addEventListener('change', syncTargetFields);
+            syncTargetFields();
+        })();
+    </script>
 @endsection

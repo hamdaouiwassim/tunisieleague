@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\LeagueMatch;
 use App\Models\NewsArticle;
 use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,10 @@ class NewsController extends Controller
     }
     public function index(): View
     {
-        $articles = NewsArticle::query()->with('club')->latest('published_at')->paginate(12);
+        $articles = NewsArticle::query()
+            ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
+            ->latest('published_at')
+            ->paginate(12);
 
         return view('admin.news.index', compact('articles'));
     }
@@ -28,6 +32,7 @@ class NewsController extends Controller
     public function create(): View
     {
         $clubs = Club::query()->orderBy('short_name')->get();
+        $matches = $this->recentMatches();
 
         return view('admin.news.form', [
             'article' => new NewsArticle([
@@ -36,6 +41,7 @@ class NewsController extends Controller
                 'reading_minutes' => 1,
             ]),
             'clubs' => $clubs,
+            'matches' => $matches,
         ]);
     }
 
@@ -55,10 +61,12 @@ class NewsController extends Controller
     public function edit(NewsArticle $news): View
     {
         $clubs = Club::query()->orderBy('short_name')->get();
+        $matches = $this->recentMatches();
 
         return view('admin.news.form', [
             'article' => $news,
             'clubs' => $clubs,
+            'matches' => $matches,
         ]);
     }
 
@@ -112,6 +120,15 @@ class NewsController extends Controller
         return redirect()->route('admin.news.index')->with('success', 'تم حذف المقالات المحددة بنجاح.');
     }
 
+    private function recentMatches()
+    {
+        return LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->orderByDesc('kickoff_at')
+            ->limit(100)
+            ->get();
+    }
+
     private function validateArticle(Request $request, ?NewsArticle $article = null): array
     {
         $validated = $request->validate([
@@ -119,6 +136,7 @@ class NewsController extends Controller
             'category' => ['required', Rule::in(['match_report', 'club_news', 'national_team', 'analysis', 'international'])],
             'status' => ['nullable', Rule::in(NewsArticle::STATUSES)],
             'club_id' => ['nullable', 'exists:clubs,id'],
+            'league_match_id' => ['nullable', 'exists:league_matches,id'],
             'thumbnail' => ['nullable', 'image', 'max:4096'],
             'remove_thumbnail' => ['nullable', 'boolean'],
             'author_name' => ['required', 'string', 'max:100'],
@@ -133,6 +151,11 @@ class NewsController extends Controller
         $validated['status'] = $validated['status'] ?? 'published';
         $validated['reading_minutes'] = NewsArticle::calculateReadingMinutes($validated['body']['ar']);
         $validated['is_featured'] = $request->boolean('is_featured');
+        if ($validated['category'] === 'match_report') {
+            $validated['club_id'] = null;
+        } else {
+            $validated['league_match_id'] = null;
+        }
         if (empty($validated['slug'])) {
             $validated['slug'] = NewsArticle::generateArabicSlug($validated['title']['ar'], $article?->id);
         }

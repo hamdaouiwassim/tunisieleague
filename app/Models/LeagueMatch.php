@@ -167,6 +167,12 @@ class LeagueMatch extends Model
             ->orderByDesc('id');
     }
 
+    public function newsArticles(): HasMany
+    {
+        return $this->hasMany(NewsArticle::class, 'league_match_id')
+            ->orderByDesc('published_at');
+    }
+
     public function hasLineups(): bool
     {
         return filled($this->home_formation)

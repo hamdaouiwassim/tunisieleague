@@ -62,7 +62,13 @@ class ResultController extends Controller
     public function show(LeagueMatch $match): View
     {
         $match->autoFinishIfElapsed();
-        $match->load(['homeClub', 'awayClub', 'manOfTheMatchClub', 'events.club']);
+        $match->load([
+            'homeClub',
+            'awayClub',
+            'manOfTheMatchClub',
+            'events.club',
+            'newsArticles' => fn ($q) => $q->published(),
+        ]);
 
         $memberIds = $match->squadMemberIds();
         $squadMembers = $memberIds !== []

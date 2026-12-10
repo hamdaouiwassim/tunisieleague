@@ -308,4 +308,21 @@
             </div>
         @endif
     </section>
+
+    @if ($match->newsArticles->isNotEmpty())
+        <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+            <h2 class="mb-4 text-xl font-extrabold text-slate-900">تقارير المباراة</h2>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                @foreach ($match->newsArticles as $report)
+                    <a href="{{ route('news.show', ['slug' => $report->slug]) }}" class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-red-200 hover:bg-red-50/40">
+                        <div>
+                            <h3 class="font-bold text-slate-900 group-hover:text-red-700">{{ $report->translate('title') }}</h3>
+                            <p class="mt-1.5 line-clamp-2 text-xs text-slate-600">{{ $report->translate('excerpt') }}</p>
+                        </div>
+                        <p class="mt-3 text-[11px] font-medium text-slate-500">{{ $report->published_at->locale('ar')->translatedFormat('j F Y') }}</p>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
 @endsection

@@ -1191,4 +1191,61 @@ class AdminTest extends TestCase
             ->assertViewHas('seasonStats', fn ($s) => $s['matches_played'] === 1 && $s['starts'] === 1 && $s['goals'] === 2)
             ->assertViewHas('careerStats', fn ($c) => $c['matches_played'] === 2 && $c['starts'] === 1 && $c['sub_appearances'] === 1 && $c['goals'] === 3);
     }
+
+    public function test_match_report_article_links_to_match_and_appears_on_both_clubs(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $ca = Club::where('short_name', 'CA')->firstOrFail();
+
+        $match = LeagueMatch::create([
+            'season' => '2026-2027',
+            'round' => 11,
+            'home_club_id' => $est->id,
+            'away_club_id' => $ca->id,
+            'home_score' => 2,
+            'away_score' => 1,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب حمادي العقربي برادس'],
+            'kickoff_at' => now()->subDay(),
+        ]);
+
+        $this->post('/admin/news', [
+            'category' => 'match_report',
+            'status' => 'published',
+            'club_id' => $est->id,
+            'league_match_id' => $match->id,
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'slug' => 'تقرير-ديربي-العاصمة',
+            'title' => ['ar' => 'تقرير ديربي العاصمة المثير'],
+            'excerpt' => ['ar' => 'ملخص مواجهة الترجي والإفريقي'],
+            'body' => ['ar' => '<p>فاز الترجي على الإفريقي بهدفين لهدف.</p>'],
+        ])->assertRedirect('/admin/news');
+
+        $article = NewsArticle::where('slug', 'تقرير-ديربي-العاصمة')->firstOrFail();
+        $this->assertNull($article->club_id);
+        $this->assertSame($match->id, $article->league_match_id);
+
+        $this->get('/news/' . rawurlencode($article->slug))
+            ->assertOk()
+            ->assertSee(route('matches.show', $match), false)
+            ->assertSee($est->translate('name', 'ar'))
+            ->assertSee($ca->translate('name', 'ar'));
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('تقارير المباراة')
+            ->assertSee('تقرير ديربي العاصمة المثير');
+
+        $this->get("/clubs/{$est->slug}")
+            ->assertOk()
+            ->assertSee('تقرير ديربي العاصمة المثير');
+
+        $this->get("/clubs/{$ca->slug}")
+            ->assertOk()
+            ->assertSee('تقرير ديربي العاصمة المثير');
+    }
 }

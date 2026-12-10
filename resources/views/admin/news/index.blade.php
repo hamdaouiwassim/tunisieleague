@@ -66,7 +66,13 @@
                                     <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-700">مسودة</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-xs text-slate-600">{{ $article->club?->translate('name', 'ar') ?? '—' }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">
+                                @if ($article->leagueMatch)
+                                    {{ $article->leagueMatch->homeClub?->translate('name', 'ar') }} ضد {{ $article->leagueMatch->awayClub?->translate('name', 'ar') }}
+                                @else
+                                    {{ $article->club?->translate('name', 'ar') ?? '—' }}
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-xs text-slate-500">{{ $article->published_at->format('d/m/Y H:i') }}</td>
                             <td class="px-4 py-3 text-end">
                                 <div class="inline-flex items-center gap-2">

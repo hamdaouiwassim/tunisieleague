@@ -65,7 +65,20 @@
                     <span class="rounded-full bg-red-50 px-3 py-1 font-semibold text-red-700">
                         {{ __('messages.news.categories.' . $article->category) }}
                     </span>
-                    @if ($article->club)
+                    @if ($article->leagueMatch)
+                        <a href="{{ route('matches.show', $article->leagueMatch) }}"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-200">
+                            <x-club-badge :club="$article->leagueMatch->homeClub" size="sm" />
+                            <span>{{ $article->leagueMatch->homeClub->translate('name') }}</span>
+                            @if ($article->leagueMatch->status !== 'scheduled')
+                                <span class="font-mono font-bold text-slate-900">{{ $article->leagueMatch->home_score }} - {{ $article->leagueMatch->away_score }}</span>
+                            @else
+                                <span class="text-slate-400">vs</span>
+                            @endif
+                            <span>{{ $article->leagueMatch->awayClub->translate('name') }}</span>
+                            <x-club-badge :club="$article->leagueMatch->awayClub" size="sm" />
+                        </a>
+                    @elseif ($article->club)
                         <a href="{{ route('clubs.show', ['slug' => $article->club->slug]) }}"
                             class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-200">
                             <x-club-badge :club="$article->club" size="sm" />

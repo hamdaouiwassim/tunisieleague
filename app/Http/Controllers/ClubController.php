@@ -38,8 +38,15 @@ class ClubController extends Controller
             ->limit(6)
             ->get();
 
-        $news = $club->newsArticles()
+        $news = \App\Models\NewsArticle::query()
             ->published()
+            ->where(function ($q) use ($club) {
+                $q->where('club_id', $club->id)
+                    ->orWhereHas('leagueMatch', function ($m) use ($club) {
+                        $m->where('home_club_id', $club->id)
+                            ->orWhere('away_club_id', $club->id);
+                    });
+            })
             ->latest('published_at')
             ->limit(4)
             ->get();

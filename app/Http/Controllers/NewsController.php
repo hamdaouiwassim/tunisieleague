@@ -15,7 +15,7 @@ class NewsController extends Controller
 
         $articles = NewsArticle::query()
             ->published()
-            ->with('club')
+            ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
             ->when($category && $category !== 'all', fn ($q) => $q->where('category', $category))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
@@ -34,7 +34,7 @@ class NewsController extends Controller
     {
         $article = NewsArticle::query()
             ->published()
-            ->with('club')
+            ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
             ->where('slug', $slug)
             ->firstOrFail();
 

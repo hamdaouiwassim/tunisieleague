@@ -103,13 +103,27 @@
         <!-- Club Matches -->
         <section class="lg:col-span-7">
             <h2 class="mb-4 text-xl font-extrabold text-slate-900">{{ __('messages.clubs.recent_matches') }}</h2>
-            <div class="space-y-4">
-                @forelse ($matches as $match)
-                    <x-match-card :match="$match" />
-                @empty
+            <div id="club-matches-list" class="space-y-4">
+                @if ($matches->isNotEmpty())
+                    @include('clubs.partials.match-cards', ['matches' => $matches])
+                @else
                     <p class="text-sm text-slate-500">{{ __('messages.results.empty') }}</p>
-                @endforelse
+                @endif
             </div>
+            @if ($matches->hasMorePages())
+                <div id="club-matches-load-more-wrap" class="mt-6 flex justify-center">
+                    <button
+                        type="button"
+                        id="club-matches-load-more"
+                        data-next-url="{{ $matches->nextPageUrl() }}"
+                        data-label-default="{{ __('messages.clubs.load_more_matches') }}"
+                        data-label-loading="{{ __('messages.clubs.loading_matches') }}"
+                        class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-800 shadow-xs transition hover:border-red-600 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                        {{ __('messages.clubs.load_more_matches') }}
+                    </button>
+                </div>
+            @endif
         </section>
 
         <!-- Club News & Transfers -->
@@ -155,4 +169,49 @@
             </section>
         </aside>
     </div>
+
+    @if ($matches->hasMorePages())
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const button = document.getElementById('club-matches-load-more');
+                const wrap = document.getElementById('club-matches-load-more-wrap');
+                const list = document.getElementById('club-matches-list');
+                if (!button || !wrap || !list) return;
+
+                button.addEventListener('click', async () => {
+                    const nextUrl = button.dataset.nextUrl;
+                    if (!nextUrl || button.disabled) return;
+
+                    button.disabled = true;
+                    button.textContent = button.dataset.labelLoading || '...';
+
+                    try {
+                        const res = await fetch(nextUrl, {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        });
+                        if (!res.ok) throw new Error('Failed to load');
+                        const data = await res.json();
+
+                        if (data.html) {
+                            list.insertAdjacentHTML('beforeend', data.html);
+                        }
+
+                        if (data.has_more && data.next_page_url) {
+                            button.dataset.nextUrl = data.next_page_url;
+                            button.disabled = false;
+                            button.textContent = button.dataset.labelDefault || '';
+                        } else {
+                            wrap.remove();
+                        }
+                    } catch (e) {
+                        button.disabled = false;
+                        button.textContent = button.dataset.labelDefault || '';
+                    }
+                });
+            });
+        </script>
+    @endif
 @endsection

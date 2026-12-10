@@ -152,6 +152,8 @@ return [
         'founded' => 'سنة التأسيس',
         'titles' => 'ألقاب البطولة',
         'recent_matches' => 'المباريات الأخيرة والقادمة',
+        'load_more_matches' => 'عرض المزيد من الجولات',
+        'loading_matches' => 'جاري التحميل...',
         'club_news' => 'أخبار النادي',
         'club_transfers' => 'انتقالات النادي',
         'view_club' => 'عرض النادي',

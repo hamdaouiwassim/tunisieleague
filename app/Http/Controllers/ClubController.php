@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Club;
 use App\Models\LeagueMatch;
 use App\Models\Transfer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ClubController extends Controller
@@ -20,7 +22,7 @@ class ClubController extends Controller
         return view('clubs.index', compact('clubs'));
     }
 
-    public function show(string $slug): View|RedirectResponse
+    public function show(Request $request, string $slug): View|RedirectResponse|JsonResponse
     {
         LeagueMatch::autoFinishElapsedMatches();
 
@@ -29,7 +31,7 @@ class ClubController extends Controller
             ->where('slug', $slug)
             ->first();
 
-        if (! $club && ctype_digit($slug)) {
+        if (!$club && ctype_digit($slug)) {
             $club = Club::query()
                 ->where('id', (int) $slug)
                 ->first();
@@ -39,7 +41,7 @@ class ClubController extends Controller
             }
         }
 
-        abort_if(! $club, 404);
+        abort_if(!$club, 404);
 
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
@@ -48,8 +50,16 @@ class ClubController extends Controller
                     ->orWhere('away_club_id', $club->id);
             })
             ->orderByDesc('kickoff_at')
-            ->limit(6)
-            ->get();
+            ->orderByDesc('round')
+            ->paginate(6);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'html' => view('clubs.partials.match-cards', ['matches' => $matches])->render(),
+                'next_page_url' => $matches->nextPageUrl(),
+                'has_more' => $matches->hasMorePages(),
+            ]);
+        }
 
         $news = \App\Models\NewsArticle::query()
             ->published()

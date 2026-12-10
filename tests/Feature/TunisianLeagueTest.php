@@ -325,4 +325,34 @@ class TunisianLeagueTest extends TestCase
             ->assertStatus(301)
             ->assertRedirect(route('news.show', ['slug' => $article->slug]));
     }
+
+    public function test_club_page_paginates_matches_with_load_more_endpoint(): void
+    {
+        $clubs = \App\Models\Club::take(2)->get();
+        $club = $clubs[0];
+        $opponent = $clubs[1];
+
+        for ($round = 100; $round < 108; $round++) {
+            \App\Models\LeagueMatch::create([
+                'season' => '2025-2026',
+                'round' => $round,
+                'home_club_id' => $club->id,
+                'away_club_id' => $opponent->id,
+                'status' => 'scheduled',
+                'venue' => ['ar' => 'ملعب رادس'],
+                'kickoff_at' => now()->addDays($round),
+            ]);
+        }
+
+        $this->get(route('clubs.show', ['slug' => $club->slug]))
+            ->assertOk()
+            ->assertSee('club-matches-load-more', false)
+            ->assertSee('عرض المزيد من الجولات');
+
+        $response = $this->getJson(route('clubs.show', ['slug' => $club->slug, 'page' => 2]))
+            ->assertOk()
+            ->assertJsonStructure(['html', 'next_page_url', 'has_more']);
+
+        $this->assertNotEmpty($response->json('html'));
+    }
 }

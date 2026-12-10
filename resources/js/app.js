@@ -41,21 +41,76 @@ document.addEventListener('DOMContentLoaded', () => {
                     quill.format('align', 'right');
                 }
 
+                const form = container.closest('form');
+                const wordCountEl = form?.querySelector('[data-word-count]');
+                const readingTimeEl = form?.querySelector('[data-reading-time]');
+                const readingMinutesInput = form?.querySelector('[data-reading-minutes-input]');
+
                 const syncToTarget = () => {
                     const html = quill.getSemanticHTML().trim();
                     const plainText = quill.getText().trim();
                     target.value = plainText === '' ? '' : html;
+
+                    const words = plainText === '' ? 0 : plainText.split(/\s+/).filter(Boolean).length;
+                    const minutes = Math.max(1, Math.ceil(words / 200));
+
+                    if (wordCountEl) wordCountEl.textContent = String(words);
+                    if (readingTimeEl) readingTimeEl.textContent = String(minutes);
+                    if (readingMinutesInput) readingMinutesInput.value = String(minutes);
                 };
 
+                syncToTarget();
                 quill.on('text-change', syncToTarget);
 
-                const form = container.closest('form');
                 if (form) {
                     form.addEventListener('submit', syncToTarget);
                 }
             });
         });
     }
+
+    // Live Arabic slug generation when creating/editing blog articles
+    const slugSource = document.querySelector('[data-slug-source]');
+    const slugTarget = document.querySelector('[data-slug-target]');
+    if (slugSource && slugTarget) {
+        let slugManuallyEdited = slugTarget.value.trim() !== '';
+
+        slugTarget.addEventListener('input', () => {
+            slugManuallyEdited = slugTarget.value.trim() !== '';
+        });
+
+        const toArabicSlug = (value) => value
+            .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+            .replace(/[^\p{L}\p{N}]+/gu, '-')
+            .replace(/^-+|-+$/g, '')
+            .toLowerCase();
+
+        slugSource.addEventListener('input', () => {
+            if (!slugManuallyEdited) {
+                slugTarget.value = toArabicSlug(slugSource.value);
+            }
+        });
+    }
+
+    // Copy article link button
+    document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const url = btn.getAttribute('data-copy-link');
+            const label = btn.getAttribute('data-copy-label') || 'نسخ الرابط';
+            const copiedLabel = btn.getAttribute('data-copied-label') || 'تم النسخ!';
+            if (!url) return;
+
+            try {
+                await navigator.clipboard.writeText(url);
+                btn.textContent = copiedLabel;
+                setTimeout(() => {
+                    btn.textContent = label;
+                }, 2000);
+            } catch {
+                // Fallback ignored
+            }
+        });
+    });
 
     // Real-time live match clock
     const liveClocks = document.querySelectorAll('[data-live-clock]');

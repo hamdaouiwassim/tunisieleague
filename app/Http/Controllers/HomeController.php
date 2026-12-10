@@ -16,13 +16,15 @@ class HomeController extends Controller
         LeagueMatch::autoFinishElapsedMatches();
 
         $featuredNews = NewsArticle::query()
+            ->published()
             ->with('club')
             ->where('is_featured', true)
             ->latest('published_at')
             ->first()
-            ?? NewsArticle::query()->with('club')->latest('published_at')->first();
+            ?? NewsArticle::query()->published()->with('club')->latest('published_at')->first();
 
         $latestNews = NewsArticle::query()
+            ->published()
             ->with('club')
             ->where('category', '!=', 'international')
             ->when($featuredNews, fn ($q) => $q->where('id', '!=', $featuredNews->id))
@@ -31,17 +33,19 @@ class HomeController extends Controller
             ->get();
 
         $internationalNews = NewsArticle::query()
+            ->published()
             ->where('category', 'international')
             ->when($featuredNews, fn ($q) => $q->where('id', '!=', $featuredNews->id))
             ->latest('published_at')
             ->limit(3)
             ->get();
 
-        $matches = LeagueMatch::query()
-            ->with(['homeClub', 'awayClub'])
-            ->orderByDesc('kickoff_at')
-            ->limit(6)
-            ->get();
+        $todayMatches = LeagueMatch::todayMatches();
+        $currentRound = LeagueMatch::currentRound();
+        $currentRoundMatches = LeagueMatch::currentRoundMatches($currentRound);
+        $thisWeekMatches = LeagueMatch::thisWeekMatches();
+        $lastRound = LeagueMatch::lastFinishedRound();
+        $lastRoundMatches = LeagueMatch::lastRoundMatches($lastRound);
 
         $standings = $standingsService->getTable()->take(8);
 
@@ -62,7 +66,12 @@ class HomeController extends Controller
             'featuredNews',
             'latestNews',
             'internationalNews',
-            'matches',
+            'todayMatches',
+            'currentRound',
+            'currentRoundMatches',
+            'thisWeekMatches',
+            'lastRound',
+            'lastRoundMatches',
             'standings',
             'transfers',
             'topScorers'

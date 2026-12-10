@@ -158,7 +158,7 @@
                                     {{ $m->homeClub->translate('name') }} × {{ $m->awayClub->translate('name') }}
                                 </p>
                                 <p class="text-xs text-slate-500">
-                                    {{ $m->season }} • {{ __('messages.results.round_label', ['round' => $m->round]) }} • {{ $m->kickoff_at->format('d/m/Y') }}
+                                    {{ $m->season }} • {{ __('messages.results.round_label', ['round' => $m->round]) }} • {{ $m->kickoff_at->locale('ar')->translatedFormat('j F Y') }}
                                 </p>
                             </div>
                         </div>

@@ -107,4 +107,42 @@ class TunisianLeagueTest extends TestCase
         $this->get('/privacy')->assertOk()->assertSee('سياسة الخصوصية');
         $this->get('/terms')->assertOk()->assertSee('الشروط والأحكام');
     }
+
+    public function test_home_and_results_show_today_this_week_and_last_round_matches(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('مباريات اليوم')
+            ->assertSee('مباريات هذه الجولة')
+            ->assertSee('مباريات هذا الاسبوع')
+            ->assertSee('مباريات الجولة الماضية');
+
+        $this->get('/results')
+            ->assertOk()
+            ->assertSee('مباريات اليوم')
+            ->assertSee('مباريات هذه الجولة')
+            ->assertSee('مباريات هذا الاسبوع')
+            ->assertSee('مباريات الجولة الماضية')
+            ->assertSee('الجولة 14')
+            ->assertSee('الجولة 13');
+
+        $this->get('/results?round=13')
+            ->assertOk()
+            ->assertDontSee('مباريات اليوم')
+            ->assertSee('الجولة 13');
+    }
+
+    public function test_dates_are_displayed_in_arabic_month_names(): void
+    {
+        $article = \App\Models\NewsArticle::published()->firstOrFail();
+        $article->update(['published_at' => \Carbon\Carbon::parse('2026-12-23 15:00:00')]);
+
+        $this->get('/news')
+            ->assertOk()
+            ->assertSee('23 ديسمبر 2026');
+
+        $this->get('/news/' . urlencode($article->slug))
+            ->assertOk()
+            ->assertSee('23 ديسمبر 2026، 15:00');
+    }
 }

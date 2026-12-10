@@ -31,7 +31,7 @@
             </span>
         @else
             <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
-                {{ $match->kickoff_at->format('d/m H:i') }}
+                {{ $match->kickoff_at->locale('ar')->translatedFormat('j F H:i') }}
             </span>
         @endif
     </div>

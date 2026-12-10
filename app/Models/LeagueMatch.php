@@ -247,4 +247,100 @@ class LeagueMatch extends Model
             $match->autoFinishIfElapsed();
         }
     }
+
+    /**
+     * Matches kicking off today, ordered with live matches first.
+     */
+    public static function todayMatches()
+    {
+        return static::query()
+            ->with(['homeClub', 'awayClub'])
+            ->whereDate('kickoff_at', today())
+            ->orderByRaw("CASE WHEN status = 'live' THEN 0 WHEN status = 'scheduled' THEN 1 ELSE 2 END")
+            ->orderBy('kickoff_at')
+            ->get();
+    }
+
+    /**
+     * Matches scheduled or played within the 7-day window starting today.
+     */
+    public static function thisWeekMatches()
+    {
+        return static::query()
+            ->with(['homeClub', 'awayClub'])
+            ->whereBetween('kickoff_at', [now()->startOfDay(), now()->copy()->addDays(6)->endOfDay()])
+            ->orderBy('kickoff_at')
+            ->get();
+    }
+
+    /**
+     * Active or next upcoming round (the lowest round that still has non-finished matches).
+     */
+    public static function currentRound(): ?int
+    {
+        $round = static::query()
+            ->where('status', '!=', 'finished')
+            ->min('round');
+
+        return $round !== null ? (int) $round : null;
+    }
+
+    /**
+     * Matches belonging to the current/upcoming round.
+     */
+    public static function currentRoundMatches(?int $round = null)
+    {
+        $round ??= static::currentRound();
+
+        if ($round === null) {
+            return collect();
+        }
+
+        return static::query()
+            ->with(['homeClub', 'awayClub'])
+            ->where('round', $round)
+            ->orderBy('kickoff_at')
+            ->get();
+    }
+
+    /**
+     * Highest round number that has finished matches (preferring a fully completed round).
+     */
+    public static function lastFinishedRound(): ?int
+    {
+        $completedRound = static::query()
+            ->select('round')
+            ->groupBy('round')
+            ->havingRaw("SUM(CASE WHEN status != 'finished' THEN 1 ELSE 0 END) = 0")
+            ->orderByDesc('round')
+            ->value('round');
+
+        if ($completedRound !== null) {
+            return (int) $completedRound;
+        }
+
+        $anyFinishedRound = static::query()
+            ->where('status', 'finished')
+            ->max('round');
+
+        return $anyFinishedRound !== null ? (int) $anyFinishedRound : null;
+    }
+
+    /**
+     * Matches belonging to the last finished round.
+     */
+    public static function lastRoundMatches(?int $round = null)
+    {
+        $round ??= static::lastFinishedRound();
+
+        if ($round === null) {
+            return collect();
+        }
+
+        return static::query()
+            ->with(['homeClub', 'awayClub'])
+            ->where('round', $round)
+            ->orderBy('kickoff_at')
+            ->get();
+    }
 }

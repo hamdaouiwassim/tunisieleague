@@ -44,16 +44,49 @@
         </div>
     </form>
 
-    <!-- Matches Grid -->
-    @if ($matches->isEmpty())
-        <div class="mb-10 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            {{ __('messages.results.empty') }}
-        </div>
+    <!-- Matches -->
+    @if ($isFiltered)
+        @if ($matches->isEmpty())
+            <div class="mb-10 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                {{ __('messages.results.empty') }}
+            </div>
+        @else
+            <div class="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                @foreach ($matches as $match)
+                    <x-match-card :match="$match" />
+                @endforeach
+            </div>
+        @endif
     @else
-        <div class="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            @foreach ($matches as $match)
-                <x-match-card :match="$match" />
-            @endforeach
+        <div class="mb-10">
+            <x-match-section
+                :title="__('messages.results.today_matches')"
+                :matches="$todayMatches"
+                :empty-message="__('messages.results.empty_today')"
+                accent="red"
+            />
+
+            <x-match-section
+                :title="__('messages.results.current_round_matches')"
+                :badge="$currentRound ? __('messages.results.round_label', ['round' => $currentRound]) : null"
+                :matches="$currentRoundMatches"
+                :empty-message="__('messages.results.empty_current_round')"
+                accent="red"
+            />
+
+            <x-match-section
+                :title="__('messages.results.this_week_matches')"
+                :matches="$thisWeekMatches"
+                :empty-message="__('messages.results.empty_this_week')"
+                accent="emerald"
+            />
+
+            <x-match-section
+                :title="__('messages.results.last_round_matches')"
+                :badge="$lastRound ? __('messages.results.round_label', ['round' => $lastRound]) : null"
+                :matches="$lastRoundMatches"
+                :empty-message="__('messages.results.empty_last_round')"
+            />
         </div>
     @endif
 

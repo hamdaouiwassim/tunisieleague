@@ -39,6 +39,7 @@ class ClubController extends Controller
             ->get();
 
         $news = $club->newsArticles()
+            ->published()
             ->latest('published_at')
             ->limit(4)
             ->get();

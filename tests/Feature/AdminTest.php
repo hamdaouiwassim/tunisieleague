@@ -161,6 +161,90 @@ class AdminTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 
+    public function test_admin_news_supports_published_draft_status_word_count_and_auto_reading_time(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/admin/news/create')
+            ->assertOk()
+            ->assertSee('data-word-count', false)
+            ->assertSee('data-reading-time', false)
+            ->assertSee('data-reading-minutes-input', false)
+            ->assertSee('value="published"', false)
+            ->assertSee('value="draft"', false);
+
+        $bodyWords = implode(' ', array_fill(0, 450, 'كلمة'));
+
+        $this->post('/admin/news', [
+            'category' => 'analysis',
+            'status' => 'draft',
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'slug' => 'draft-auto-time-article',
+            'title' => ['ar' => 'مقال مسودة للاختبار'],
+            'excerpt' => ['ar' => 'مقتطف مسودة'],
+            'body' => ['ar' => "<p>{$bodyWords}</p>"],
+        ])->assertRedirect('/admin/news');
+
+        $draft = NewsArticle::where('slug', 'draft-auto-time-article')->firstOrFail();
+        $this->assertSame('draft', $draft->status);
+        $this->assertSame(3, $draft->reading_minutes);
+
+        // Draft is visible in admin list but hidden from public pages
+        $this->get('/admin/news')
+            ->assertOk()
+            ->assertSee('مقال مسودة للاختبار')
+            ->assertSee('مسودة');
+
+        $this->get('/news')->assertOk()->assertDontSee('مقال مسودة للاختبار');
+        $this->get('/news/draft-auto-time-article')->assertNotFound();
+
+        // Publishing makes it visible publicly
+        $this->put("/admin/news/{$draft->id}", [
+            'category' => 'analysis',
+            'status' => 'published',
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'slug' => 'draft-auto-time-article',
+            'title' => ['ar' => 'مقال مسودة للاختبار'],
+            'excerpt' => ['ar' => 'مقتطف مسودة'],
+            'body' => ['ar' => "<p>{$bodyWords}</p>"],
+        ])->assertRedirect('/admin/news');
+
+        $this->assertSame('published', $draft->fresh()->status);
+        $this->get('/news')->assertOk()->assertSee('مقال مسودة للاختبار');
+        $this->get('/news/draft-auto-time-article')->assertOk()->assertSee('3 د قراءة');
+    }
+
+    public function test_admin_news_generates_arabic_slug_and_article_has_social_share_links(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->post('/admin/news', [
+            'category' => 'club_news',
+            'status' => 'published',
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'title' => ['ar' => 'انتصار كبير للترجي في رادس'],
+            'excerpt' => ['ar' => 'ملخص المباراة'],
+            'body' => ['ar' => '<p>حقق الترجي فوزاً مهماً.</p>'],
+        ])->assertRedirect('/admin/news');
+
+        $article = NewsArticle::where('slug', 'انتصار-كبير-للترجي-في-رادس')->firstOrFail();
+
+        $this->get('/news/' . urlencode($article->slug))
+            ->assertOk()
+            ->assertSee('مشاركة المقال')
+            ->assertSee('facebook.com/sharer/sharer.php', false)
+            ->assertSee('twitter.com/intent/tweet', false)
+            ->assertSee('wa.me/', false)
+            ->assertSee('t.me/share/url', false)
+            ->assertSee('linkedin.com/sharing/share-offsite', false)
+            ->assertSee('data-copy-link', false);
+    }
+
     public function test_admin_can_upload_and_delete_news_thumbnail(): void
     {
         Storage::fake('public');

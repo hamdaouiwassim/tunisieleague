@@ -25,7 +25,7 @@
         <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span class="font-bold text-slate-700">{{ __('messages.league_name') }} • {{ __('messages.results.round_label', ['round' => $match->round]) }}</span>
             <div class="flex items-center gap-3">
-                <span>{{ $match->kickoff_at->format('d/m/Y H:i') }}</span>
+                <span>{{ $match->kickoff_at->locale('ar')->translatedFormat('j F Y، H:i') }}</span>
                 @if ($match->status === 'live')
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 font-bold text-red-700">
                         <span class="h-2 w-2 animate-pulse rounded-full bg-red-600"></span>

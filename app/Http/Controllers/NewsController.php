@@ -14,6 +14,7 @@ class NewsController extends Controller
         $search = trim($request->string('q')->toString());
 
         $articles = NewsArticle::query()
+            ->published()
             ->with('club')
             ->when($category && $category !== 'all', fn ($q) => $q->where('category', $category))
             ->when($search !== '', function ($q) use ($search) {
@@ -32,11 +33,13 @@ class NewsController extends Controller
     public function show(string $slug): View
     {
         $article = NewsArticle::query()
+            ->published()
             ->with('club')
             ->where('slug', $slug)
             ->firstOrFail();
 
         $related = NewsArticle::query()
+            ->published()
             ->with('club')
             ->where('id', '!=', $article->id)
             ->where('category', $article->category)

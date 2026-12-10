@@ -46,7 +46,7 @@
                 <span
                     class="font-semibold text-slate-700">{{ __('messages.news.by_author', ['author' => $article->author_name]) }}</span>
                 <span>•</span>
-                <span>{{ $article->published_at->format('d M Y, H:i') }}</span>
+                <span>{{ $article->published_at->locale('ar')->translatedFormat('j F Y، H:i') }}</span>
                 <span>•</span>
                 <span>{{ __('messages.news.min_read', ['min' => $article->reading_minutes]) }}</span>
             </div>
@@ -71,6 +71,70 @@
             @endphp
             <div class="article-rich-content mt-5 text-base leading-relaxed text-slate-800 break-words">
                 {!! $safeBody !!}
+            </div>
+
+            @php
+                $shareUrl = route('news.show', ['slug' => $article->slug]);
+                $shareTitle = $article->translate('title');
+                $encodedUrl = urlencode($shareUrl);
+                $encodedTitle = urlencode($shareTitle);
+                $encodedWhatsapp = urlencode($shareTitle . ' ' . $shareUrl);
+            @endphp
+            <div class="mt-8 border-t border-slate-100 pt-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-sm font-extrabold text-slate-900">{{ __('messages.news.share_article') }}</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a
+                            href="https://www.facebook.com/sharer/sharer.php?u={{ $encodedUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-[#1877F2] px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
+                        >
+                            <span>فيسبوك</span>
+                        </a>
+                        <a
+                            href="https://twitter.com/intent/tweet?url={{ $encodedUrl }}&text={{ $encodedTitle }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                        >
+                            <span>إكس (X)</span>
+                        </a>
+                        <a
+                            href="https://wa.me/?text={{ $encodedWhatsapp }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
+                        >
+                            <span>واتساب</span>
+                        </a>
+                        <a
+                            href="https://t.me/share/url?url={{ $encodedUrl }}&text={{ $encodedTitle }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-[#0088CC] px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
+                        >
+                            <span>تيليغرام</span>
+                        </a>
+                        <a
+                            href="https://www.linkedin.com/sharing/share-offsite/?url={{ $encodedUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-[#0A66C2] px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
+                        >
+                            <span>لينكدإن</span>
+                        </a>
+                        <button
+                            type="button"
+                            data-copy-link="{{ $shareUrl }}"
+                            data-copy-label="{{ __('messages.news.copy_link') }}"
+                            data-copied-label="{{ __('messages.news.link_copied') }}"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                        >
+                            <span>{{ __('messages.news.copy_link') }}</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </article>
 

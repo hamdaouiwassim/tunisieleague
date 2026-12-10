@@ -30,7 +30,11 @@ class NewsController extends Controller
         $clubs = Club::query()->orderBy('short_name')->get();
 
         return view('admin.news.form', [
-            'article' => new NewsArticle(['published_at' => now(), 'reading_minutes' => 3]),
+            'article' => new NewsArticle([
+                'status' => 'published',
+                'published_at' => now(),
+                'reading_minutes' => 1,
+            ]),
             'clubs' => $clubs,
         ]);
     }
@@ -113,11 +117,12 @@ class NewsController extends Controller
         $validated = $request->validate([
             'slug' => ['nullable', 'string', 'max:180', Rule::unique('news_articles', 'slug')->ignore($article?->id)],
             'category' => ['required', Rule::in(['match_report', 'club_news', 'national_team', 'analysis', 'international'])],
+            'status' => ['nullable', Rule::in(NewsArticle::STATUSES)],
             'club_id' => ['nullable', 'exists:clubs,id'],
             'thumbnail' => ['nullable', 'image', 'max:4096'],
             'remove_thumbnail' => ['nullable', 'boolean'],
             'author_name' => ['required', 'string', 'max:100'],
-            'reading_minutes' => ['required', 'integer', 'min:1', 'max:60'],
+            'reading_minutes' => ['nullable', 'integer', 'min:1', 'max:60'],
             'published_at' => ['required', 'date'],
             'title.ar' => ['required', 'string', 'max:255'],
             'excerpt.ar' => ['required', 'string'],
@@ -125,9 +130,11 @@ class NewsController extends Controller
         ]);
 
         $validated['body']['ar'] = $this->sanitizeHtml($validated['body']['ar']);
+        $validated['status'] = $validated['status'] ?? 'published';
+        $validated['reading_minutes'] = NewsArticle::calculateReadingMinutes($validated['body']['ar']);
         $validated['is_featured'] = $request->boolean('is_featured');
         if (empty($validated['slug'])) {
-            $validated['slug'] = 'news-' . now()->format('Ymd') . '-' . Str::lower(Str::random(6));
+            $validated['slug'] = NewsArticle::generateArabicSlug($validated['title']['ar'], $article?->id);
         }
 
         return $validated;

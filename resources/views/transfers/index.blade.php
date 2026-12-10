@@ -79,7 +79,7 @@
                                 {{ __('messages.transfers.types.' . $transfer->transfer_type) }}
                             </span>
                         </div>
-                        <span class="text-slate-400">{{ $transfer->announced_at->format('d M Y') }}</span>
+                        <span class="text-slate-400">{{ $transfer->announced_at->locale('ar')->translatedFormat('j F Y') }}</span>
                     </div>
 
                     <div class="mb-3 flex items-baseline justify-between gap-2">

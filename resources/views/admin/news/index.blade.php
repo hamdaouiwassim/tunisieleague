@@ -31,6 +31,7 @@
                         </th>
                         <th class="px-4 py-3 text-start">العنوان</th>
                         <th class="px-4 py-3 text-start">التصنيف</th>
+                        <th class="px-4 py-3 text-start">الحالة</th>
                         <th class="px-4 py-3 text-start">النادي</th>
                         <th class="px-4 py-3 text-start">تاريخ النشر</th>
                         <th class="px-4 py-3 text-end">الإجراءات</th>
@@ -58,6 +59,13 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3 text-xs font-semibold text-slate-700">{{ __('messages.news.categories.' . $article->category) }}</td>
+                            <td class="px-4 py-3 text-xs">
+                                @if ($article->isPublished())
+                                    <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">منشور</span>
+                                @else
+                                    <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-700">مسودة</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $article->club?->translate('name', 'ar') ?? '—' }}</td>
                             <td class="px-4 py-3 text-xs text-slate-500">{{ $article->published_at->format('d/m/Y H:i') }}</td>
                             <td class="px-4 py-3 text-end">

@@ -63,7 +63,7 @@
                             <span class="rounded-md bg-red-50 px-2.5 py-1 font-semibold text-red-700">
                                 {{ __('messages.news.categories.' . $article->category) }}
                             </span>
-                            <span class="text-slate-400">{{ $article->published_at->format('d M Y') }}</span>
+                            <span class="text-slate-400">{{ $article->published_at->locale('ar')->translatedFormat('j F Y') }}</span>
                         </div>
 
                         <h2 class="text-lg font-bold leading-snug text-slate-900">

@@ -10,13 +10,20 @@
         @csrf
         @if ($isEdit) @method('PUT') @endif
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-5">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف *</label>
                 <select name="category" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach (['match_report', 'club_news', 'national_team', 'analysis', 'international'] as $cat)
                         <option value="{{ $cat }}" @selected(old('category', $article->category) === $cat)>{{ __('messages.news.categories.' . $cat) }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الحالة *</label>
+                <select name="status" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="published" @selected(old('status', $article->status ?? 'published') === 'published')>منشور (Published)</option>
+                    <option value="draft" @selected(old('status', $article->status) === 'draft')>مسودة (Draft)</option>
                 </select>
             </div>
             <div>
@@ -33,15 +40,15 @@
                 <input type="text" name="author_name" value="{{ old('author_name', $article->author_name ?? 'هيئة تحرير TunisieLeague') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">مدة القراءة (دقائق) *</label>
-                <input type="number" name="reading_minutes" value="{{ old('reading_minutes', $article->reading_minutes ?? 3) }}" required min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">مدة القراءة (تلقائي بالدقائق)</label>
+                <input type="number" name="reading_minutes" data-reading-minutes-input value="{{ old('reading_minutes', $article->reading_minutes ?? 1) }}" readonly min="1" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
             </div>
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">الرابط المختصر (تلقائي إذا ترك فارغاً)</label>
-                <input type="text" name="slug" value="{{ old('slug', $article->slug) }}" dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-start">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الرابط المختصر (تلقائي بالعربية إذا ترك فارغاً)</label>
+                <input type="text" name="slug" data-slug-target value="{{ old('slug', $article->slug) }}" dir="rtl" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-start">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">تاريخ النشر *</label>
@@ -81,7 +88,7 @@
             <h3 class="text-xs font-extrabold text-slate-600">محتوى المقال</h3>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">العنوان *</label>
-                <input type="text" name="title[ar]" value="{{ old('title.ar', $article->title['ar'] ?? '') }}" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <input type="text" name="title[ar]" data-slug-source value="{{ old('title.ar', $article->title['ar'] ?? '') }}" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">المقتطف *</label>
@@ -94,6 +101,14 @@
                     data-target="#body-ar-input"
                     data-dir="rtl"
                 ></div>
+                @php
+                    $initialWordCount = \App\Models\NewsArticle::countWords((string) old('body.ar', $article->body['ar'] ?? ''));
+                    $initialReadingMinutes = max(1, (int) ceil($initialWordCount / \App\Models\NewsArticle::WORDS_PER_MINUTE));
+                @endphp
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+                    <span>عدد الكلمات: <strong data-word-count class="text-slate-900">{{ $initialWordCount }}</strong> كلمة</span>
+                    <span>مدة القراءة المقدرة: <strong data-reading-time class="text-red-700">{{ $initialReadingMinutes }}</strong> د</span>
+                </div>
                 <textarea
                     id="body-ar-input"
                     name="body[ar]"

@@ -17,6 +17,7 @@ class ResultController extends Controller
 
         $round = $request->integer('round') ?: null;
         $status = $request->string('status')->toString();
+        $isFiltered = $round !== null || ($status !== '' && $status !== 'all');
 
         $rounds = LeagueMatch::query()
             ->select('round')
@@ -24,16 +25,38 @@ class ResultController extends Controller
             ->orderByDesc('round')
             ->pluck('round');
 
-        $matches = LeagueMatch::query()
-            ->with(['homeClub', 'awayClub'])
-            ->when($round, fn ($q) => $q->where('round', $round))
-            ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
-            ->orderByDesc('kickoff_at')
-            ->get();
+        $matches = $isFiltered
+            ? LeagueMatch::query()
+                ->with(['homeClub', 'awayClub'])
+                ->when($round, fn ($q) => $q->where('round', $round))
+                ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
+                ->orderByDesc('kickoff_at')
+                ->get()
+            : collect();
+
+        $todayMatches = $isFiltered ? collect() : LeagueMatch::todayMatches();
+        $currentRound = $isFiltered ? null : LeagueMatch::currentRound();
+        $currentRoundMatches = $isFiltered ? collect() : LeagueMatch::currentRoundMatches($currentRound);
+        $thisWeekMatches = $isFiltered ? collect() : LeagueMatch::thisWeekMatches();
+        $lastRound = $isFiltered ? null : LeagueMatch::lastFinishedRound();
+        $lastRoundMatches = $isFiltered ? collect() : LeagueMatch::lastRoundMatches($lastRound);
 
         $standings = $standingsService->getTable();
 
-        return view('results.index', compact('matches', 'rounds', 'round', 'status', 'standings'));
+        return view('results.index', compact(
+            'matches',
+            'rounds',
+            'round',
+            'status',
+            'isFiltered',
+            'todayMatches',
+            'currentRound',
+            'currentRoundMatches',
+            'thisWeekMatches',
+            'lastRound',
+            'lastRoundMatches',
+            'standings'
+        ));
     }
 
     public function show(LeagueMatch $match): View

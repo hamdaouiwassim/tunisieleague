@@ -240,18 +240,41 @@
 
     <!-- Matchday Results & Fixtures -->
     <section class="mt-10">
-        <div class="mb-4 flex items-center justify-between">
+        <div class="mb-5 flex items-center justify-between">
             <h2 class="text-xl font-extrabold text-slate-900">{{ __('messages.home.matchday_results') }}</h2>
             <a href="{{ route('results.index') }}" class="text-sm font-semibold text-red-700 hover:underline">
                 {{ __('messages.home.view_all_results') }}
             </a>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            @foreach ($matches as $match)
-                <x-match-card :match="$match" />
-            @endforeach
-        </div>
+        <x-match-section
+            :title="__('messages.results.today_matches')"
+            :matches="$todayMatches"
+            :empty-message="__('messages.results.empty_today')"
+            accent="red"
+        />
+
+        <x-match-section
+            :title="__('messages.results.current_round_matches')"
+            :badge="$currentRound ? __('messages.results.round_label', ['round' => $currentRound]) : null"
+            :matches="$currentRoundMatches"
+            :empty-message="__('messages.results.empty_current_round')"
+            accent="red"
+        />
+
+        <x-match-section
+            :title="__('messages.results.this_week_matches')"
+            :matches="$thisWeekMatches"
+            :empty-message="__('messages.results.empty_this_week')"
+            accent="emerald"
+        />
+
+        <x-match-section
+            :title="__('messages.results.last_round_matches')"
+            :badge="$lastRound ? __('messages.results.round_label', ['round' => $lastRound]) : null"
+            :matches="$lastRoundMatches"
+            :empty-message="__('messages.results.empty_last_round')"
+        />
     </section>
 
     <!-- Latest Transfers -->

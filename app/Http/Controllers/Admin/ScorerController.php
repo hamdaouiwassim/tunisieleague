@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubMember;
 use App\Models\LeagueScorer;
 use App\Models\SiteSetting;
 use App\Services\ImageService;
@@ -33,13 +34,18 @@ class ScorerController extends Controller
         $clubs = Club::query()->orderBy('short_name')->get();
         $scorer = new LeagueScorer([
             'season' => SiteSetting::currentSeason(),
+            'club_id' => $clubs->first()?->id,
             'goals' => 0,
             'assists' => 0,
             'penalties' => 0,
             'matches_played' => 0,
         ]);
 
-        return view('admin.scorers.form', compact('scorer', 'clubs'));
+        return view('admin.scorers.form', [
+            'scorer' => $scorer,
+            'clubs' => $clubs,
+            'clubPlayersByClub' => $this->clubPlayersByClub(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -59,7 +65,28 @@ class ScorerController extends Controller
     {
         $clubs = Club::query()->orderBy('short_name')->get();
 
-        return view('admin.scorers.form', compact('scorer', 'clubs'));
+        return view('admin.scorers.form', [
+            'scorer' => $scorer,
+            'clubs' => $clubs,
+            'clubPlayersByClub' => $this->clubPlayersByClub(),
+        ]);
+    }
+
+    private function clubPlayersByClub(): array
+    {
+        return ClubMember::query()
+            ->where('member_type', 'player')
+            ->orderBy('squad_number')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('club_id')
+            ->map(fn ($members) => $members->map(fn (ClubMember $m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'number' => $m->squad_number,
+                'role' => $m->role,
+            ])->values()->all())
+            ->all();
     }
 
     public function update(Request $request, LeagueScorer $scorer): RedirectResponse

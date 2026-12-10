@@ -427,20 +427,48 @@
         </div>
 
         <!-- Man of the Match -->
+        @php
+            $motmClubId = old('man_of_the_match_club_id', $match->man_of_the_match_club_id);
+            $motmName = old('man_of_the_match', $match->man_of_the_match);
+            $homeClubIdForMotm = old('home_club_id', $match->home_club_id ?? $clubs->first()?->id);
+            $awayClubIdForMotm = old('away_club_id', $match->away_club_id ?? $clubs->skip(1)->first()?->id);
+            $motmCandidates = collect();
+            if ($motmClubId) {
+                $motmCandidates = collect($clubMembersByClub[$motmClubId] ?? [])->map(fn ($p) => array_merge($p, ['club_id' => $motmClubId]));
+            } else {
+                $motmCandidates = collect($clubMembersByClub[$homeClubIdForMotm] ?? [])
+                    ->map(fn ($p) => array_merge($p, ['club_id' => $homeClubIdForMotm]))
+                    ->merge(
+                        collect($clubMembersByClub[$awayClubIdForMotm] ?? [])
+                            ->map(fn ($p) => array_merge($p, ['club_id' => $awayClubIdForMotm]))
+                    );
+            }
+        @endphp
         <div class="grid grid-cols-1 gap-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 sm:grid-cols-2">
             <div>
                 <label class="block text-xs font-semibold text-slate-800 mb-1">⭐ رجل المباراة (اختياري)</label>
-                <input type="text" name="man_of_the_match" value="{{ old('man_of_the_match', $match->man_of_the_match) }}"
-                    placeholder="مثال: يوسف البلايلي"
+                <select name="man_of_the_match" id="motm-player-select"
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="">— اختر اللاعب من قاعدة البيانات —</option>
+                    @foreach ($motmCandidates as $p)
+                        @if (($p['member_type'] ?? 'player') === 'player')
+                            <option value="{{ $p['name'] }}" data-club-id="{{ $p['club_id'] }}" @selected($motmName === $p['name'])>
+                                {{ !empty($p['squad_number']) ? "#{$p['squad_number']} " : '' }}{{ $p['name'] }}{{ !empty($p['role']) ? " ({$p['role']})" : '' }}
+                            </option>
+                        @endif
+                    @endforeach
+                    @if ($motmName && ! $motmCandidates->contains('name', $motmName))
+                        <option value="{{ $motmName }}" selected>{{ $motmName }}</option>
+                    @endif
+                </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-800 mb-1">نادي رجل المباراة (اختياري)</label>
-                <select name="man_of_the_match_club_id"
+                <select name="man_of_the_match_club_id" id="motm-club-select"
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                     <option value="">— اختر النادي —</option>
                     @foreach ($clubs as $c)
-                        <option value="{{ $c->id }}" @selected(old('man_of_the_match_club_id', $match->man_of_the_match_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                        <option value="{{ $c->id }}" @selected($motmClubId == $c->id)>{{ $c->translate('name', 'ar') }}</option>
                     @endforeach
                 </select>
             </div>
@@ -760,6 +788,66 @@
 
                 renderSide('home');
                 renderSide('away');
+            })();
+
+            (function () {
+                const membersByClub = @json($clubMembersByClub ?? []);
+                const motmPlayerSelect = document.getElementById('motm-player-select');
+                const motmClubSelect = document.getElementById('motm-club-select');
+                const homeSelect = document.getElementById('home-club-select');
+                const awaySelect = document.getElementById('away-club-select');
+                if (!motmPlayerSelect || !motmClubSelect) return;
+
+                const renderMotmPlayers = (preserveCurrent = true) => {
+                    const currentVal = preserveCurrent ? motmPlayerSelect.value : '';
+                    const selectedClubId = motmClubSelect.value;
+                    const clubIds = selectedClubId
+                        ? [selectedClubId]
+                        : [homeSelect?.value, awaySelect?.value].filter(Boolean);
+
+                    motmPlayerSelect.innerHTML = '<option value="">— اختر اللاعب من قاعدة البيانات —</option>';
+
+                    const seen = new Set();
+                    clubIds.forEach((cid) => {
+                        (membersByClub[cid] || [])
+                            .filter((m) => (m.member_type || 'player') === 'player')
+                            .forEach((m) => {
+                                if (seen.has(m.name)) return;
+                                seen.add(m.name);
+                                const opt = document.createElement('option');
+                                opt.value = m.name;
+                                opt.dataset.clubId = cid;
+                                opt.textContent = `${m.squad_number ? '#' + m.squad_number + ' ' : ''}${m.name}${m.role ? ' (' + m.role + ')' : ''}`;
+                                if (currentVal && currentVal === m.name) {
+                                    opt.selected = true;
+                                }
+                                motmPlayerSelect.appendChild(opt);
+                            });
+                    });
+
+                    if (currentVal && !seen.has(currentVal)) {
+                        const fallback = document.createElement('option');
+                        fallback.value = currentVal;
+                        fallback.textContent = currentVal;
+                        fallback.selected = true;
+                        motmPlayerSelect.appendChild(fallback);
+                    }
+                };
+
+                motmClubSelect.addEventListener('change', () => renderMotmPlayers(false));
+                homeSelect?.addEventListener('change', () => {
+                    if (!motmClubSelect.value) renderMotmPlayers(true);
+                });
+                awaySelect?.addEventListener('change', () => {
+                    if (!motmClubSelect.value) renderMotmPlayers(true);
+                });
+                motmPlayerSelect.addEventListener('change', () => {
+                    const selectedOpt = motmPlayerSelect.options[motmPlayerSelect.selectedIndex];
+                    const cid = selectedOpt?.dataset?.clubId;
+                    if (cid) {
+                        motmClubSelect.value = cid;
+                    }
+                });
             })();
         </script>
 

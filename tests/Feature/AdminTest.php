@@ -299,6 +299,41 @@ class AdminTest extends TestCase
         $this->get('/scorers')->assertOk()->assertSee($scorerEditUrl, false);
     }
 
+    public function test_scorer_and_match_best_player_forms_fetch_players_from_database(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $player = ClubMember::where('member_type', 'player')->firstOrFail();
+        $scorerForPlayersClub = LeagueScorer::create([
+            'season' => '2025-2026',
+            'club_id' => $player->club_id,
+            'player_name' => $player->name,
+            'goals' => 5,
+            'assists' => 2,
+            'penalties' => 0,
+            'matches_played' => 10,
+        ]);
+        $match = LeagueMatch::where('home_club_id', $player->club_id)
+            ->orWhere('away_club_id', $player->club_id)
+            ->firstOrFail();
+
+        $this->get('/admin/scorers/create')
+            ->assertOk()
+            ->assertSee('id="scorer-player-select"', false)
+            ->assertSee(json_encode($player->name), false);
+
+        $this->get("/admin/scorers/{$scorerForPlayersClub->id}/edit")
+            ->assertOk()
+            ->assertSee('id="scorer-player-select"', false)
+            ->assertSee($player->name);
+
+        $this->get("/admin/matches/{$match->id}/edit")
+            ->assertOk()
+            ->assertSee('id="motm-player-select"', false)
+            ->assertSee($player->name);
+    }
+
     public function test_admin_can_upload_and_delete_news_thumbnail(): void
     {
         Storage::fake('public');

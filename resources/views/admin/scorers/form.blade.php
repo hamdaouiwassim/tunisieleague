@@ -17,7 +17,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">النادي *</label>
-                <select name="club_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="club_id" id="scorer-club-select" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
                         <option value="{{ $c->id }}" @selected(old('club_id', $scorer->club_id) == $c->id)>{{ $c->translate('name', 'ar') }} ({{ $c->short_name }})</option>
                     @endforeach
@@ -25,7 +25,22 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">اسم اللاعب *</label>
-                <input type="text" name="player_name" value="{{ old('player_name', $scorer->player_name) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                @php
+                    $selectedClubId = old('club_id', $scorer->club_id ?? $clubs->first()?->id);
+                    $selectedPlayerName = old('player_name', $scorer->player_name);
+                    $initialClubPlayers = $clubPlayersByClub[$selectedClubId] ?? [];
+                @endphp
+                <select name="player_name" id="scorer-player-select" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="">— اختر اللاعب من قاعدة البيانات —</option>
+                    @foreach ($initialClubPlayers as $p)
+                        <option value="{{ $p['name'] }}" @selected($selectedPlayerName === $p['name'])>
+                            {{ $p['number'] ? "#{$p['number']} " : '' }}{{ $p['name'] }}{{ $p['role'] ? " ({$p['role']})" : '' }}
+                        </option>
+                    @endforeach
+                    @if ($selectedPlayerName && ! collect($initialClubPlayers)->contains('name', $selectedPlayerName))
+                        <option value="{{ $selectedPlayerName }}" selected>{{ $selectedPlayerName }}</option>
+                    @endif
+                </select>
             </div>
         </div>
 
@@ -73,4 +88,43 @@
             <a href="{{ route('admin.scorers.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
         </div>
     </form>
+
+    <script>
+        (function () {
+            const playersByClub = @json($clubPlayersByClub ?? []);
+            const clubSelect = document.getElementById('scorer-club-select');
+            const playerSelect = document.getElementById('scorer-player-select');
+            if (!clubSelect || !playerSelect) return;
+
+            const renderPlayers = (preserveName = '') => {
+                const clubId = clubSelect.value;
+                const players = playersByClub[clubId] || [];
+                const current = preserveName || playerSelect.value;
+
+                playerSelect.innerHTML = '<option value="">— اختر اللاعب من قاعدة البيانات —</option>';
+
+                let found = false;
+                players.forEach((p) => {
+                    const opt = document.createElement('option');
+                    opt.value = p.name;
+                    opt.textContent = `${p.number ? '#' + p.number + ' ' : ''}${p.name}${p.role ? ' (' + p.role + ')' : ''}`;
+                    if (current && current === p.name) {
+                        opt.selected = true;
+                        found = true;
+                    }
+                    playerSelect.appendChild(opt);
+                });
+
+                if (current && !found && preserveName) {
+                    const fallback = document.createElement('option');
+                    fallback.value = current;
+                    fallback.textContent = current;
+                    fallback.selected = true;
+                    playerSelect.appendChild(fallback);
+                }
+            };
+
+            clubSelect.addEventListener('change', () => renderPlayers(''));
+        })();
+    </script>
 @endsection

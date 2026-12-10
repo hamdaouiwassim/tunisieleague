@@ -2,6 +2,7 @@
 
 @section('title', $player->name . ' — ' . __('messages.site_short'))
 @section('meta_description', $player->name . ' • ' . ($player->role ?? '') . ($player->club ? ' • ' . $player->club->translate('name') : ''))
+@section('canonical', route('players.show', $player))
 
 @section('content')
     <div class="mb-4 flex items-center justify-between gap-3">

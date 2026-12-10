@@ -24,6 +24,7 @@ class LeagueMatch extends Model
     ];
 
     protected $fillable = [
+        'slug',
         'season',
         'round',
         'home_club_id',
@@ -67,6 +68,80 @@ class LeagueMatch extends Model
             'away_squad' => 'array',
             'kickoff_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (LeagueMatch $match): void {
+            $shouldRegenerate = blank($match->slug)
+                || ($match->isDirty(['home_club_id', 'away_club_id', 'round', 'season']) && ! $match->isDirty('slug'));
+
+            if ($shouldRegenerate && $match->home_club_id && $match->away_club_id) {
+                $match->slug = static::generateSlug(
+                    (int) $match->home_club_id,
+                    (int) $match->away_club_id,
+                    (int) ($match->round ?? 1),
+                    (string) ($match->season ?: SiteSetting::currentSeason()),
+                    $match->id
+                );
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if ($field !== null) {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        $match = $this->where('slug', $value)->first();
+        if ($match) {
+            return $match;
+        }
+
+        if (ctype_digit((string) $value)) {
+            return $this->where('id', (int) $value)->first();
+        }
+
+        return null;
+    }
+
+    public static function generateSlug(
+        int $homeClubId,
+        int $awayClubId,
+        int $round,
+        string $season,
+        ?int $ignoreId = null
+    ): string {
+        $homeShort = (string) (Club::whereKey($homeClubId)->value('short_name') ?: "club-{$homeClubId}");
+        $awayShort = (string) (Club::whereKey($awayClubId)->value('short_name') ?: "club-{$awayClubId}");
+
+        $cleanPart = static fn (string $value): string => trim((string) preg_replace('/[^\p{L}\p{N}]+/u', '-', $value), '-');
+
+        $homePart = $cleanPart($homeShort) ?: "club-{$homeClubId}";
+        $awayPart = $cleanPart($awayShort) ?: "club-{$awayClubId}";
+        $seasonPart = $cleanPart($season) ?: 'season';
+
+        $slug = "{$homePart}-vs-{$awayPart}-round-{$round}-{$seasonPart}";
+        $base = $slug;
+        $counter = 2;
+
+        while (
+            static::query()
+                ->where('slug', $slug)
+                ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
     }
 
     public function homeClub(): BelongsTo

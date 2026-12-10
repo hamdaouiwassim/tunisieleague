@@ -9,6 +9,7 @@
 
 @section('title', $matchTitle . ' — ' . __('messages.site_short'))
 @section('meta_description', $matchTitle . ' • ' . __('messages.results.round_label', ['round' => $match->round]) . ' • ' . $match->translate('venue'))
+@section('canonical', route('matches.show', $match))
 @section('og_type', 'article')
 @section('og_title', $matchTitle)
 

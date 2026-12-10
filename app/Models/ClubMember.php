@@ -108,6 +108,7 @@ class ClubMember extends Model
     protected $fillable = [
         'club_id',
         'name',
+        'slug',
         'member_type',
         'role',
         'squad_number',
@@ -122,6 +123,73 @@ class ClubMember extends Model
             'squad_number' => 'integer',
             'sort_order' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (ClubMember $member): void {
+            $shouldRegenerate = blank($member->slug)
+                || ($member->isDirty('name') && ! $member->isDirty('slug'));
+
+            if ($shouldRegenerate) {
+                $member->slug = static::generateArabicSlug((string) $member->name, $member->id);
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if ($field !== null) {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        $member = $this->where('slug', $value)->first();
+        if ($member) {
+            return $member;
+        }
+
+        if (ctype_digit((string) $value)) {
+            return $this->where('id', (int) $value)->first();
+        }
+
+        return null;
+    }
+
+    public static function generateArabicSlug(string $name, ?int $ignoreId = null): string
+    {
+        // Strip Arabic diacritics (tashkeel) and tatweel
+        $cleaned = preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $name) ?? $name;
+        $slug = preg_replace('/[^\p{L}\p{N}]+/u', '-', $cleaned) ?? '';
+        $slug = trim($slug, '-');
+        $slug = mb_strtolower($slug, 'UTF-8');
+
+        if (mb_strlen($slug, 'UTF-8') > 150) {
+            $slug = trim(mb_substr($slug, 0, 150, 'UTF-8'), '-');
+        }
+
+        if ($slug === '') {
+            $slug = 'لاعب-' . strtolower(substr(md5($name . microtime(true)), 0, 6));
+        }
+
+        $base = $slug;
+        $counter = 2;
+
+        while (
+            static::query()
+                ->where('slug', $slug)
+                ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
     }
 
     public function club(): BelongsTo

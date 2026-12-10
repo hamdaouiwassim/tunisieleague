@@ -1179,7 +1179,7 @@ class AdminTest extends TestCase
 
         $this->get("/clubs/{$homeClub->slug}")
             ->assertOk()
-            ->assertSee("/players/{$player->id}");
+            ->assertSee(route('players.show', $player), false);
 
         $this->get("/players/{$player->id}")
             ->assertOk()

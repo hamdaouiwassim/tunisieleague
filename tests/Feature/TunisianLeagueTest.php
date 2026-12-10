@@ -171,4 +171,75 @@ class TunisianLeagueTest extends TestCase
             ->assertSee('storage/members/test-scorer-avatar.webp', false)
             ->assertSee(route('players.show', $player), false);
     }
+
+    public function test_match_links_use_seo_friendly_slug_and_resolve(): void
+    {
+        $est = \App\Models\Club::where('short_name', 'EST')->firstOrFail();
+        $ca = \App\Models\Club::where('short_name', 'CA')->firstOrFail();
+
+        $match = \App\Models\LeagueMatch::create([
+            'season' => '2026-2027',
+            'round' => 10,
+            'home_club_id' => $est->id,
+            'away_club_id' => $ca->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب حمادي العقربي برادس'],
+            'kickoff_at' => now()->addDays(5),
+        ]);
+
+        $this->assertSame('EST-vs-CA-round-10-2026-2027', $match->slug);
+        $this->assertStringEndsWith('/matches/EST-vs-CA-round-10-2026-2027', route('matches.show', $match));
+
+        $this->get('/matches/EST-vs-CA-round-10-2026-2027')
+            ->assertOk()
+            ->assertSee(route('matches.show', $match), false);
+
+        $this->get("/matches/{$match->id}")->assertOk();
+
+        $duplicate = \App\Models\LeagueMatch::create([
+            'season' => '2026-2027',
+            'round' => 10,
+            'home_club_id' => $est->id,
+            'away_club_id' => $ca->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب حمادي العقربي برادس'],
+            'kickoff_at' => now()->addDays(6),
+        ]);
+
+        $this->assertSame('EST-vs-CA-round-10-2026-2027-2', $duplicate->slug);
+    }
+
+    public function test_player_links_use_arabic_slug_and_resolve(): void
+    {
+        $club = \App\Models\Club::firstOrFail();
+
+        $player = \App\Models\ClubMember::create([
+            'club_id' => $club->id,
+            'name' => 'يوسف المساكني',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 7,
+            'sort_order' => 1,
+        ]);
+
+        $this->assertSame('يوسف-المساكني', $player->slug);
+        $this->assertSame(url('/players/' . rawurlencode('يوسف-المساكني')), route('players.show', $player));
+
+        $this->get('/players/' . rawurlencode($player->slug))
+            ->assertOk()
+            ->assertSee('يوسف المساكني');
+
+        $this->get("/players/{$player->id}")->assertOk();
+
+        $duplicate = \App\Models\ClubMember::create([
+            'club_id' => $club->id,
+            'name' => 'يوسف المساكني',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 17,
+            'sort_order' => 2,
+        ]);
+
+        $this->assertSame('يوسف-المساكني-2', $duplicate->slug);
+    }
 }

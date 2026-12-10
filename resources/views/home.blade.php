@@ -15,9 +15,9 @@
                 <article class="relative overflow-hidden rounded-2xl bg-slate-900 text-white shadow-md">
                     @if ($featuredNews->thumbnailUrl())
                         <img src="{{ $featuredNews->thumbnailUrl() }}" alt="{{ $featuredNews->translate('title') }}"
-                            class="absolute inset-0 h-full w-full object-cover opacity-35">
+                            class="absolute inset-0 h-full w-full object-cover opacity-80">
                     @endif
-                    <div class="absolute inset-0 bg-gradient-to-br from-red-900/60 via-slate-900/85 to-slate-950"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/45 to-red-900/20"></div>
                     <div class="relative p-6 sm:p-8 lg:p-10">
                         <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
                             <span class="rounded-full bg-red-600 px-3 py-1 font-bold uppercase tracking-wide text-white">

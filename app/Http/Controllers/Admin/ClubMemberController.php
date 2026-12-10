@@ -60,7 +60,7 @@ class ClubMemberController extends Controller
         ClubMember::create($data);
 
         return redirect()->route('admin.members.index', ['club_id' => $data['club_id']])
-            ->with('success', 'Club member added successfully.');
+            ->with('success', 'تمت إضافة العضو بنجاح.');
     }
 
     public function edit(ClubMember $member): View
@@ -89,7 +89,7 @@ class ClubMemberController extends Controller
         $member->update($data);
 
         return redirect()->route('admin.members.index', ['club_id' => $data['club_id']])
-            ->with('success', 'Club member updated successfully.');
+            ->with('success', 'تم تحديث بيانات العضو بنجاح.');
     }
 
     public function destroy(ClubMember $member): RedirectResponse

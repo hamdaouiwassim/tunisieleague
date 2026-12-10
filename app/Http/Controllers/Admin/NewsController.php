@@ -49,7 +49,7 @@ class NewsController extends Controller
 
         NewsArticle::create($data);
 
-        return redirect()->route('admin.news.index')->with('success', 'News article created successfully.');
+        return redirect()->route('admin.news.index')->with('success', 'تم نشر المقال بنجاح.');
     }
 
     public function edit(NewsArticle $news): View
@@ -80,7 +80,7 @@ class NewsController extends Controller
 
         $news->update($data);
 
-        return redirect()->route('admin.news.index')->with('success', 'News article updated successfully.');
+        return redirect()->route('admin.news.index')->with('success', 'تم تحديث المقال بنجاح.');
     }
 
     public function destroy(NewsArticle $news): RedirectResponse

@@ -35,7 +35,7 @@ class AuthController extends Controller
                 $request->session()->regenerateToken();
 
                 return back()->withErrors([
-                    'email' => 'This account does not have administrator privileges.',
+                    'email' => 'هذا الحساب لا يملك صلاحيات الإدارة.',
                 ])->onlyInput('email');
             }
 
@@ -43,7 +43,7 @@ class AuthController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Invalid email or password.',
+            'email' => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
         ])->onlyInput('email');
     }
 

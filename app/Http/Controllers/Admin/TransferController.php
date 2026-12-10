@@ -37,7 +37,7 @@ class TransferController extends Controller
         $data = $this->validateTransfer($request);
         Transfer::create($data);
 
-        return redirect()->route('admin.transfers.index')->with('success', 'Transfer created successfully.');
+        return redirect()->route('admin.transfers.index')->with('success', 'تمت إضافة الانتقال بنجاح.');
     }
 
     public function edit(Transfer $transfer): View
@@ -52,7 +52,7 @@ class TransferController extends Controller
         $data = $this->validateTransfer($request);
         $transfer->update($data);
 
-        return redirect()->route('admin.transfers.index')->with('success', 'Transfer updated successfully.');
+        return redirect()->route('admin.transfers.index')->with('success', 'تم تحديث بيانات الانتقال بنجاح.');
     }
 
     public function destroy(Transfer $transfer): RedirectResponse

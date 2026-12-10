@@ -52,7 +52,7 @@ class ScorerController extends Controller
 
         LeagueScorer::create($data);
 
-        return redirect()->route('admin.scorers.index')->with('success', 'Top scorer added successfully.');
+        return redirect()->route('admin.scorers.index')->with('success', 'تمت إضافة الهداف بنجاح.');
     }
 
     public function edit(LeagueScorer $scorer): View
@@ -80,7 +80,7 @@ class ScorerController extends Controller
 
         $scorer->update($data);
 
-        return redirect()->route('admin.scorers.index')->with('success', 'Top scorer updated successfully.');
+        return redirect()->route('admin.scorers.index')->with('success', 'تم تحديث بيانات الهداف بنجاح.');
     }
 
     public function destroy(LeagueScorer $scorer): RedirectResponse

@@ -17,7 +17,7 @@ class EnsureUserIsAdmin
         }
 
         if (! $user->is_admin) {
-            abort(403, 'Unauthorized.');
+            abort(403, 'غير مصرح لك بالوصول.');
         }
 
         return $next($request);

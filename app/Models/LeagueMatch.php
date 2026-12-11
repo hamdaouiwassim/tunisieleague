@@ -332,6 +332,15 @@ class LeagueMatch extends Model
     /**
      * Matches kicking off today, ordered with live matches first.
      */
+    public function scopeOrderByUpcomingFirst($query)
+    {
+        return $query
+            ->orderByRaw("CASE WHEN status = 'live' THEN 0 WHEN status = 'scheduled' THEN 1 ELSE 2 END")
+            ->orderByRaw("CASE WHEN status IN ('live', 'scheduled') THEN kickoff_at END ASC")
+            ->orderByDesc('kickoff_at')
+            ->orderByDesc('round');
+    }
+
     public static function todayMatches()
     {
         return static::query()
@@ -350,7 +359,7 @@ class LeagueMatch extends Model
         return static::query()
             ->with(['homeClub', 'awayClub'])
             ->whereBetween('kickoff_at', [now()->startOfDay(), now()->copy()->addDays(6)->endOfDay()])
-            ->orderBy('kickoff_at')
+            ->orderByUpcomingFirst()
             ->get();
     }
 
@@ -380,7 +389,7 @@ class LeagueMatch extends Model
         return static::query()
             ->with(['homeClub', 'awayClub'])
             ->where('round', $round)
-            ->orderBy('kickoff_at')
+            ->orderByUpcomingFirst()
             ->get();
     }
 
@@ -421,7 +430,7 @@ class LeagueMatch extends Model
         return static::query()
             ->with(['homeClub', 'awayClub'])
             ->where('round', $round)
-            ->orderBy('kickoff_at')
+            ->orderByUpcomingFirst()
             ->get();
     }
 }

@@ -49,8 +49,7 @@ class ClubController extends Controller
                 $q->where('home_club_id', $club->id)
                     ->orWhere('away_club_id', $club->id);
             })
-            ->orderByDesc('kickoff_at')
-            ->orderByDesc('round')
+            ->orderByUpcomingFirst()
             ->paginate(6);
 
         if ($request->wantsJson() || $request->ajax()) {

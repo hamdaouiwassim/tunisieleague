@@ -25,7 +25,12 @@
     <!-- Match Header -->
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span class="font-bold text-slate-700">{{ __('messages.league_name') }} • {{ __('messages.results.round_label', ['round' => $match->round]) }}</span>
+            <span class="font-bold text-slate-700">
+                {{ __('messages.league_name') }} •
+                <a href="{{ route('rounds.show', ['round' => $match->round]) }}" class="text-red-700 hover:underline">
+                    {{ __('messages.results.round_label', ['round' => $match->round]) }}
+                </a>
+            </span>
             <div class="flex items-center gap-3">
                 <span>{{ $match->kickoff_at->locale('ar')->translatedFormat('j F Y، H:i') }}</span>
                 @if ($match->status === 'live')

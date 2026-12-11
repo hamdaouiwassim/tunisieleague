@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 class ResultController extends Controller
 {
-    public function index(Request $request, StandingsService $standingsService): View
+    public function index(Request $request): View
     {
         LeagueMatch::autoFinishElapsedMatches();
 
@@ -31,7 +31,7 @@ class ResultController extends Controller
                 ->with(['homeClub', 'awayClub'])
                 ->when($round, fn ($q) => $q->where('round', $round))
                 ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
-                ->orderByDesc('kickoff_at')
+                ->orderByUpcomingFirst()
                 ->get()
             : collect();
 
@@ -41,8 +41,6 @@ class ResultController extends Controller
         $thisWeekMatches = $isFiltered ? collect() : LeagueMatch::thisWeekMatches();
         $lastRound = $isFiltered ? null : LeagueMatch::lastFinishedRound();
         $lastRoundMatches = $isFiltered ? collect() : LeagueMatch::lastRoundMatches($lastRound);
-
-        $standings = $standingsService->getTable();
 
         return view('results.index', compact(
             'matches',
@@ -55,9 +53,38 @@ class ResultController extends Controller
             'currentRoundMatches',
             'thisWeekMatches',
             'lastRound',
-            'lastRoundMatches',
-            'standings'
+            'lastRoundMatches'
         ));
+    }
+
+    public function round(int $round): View
+    {
+        LeagueMatch::autoFinishElapsedMatches();
+
+        $rounds = LeagueMatch::query()
+            ->select('round')
+            ->distinct()
+            ->orderBy('round')
+            ->pluck('round');
+
+        $matches = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->where('round', $round)
+            ->orderByUpcomingFirst()
+            ->get();
+
+        abort_if($matches->isEmpty() && ! $rounds->contains($round), 404);
+
+        return view('results.round', compact('round', 'matches', 'rounds'));
+    }
+
+    public function standings(StandingsService $standingsService): View
+    {
+        LeagueMatch::autoFinishElapsedMatches();
+
+        $standings = $standingsService->getTable();
+
+        return view('standings.index', compact('standings'));
     }
 
     public function show(Request $request, LeagueMatch $match): View|RedirectResponse

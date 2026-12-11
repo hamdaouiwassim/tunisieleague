@@ -65,6 +65,8 @@ Route::middleware('set.locale')->group(function () {
     Route::get('/news', [NewsController::class, 'index'])->name('news.index');
     Route::get('/news/{slug}', [NewsController::class, 'show'])->name('news.show');
     Route::get('/results', [ResultController::class, 'index'])->name('results.index');
+    Route::get('/rounds/{round}', [ResultController::class, 'round'])->whereNumber('round')->name('rounds.show');
+    Route::get('/standings', [ResultController::class, 'standings'])->name('standings.index');
     Route::get('/matches/{match}', [ResultController::class, 'show'])->name('matches.show');
     Route::get('/matches/{match}/events', [ResultController::class, 'events'])->name('matches.events');
     Route::get('/scorers', [ScorerController::class, 'index'])->name('scorers.index');

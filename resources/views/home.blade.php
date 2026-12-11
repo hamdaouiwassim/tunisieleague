@@ -116,7 +116,7 @@
                     <h2 class="text-lg font-extrabold text-slate-900">{{ __('messages.home.standings_title') }}</h2>
                     <div class="flex items-center gap-2">
                         <x-admin-edit-link :href="route('admin.standings.edit')" />
-                        <a href="{{ route('results.index') }}" class="text-xs font-semibold text-red-700 hover:underline">
+                        <a href="{{ route('standings.index') }}" class="text-xs font-semibold text-red-700 hover:underline">
                             {{ __('messages.home.full_table') }}
                         </a>
                     </div>

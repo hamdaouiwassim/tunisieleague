@@ -46,7 +46,7 @@ class TunisianLeagueTest extends TestCase
 
         $this->get('/results')
             ->assertOk()
-            ->assertSee('النتائج والترتيب')
+            ->assertSee('المباريات والنتائج')
             ->assertSee('النادي الإفريقي');
 
         $this->get('/scorers')
@@ -354,5 +354,59 @@ class TunisianLeagueTest extends TestCase
             ->assertJsonStructure(['html', 'next_page_url', 'has_more']);
 
         $this->assertNotEmpty($response->json('html'));
+    }
+
+    public function test_standings_has_separate_page_and_rounds_link_to_round_matches_page(): void
+    {
+        $this->get('/standings')
+            ->assertOk()
+            ->assertSee('جدول الترتيب');
+
+        $this->get('/results')
+            ->assertOk()
+            ->assertSee(route('standings.index'), false);
+
+        $match = \App\Models\LeagueMatch::firstOrFail();
+
+        $this->get(route('rounds.show', ['round' => $match->round]))
+            ->assertOk()
+            ->assertSee("مباريات ونتائج الجولة {$match->round}");
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee(route('rounds.show', ['round' => $match->round]), false);
+    }
+
+    public function test_upcoming_matches_are_shown_before_finished_matches(): void
+    {
+        $clubs = \App\Models\Club::take(2)->get();
+        $club = $clubs[0];
+        $opponent = $clubs[1];
+
+        \App\Models\LeagueMatch::create([
+            'season' => '2025-2026',
+            'round' => 50,
+            'home_club_id' => $club->id,
+            'away_club_id' => $opponent->id,
+            'home_score' => 2,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDays(2),
+        ]);
+
+        \App\Models\LeagueMatch::create([
+            'season' => '2025-2026',
+            'round' => 50,
+            'home_club_id' => $opponent->id,
+            'away_club_id' => $club->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب المنزه'],
+            'kickoff_at' => now()->addDays(2),
+        ]);
+
+        $this->get(route('rounds.show', ['round' => 50]))
+            ->assertOk()
+            ->assertSeeInOrder(['ملعب المنزه', 'ملعب رادس']);
     }
 }

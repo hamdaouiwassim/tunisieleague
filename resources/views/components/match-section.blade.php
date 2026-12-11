@@ -3,6 +3,7 @@
     'matches',
     'emptyMessage',
     'badge' => null,
+    'badgeUrl' => null,
     'accent' => 'slate',
 ])
 
@@ -20,9 +21,15 @@
             <span class="inline-block h-2.5 w-2.5 rounded-full {{ $dotClass }}"></span>
             <h3 class="text-lg font-extrabold text-slate-900">{{ $title }}</h3>
             @if ($badge)
-                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                    {{ $badge }}
-                </span>
+                @if ($badgeUrl)
+                    <a href="{{ $badgeUrl }}" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-700">
+                        {{ $badge }}
+                    </a>
+                @else
+                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                        {{ $badge }}
+                    </span>
+                @endif
             @endif
         </div>
         @if ($matches->isNotEmpty())

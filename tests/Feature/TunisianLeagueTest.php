@@ -369,9 +369,13 @@ class TunisianLeagueTest extends TestCase
 
     public function test_standings_has_separate_page_and_rounds_link_to_round_matches_page(): void
     {
-        $this->get('/standings')
+        $this->get('/Tunisian-League-Professional-1-standing')
             ->assertOk()
             ->assertSee('جدول الترتيب');
+
+        $this->get('/standings')
+            ->assertStatus(301)
+            ->assertRedirect('/Tunisian-League-Professional-1-standing');
 
         $this->get('/results')
             ->assertOk()
@@ -379,13 +383,20 @@ class TunisianLeagueTest extends TestCase
 
         $match = \App\Models\LeagueMatch::firstOrFail();
 
-        $this->get(route('rounds.show', ['round' => $match->round]))
+        $roundUrl = route('rounds.show', ['round' => $match->round, 'season' => $match->season]);
+        $this->assertStringEndsWith("/tunisia-league-round-{$match->round}-{$match->season}", $roundUrl);
+
+        $this->get($roundUrl)
             ->assertOk()
             ->assertSee("مباريات ونتائج الجولة {$match->round}");
 
+        $this->get("/rounds/{$match->round}")
+            ->assertStatus(301)
+            ->assertRedirect(route('rounds.show', ['round' => $match->round, 'season' => \App\Models\SiteSetting::currentSeason()]));
+
         $this->get(route('matches.show', $match))
             ->assertOk()
-            ->assertSee(route('rounds.show', ['round' => $match->round]), false);
+            ->assertSee($roundUrl, false);
     }
 
     public function test_upcoming_matches_are_shown_before_finished_matches(): void
@@ -416,7 +427,7 @@ class TunisianLeagueTest extends TestCase
             'kickoff_at' => now()->addDays(2),
         ]);
 
-        $this->get(route('rounds.show', ['round' => 50]))
+        $this->get(route('rounds.show', ['round' => 50, 'season' => '2025-2026']))
             ->assertOk()
             ->assertSeeInOrder(['ملعب المنزه', 'ملعب رادس']);
     }
@@ -446,7 +457,7 @@ class TunisianLeagueTest extends TestCase
             ->assertSee(route('standings.index'), false)
             ->assertSee(route('clubs.show', ['slug' => $club->slug]), false)
             ->assertSee(route('news.show', ['slug' => $article->slug]), false)
-            ->assertSee(route('rounds.show', ['round' => $match->round]), false)
+            ->assertSee(route('rounds.show', ['round' => $match->round, 'season' => $match->season]), false)
             ->assertSee(route('matches.show', $match), false)
             ->assertDontSee($draft->slug, false);
 

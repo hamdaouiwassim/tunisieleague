@@ -32,12 +32,12 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <div class="flex items-center gap-2">
             @if ($prevRound !== null)
-                <a href="{{ route('rounds.show', ['round' => $prevRound]) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-red-600 hover:text-red-700">
+                <a href="{{ route('rounds.show', ['round' => $prevRound, 'season' => $season]) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-red-600 hover:text-red-700">
                     → {{ __('messages.results.prev_round') }} ({{ $prevRound }})
                 </a>
             @endif
             @if ($nextRound !== null)
-                <a href="{{ route('rounds.show', ['round' => $nextRound]) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-red-600 hover:text-red-700">
+                <a href="{{ route('rounds.show', ['round' => $nextRound, 'season' => $season]) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-red-600 hover:text-red-700">
                     {{ __('messages.results.next_round') }} ({{ $nextRound }}) ←
                 </a>
             @endif
@@ -47,7 +47,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
                 @foreach ($rounds as $r)
                     <a
-                        href="{{ route('rounds.show', ['round' => $r]) }}"
+                        href="{{ route('rounds.show', ['round' => $r, 'season' => $season]) }}"
                         class="rounded-lg px-2.5 py-1 text-xs font-bold transition {{ $r === $round ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
                     >
                         {{ $r }}

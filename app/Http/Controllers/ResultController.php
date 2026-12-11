@@ -57,11 +57,12 @@ class ResultController extends Controller
         ));
     }
 
-    public function round(int $round): View
+    public function round(int $round, string $season): View
     {
         LeagueMatch::autoFinishElapsedMatches();
 
         $rounds = LeagueMatch::query()
+            ->where('season', $season)
             ->select('round')
             ->distinct()
             ->orderBy('round')
@@ -70,12 +71,13 @@ class ResultController extends Controller
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
             ->where('round', $round)
+            ->where('season', $season)
             ->orderByUpcomingFirst()
             ->get();
 
         abort_if($matches->isEmpty() && ! $rounds->contains($round), 404);
 
-        return view('results.round', compact('round', 'matches', 'rounds'));
+        return view('results.round', compact('round', 'season', 'matches', 'rounds'));
     }
 
     public function standings(StandingsService $standingsService): View

@@ -292,7 +292,7 @@ class AdminTest extends TestCase
         $scorerEditUrl = route('admin.scorers.edit', $scorer);
 
         // Guests must not see admin edit links
-        $this->get('/standings')->assertOk()->assertDontSee($standingsEditUrl, false);
+        $this->get(route('standings.index'))->assertOk()->assertDontSee($standingsEditUrl, false);
         $this->get(route('matches.show', $match))->assertOk()->assertDontSee($matchEditUrl, false);
         $this->get('/clubs')->assertOk()->assertDontSee($clubEditUrl, false);
         $this->get("/clubs/{$club->slug}")->assertOk()->assertDontSee($clubEditUrl, false);
@@ -304,7 +304,7 @@ class AdminTest extends TestCase
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
         $this->actingAs($admin);
 
-        $this->get('/standings')->assertOk()->assertSee($standingsEditUrl, false);
+        $this->get(route('standings.index'))->assertOk()->assertSee($standingsEditUrl, false);
         $this->get(route('matches.show', $match))->assertOk()->assertSee($matchEditUrl, false);
         $this->get('/clubs')->assertOk()->assertSee($clubEditUrl, false);
         $this->get("/clubs/{$club->slug}")->assertOk()->assertSee($clubEditUrl, false);

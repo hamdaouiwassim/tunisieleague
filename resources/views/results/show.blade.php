@@ -27,7 +27,7 @@
         <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span class="font-bold text-slate-700">
                 {{ __('messages.league_name') }} •
-                <a href="{{ route('rounds.show', ['round' => $match->round]) }}" class="text-red-700 hover:underline">
+                <a href="{{ route('rounds.show', ['round' => $match->round, 'season' => $match->season ?: \App\Models\SiteSetting::currentSeason()]) }}" class="text-red-700 hover:underline">
                     {{ __('messages.results.round_label', ['round' => $match->round]) }}
                 </a>
             </span>

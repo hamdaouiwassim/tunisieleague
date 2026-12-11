@@ -19,6 +19,7 @@ use App\Http\Controllers\ResultController;
 use App\Http\Controllers\ScorerController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TransferController;
+use App\Models\SiteSetting;
 use Illuminate\Support\Facades\Route;
 
 // Administration Routes
@@ -66,8 +67,20 @@ Route::middleware('set.locale')->group(function () {
     Route::get('/news', [NewsController::class, 'index'])->name('news.index');
     Route::get('/news/{slug}', [NewsController::class, 'show'])->name('news.show');
     Route::get('/results', [ResultController::class, 'index'])->name('results.index');
-    Route::get('/rounds/{round}', [ResultController::class, 'round'])->whereNumber('round')->name('rounds.show');
-    Route::get('/standings', [ResultController::class, 'standings'])->name('standings.index');
+    Route::get('/tunisia-league-round-{round}-{season}', [ResultController::class, 'round'])
+        ->where([
+            'round' => '[0-9]+',
+            'season' => '[0-9]{4}-[0-9]{4}',
+        ])
+        ->name('rounds.show');
+    Route::get('/rounds/{round}', function (int $round) {
+        return redirect()->route('rounds.show', [
+            'round' => $round,
+            'season' => SiteSetting::currentSeason(),
+        ], 301);
+    })->whereNumber('round');
+    Route::get('/Tunisian-League-Professional-1-standing', [ResultController::class, 'standings'])->name('standings.index');
+    Route::redirect('/standings', '/Tunisian-League-Professional-1-standing', 301);
     Route::get('/matches/{match}', [ResultController::class, 'show'])->name('matches.show');
     Route::get('/matches/{match}/events', [ResultController::class, 'events'])->name('matches.events');
     Route::get('/scorers', [ScorerController::class, 'index'])->name('scorers.index');

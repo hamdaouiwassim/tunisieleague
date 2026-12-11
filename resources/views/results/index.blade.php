@@ -76,7 +76,7 @@
             <x-match-section
                 :title="__('messages.results.current_round_matches')"
                 :badge="$currentRound ? __('messages.results.round_label', ['round' => $currentRound]) : null"
-                :badge-url="$currentRound ? route('rounds.show', ['round' => $currentRound]) : null"
+                :badge-url="$currentRound ? route('rounds.show', ['round' => $currentRound, 'season' => \App\Models\SiteSetting::currentSeason()]) : null"
                 :matches="$currentRoundMatches"
                 :empty-message="__('messages.results.empty_current_round')"
                 accent="red"
@@ -92,7 +92,7 @@
             <x-match-section
                 :title="__('messages.results.last_round_matches')"
                 :badge="$lastRound ? __('messages.results.round_label', ['round' => $lastRound]) : null"
-                :badge-url="$lastRound ? route('rounds.show', ['round' => $lastRound]) : null"
+                :badge-url="$lastRound ? route('rounds.show', ['round' => $lastRound, 'season' => \App\Models\SiteSetting::currentSeason()]) : null"
                 :matches="$lastRoundMatches"
                 :empty-message="__('messages.results.empty_last_round')"
             />

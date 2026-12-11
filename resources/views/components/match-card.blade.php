@@ -7,7 +7,7 @@
 
 <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300">
     <div class="mb-3 flex items-center justify-between gap-2 text-xs text-slate-500">
-        <a href="{{ route('rounds.show', ['round' => $match->round]) }}" class="font-medium hover:text-red-700 hover:underline">{{ __('messages.results.round_label', ['round' => $match->round]) }}</a>
+        <a href="{{ route('rounds.show', ['round' => $match->round, 'season' => $match->season ?: \App\Models\SiteSetting::currentSeason()]) }}" class="font-medium hover:text-red-700 hover:underline">{{ __('messages.results.round_label', ['round' => $match->round]) }}</a>
         @if ($isLive)
             <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 font-semibold text-red-700">
                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600"></span>

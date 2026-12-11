@@ -6,6 +6,7 @@ use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Models\NewsArticle;
+use App\Models\SiteSetting;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
@@ -54,13 +55,15 @@ class SitemapController extends Controller
             });
 
         LeagueMatch::query()
-            ->selectRaw('round, MAX(updated_at) as last_updated')
-            ->groupBy('round')
+            ->selectRaw('round, season, MAX(updated_at) as last_updated')
+            ->groupBy('round', 'season')
+            ->orderBy('season')
             ->orderBy('round')
             ->get()
             ->each(function ($row) use ($urls): void {
+                $season = $row->season ?: SiteSetting::currentSeason();
                 $urls->push([
-                    'loc' => route('rounds.show', ['round' => $row->round]),
+                    'loc' => route('rounds.show', ['round' => $row->round, 'season' => $season]),
                     'lastmod' => $row->last_updated ? Carbon::parse($row->last_updated)->toAtomString() : null,
                     'changefreq' => 'daily',
                     'priority' => '0.7',

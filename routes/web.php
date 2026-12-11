@@ -17,6 +17,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ResultController;
 use App\Http\Controllers\ScorerController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
@@ -77,4 +78,5 @@ Route::middleware('set.locale')->group(function () {
     Route::get('/about', [PageController::class, 'about'])->name('pages.about');
     Route::get('/privacy', [PageController::class, 'privacy'])->name('pages.privacy');
     Route::get('/terms', [PageController::class, 'terms'])->name('pages.terms');
+    Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 });

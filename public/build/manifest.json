@@ -6,13 +6,61 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-fmmHSb3t.css",
+    "file": "assets/app-cVRcmGEb.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
     "names": [
       "app.css"
     ]
+  },
+  "resources/fonts/cairo/cairo-1.woff2": {
+    "file": "assets/cairo-1-BW4_w4rE.woff2",
+    "src": "resources/fonts/cairo/cairo-1.woff2"
+  },
+  "resources/fonts/cairo/cairo-10.woff2": {
+    "file": "assets/cairo-1-BW4_w4rE.woff2",
+    "src": "resources/fonts/cairo/cairo-1.woff2"
+  },
+  "resources/fonts/cairo/cairo-11.woff2": {
+    "file": "assets/cairo-2-BzTkPeNP.woff2",
+    "src": "resources/fonts/cairo/cairo-11.woff2"
+  },
+  "resources/fonts/cairo/cairo-12.woff2": {
+    "file": "assets/cairo-3-Br-HIwGC.woff2",
+    "src": "resources/fonts/cairo/cairo-12.woff2"
+  },
+  "resources/fonts/cairo/cairo-2.woff2": {
+    "file": "assets/cairo-2-BzTkPeNP.woff2",
+    "src": "resources/fonts/cairo/cairo-11.woff2"
+  },
+  "resources/fonts/cairo/cairo-3.woff2": {
+    "file": "assets/cairo-3-Br-HIwGC.woff2",
+    "src": "resources/fonts/cairo/cairo-12.woff2"
+  },
+  "resources/fonts/cairo/cairo-4.woff2": {
+    "file": "assets/cairo-1-BW4_w4rE.woff2",
+    "src": "resources/fonts/cairo/cairo-1.woff2"
+  },
+  "resources/fonts/cairo/cairo-5.woff2": {
+    "file": "assets/cairo-2-BzTkPeNP.woff2",
+    "src": "resources/fonts/cairo/cairo-11.woff2"
+  },
+  "resources/fonts/cairo/cairo-6.woff2": {
+    "file": "assets/cairo-3-Br-HIwGC.woff2",
+    "src": "resources/fonts/cairo/cairo-12.woff2"
+  },
+  "resources/fonts/cairo/cairo-7.woff2": {
+    "file": "assets/cairo-1-BW4_w4rE.woff2",
+    "src": "resources/fonts/cairo/cairo-1.woff2"
+  },
+  "resources/fonts/cairo/cairo-8.woff2": {
+    "file": "assets/cairo-2-BzTkPeNP.woff2",
+    "src": "resources/fonts/cairo/cairo-11.woff2"
+  },
+  "resources/fonts/cairo/cairo-9.woff2": {
+    "file": "assets/cairo-3-Br-HIwGC.woff2",
+    "src": "resources/fonts/cairo/cairo-12.woff2"
   },
   "resources/js/app.js": {
     "file": "assets/app-s-bO6EN0.js",

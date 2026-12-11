@@ -64,12 +64,14 @@
         @endif
     @else
         <div class="mb-10">
-            <x-match-section
-                :title="__('messages.results.today_matches')"
-                :matches="$todayMatches"
-                :empty-message="__('messages.results.empty_today')"
-                accent="red"
-            />
+            @if ($todayMatches->isNotEmpty())
+                <x-match-section
+                    :title="__('messages.results.today_matches')"
+                    :matches="$todayMatches"
+                    :empty-message="__('messages.results.empty_today')"
+                    accent="red"
+                />
+            @endif
 
             <x-match-section
                 :title="__('messages.results.current_round_matches')"

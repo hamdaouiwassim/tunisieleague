@@ -134,6 +134,17 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertDontSee('مباريات اليوم')
             ->assertSee('الجولة 13');
+
+        \App\Models\LeagueMatch::whereDate('kickoff_at', today())
+            ->update(['kickoff_at' => now()->addDays(10)]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('مباريات اليوم');
+
+        $this->get('/results')
+            ->assertOk()
+            ->assertDontSee('مباريات اليوم');
     }
 
     public function test_dates_are_displayed_in_arabic_month_names(): void
@@ -408,5 +419,38 @@ class TunisianLeagueTest extends TestCase
         $this->get(route('rounds.show', ['round' => 50]))
             ->assertOk()
             ->assertSeeInOrder(['ملعب المنزه', 'ملعب رادس']);
+    }
+
+    public function test_dynamic_sitemap_returns_valid_xml_with_public_urls(): void
+    {
+        $club = \App\Models\Club::firstOrFail();
+        $article = \App\Models\NewsArticle::published()->firstOrFail();
+        $match = \App\Models\LeagueMatch::firstOrFail();
+
+        $draft = \App\Models\NewsArticle::create([
+            'slug' => 'draft-secret-article',
+            'category' => 'club_news',
+            'status' => 'draft',
+            'author_name' => 'Admin',
+            'published_at' => now(),
+            'title' => ['ar' => 'مسودة سرية'],
+            'excerpt' => ['ar' => 'مقتطف'],
+            'body' => ['ar' => '<p>نص</p>'],
+        ]);
+
+        $response = $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=utf-8')
+            ->assertSee('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', false)
+            ->assertSee(route('home'), false)
+            ->assertSee(route('standings.index'), false)
+            ->assertSee(route('clubs.show', ['slug' => $club->slug]), false)
+            ->assertSee(route('news.show', ['slug' => $article->slug]), false)
+            ->assertSee(route('rounds.show', ['round' => $match->round]), false)
+            ->assertSee(route('matches.show', $match), false)
+            ->assertDontSee($draft->slug, false);
+
+        $xml = simplexml_load_string($response->getContent());
+        $this->assertNotFalse($xml);
     }
 }

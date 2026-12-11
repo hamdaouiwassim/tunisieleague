@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'screens/main_shell.dart';
+import 'theme/app_theme.dart';
+
+void main() {
+  runApp(const TunisieLeagueApp());
+}
+
+class TunisieLeagueApp extends StatelessWidget {
+  const TunisieLeagueApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'TunisieLeague',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      locale: const Locale('ar', 'TN'),
+      supportedLocales: const [Locale('ar', 'TN')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const MainShell(),
+    );
+  }
+}

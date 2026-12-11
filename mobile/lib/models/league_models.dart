@@ -1,0 +1,291 @@
+class Club {
+  final int id;
+  final String slug;
+  final String shortName;
+  final String name;
+  final String city;
+  final String stadium;
+  final int? foundedYear;
+  final int titlesCount;
+  final String? primaryColor;
+  final String? secondaryColor;
+  final String? logoUrl;
+
+  Club({
+    required this.id,
+    required this.slug,
+    required this.shortName,
+    required this.name,
+    required this.city,
+    required this.stadium,
+    this.foundedYear,
+    this.titlesCount = 0,
+    this.primaryColor,
+    this.secondaryColor,
+    this.logoUrl,
+  });
+
+  factory Club.fromJson(Map<String, dynamic> json) => Club(
+        id: json['id'] ?? 0,
+        slug: json['slug'] ?? '',
+        shortName: json['short_name'] ?? '',
+        name: json['name'] ?? '',
+        city: json['city'] ?? '',
+        stadium: json['stadium'] ?? '',
+        foundedYear: json['founded_year'],
+        titlesCount: json['titles_count'] ?? 0,
+        primaryColor: json['primary_color'],
+        secondaryColor: json['secondary_color'],
+        logoUrl: json['logo_url'],
+      );
+}
+
+class NewsArticle {
+  final int id;
+  final String slug;
+  final String category;
+  final String title;
+  final String excerpt;
+  final String authorName;
+  final int readingMinutes;
+  final bool isFeatured;
+  final String? thumbnailUrl;
+  final String? publishedLabel;
+  final String? bodyText;
+  final Club? club;
+
+  NewsArticle({
+    required this.id,
+    required this.slug,
+    required this.category,
+    required this.title,
+    required this.excerpt,
+    required this.authorName,
+    required this.readingMinutes,
+    this.isFeatured = false,
+    this.thumbnailUrl,
+    this.publishedLabel,
+    this.bodyText,
+    this.club,
+  });
+
+  factory NewsArticle.fromJson(Map<String, dynamic> json) => NewsArticle(
+        id: json['id'] ?? 0,
+        slug: json['slug'] ?? '',
+        category: json['category'] ?? 'club_news',
+        title: json['title'] ?? '',
+        excerpt: json['excerpt'] ?? '',
+        authorName: json['author_name'] ?? '',
+        readingMinutes: json['reading_minutes'] ?? 1,
+        isFeatured: json['is_featured'] ?? false,
+        thumbnailUrl: json['thumbnail_url'],
+        publishedLabel: json['published_label'],
+        bodyText: json['body_text'],
+        club: json['club'] != null ? Club.fromJson(json['club']) : null,
+      );
+}
+
+class MatchScorerItem {
+  final String player;
+  final dynamic minute;
+  final String team;
+
+  MatchScorerItem({required this.player, this.minute, required this.team});
+
+  factory MatchScorerItem.fromJson(Map<String, dynamic> json) => MatchScorerItem(
+        player: json['player'] ?? '',
+        minute: json['minute'],
+        team: json['team'] ?? 'home',
+      );
+}
+
+class LeagueMatch {
+  final int id;
+  final String slug;
+  final String season;
+  final int round;
+  final String status;
+  final String? matchPhase;
+  final int? currentMinute;
+  final int? homeScore;
+  final int? awayScore;
+  final String venue;
+  final String? kickoffLabel;
+  final Club? homeClub;
+  final Club? awayClub;
+  final List<MatchScorerItem> scorers;
+  final String? manOfTheMatch;
+
+  LeagueMatch({
+    required this.id,
+    required this.slug,
+    required this.season,
+    required this.round,
+    required this.status,
+    this.matchPhase,
+    this.currentMinute,
+    this.homeScore,
+    this.awayScore,
+    required this.venue,
+    this.kickoffLabel,
+    this.homeClub,
+    this.awayClub,
+    this.scorers = const [],
+    this.manOfTheMatch,
+  });
+
+  factory LeagueMatch.fromJson(Map<String, dynamic> json) => LeagueMatch(
+        id: json['id'] ?? 0,
+        slug: json['slug'] ?? '',
+        season: json['season'] ?? '',
+        round: json['round'] ?? 1,
+        status: json['status'] ?? 'scheduled',
+        matchPhase: json['match_phase'],
+        currentMinute: json['current_minute'],
+        homeScore: json['home_score'],
+        awayScore: json['away_score'],
+        venue: json['venue'] ?? '',
+        kickoffLabel: json['kickoff_label'],
+        homeClub: json['home_club'] != null ? Club.fromJson(json['home_club']) : null,
+        awayClub: json['away_club'] != null ? Club.fromJson(json['away_club']) : null,
+        scorers: (json['scorers'] as List<dynamic>? ?? [])
+            .map((e) => MatchScorerItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        manOfTheMatch: json['man_of_the_match'],
+      );
+}
+
+class StandingRow {
+  final int position;
+  final int played;
+  final int won;
+  final int drawn;
+  final int lost;
+  final int gf;
+  final int ga;
+  final int gd;
+  final int points;
+  final List<String> form;
+  final Club club;
+
+  StandingRow({
+    required this.position,
+    required this.played,
+    required this.won,
+    required this.drawn,
+    required this.lost,
+    required this.gf,
+    required this.ga,
+    required this.gd,
+    required this.points,
+    required this.form,
+    required this.club,
+  });
+
+  factory StandingRow.fromJson(Map<String, dynamic> json) => StandingRow(
+        position: json['position'] ?? 0,
+        played: json['played'] ?? 0,
+        won: json['won'] ?? 0,
+        drawn: json['drawn'] ?? 0,
+        lost: json['lost'] ?? 0,
+        gf: json['gf'] ?? 0,
+        ga: json['ga'] ?? 0,
+        gd: json['gd'] ?? 0,
+        points: json['points'] ?? 0,
+        form: (json['form'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
+        club: Club.fromJson(json['club'] as Map<String, dynamic>),
+      );
+}
+
+class ScorerItem {
+  final int id;
+  final String playerName;
+  final String? playerSlug;
+  final int goals;
+  final int assists;
+  final int matchesPlayed;
+  final String? photoUrl;
+  final Club? club;
+
+  ScorerItem({
+    required this.id,
+    required this.playerName,
+    this.playerSlug,
+    required this.goals,
+    required this.assists,
+    required this.matchesPlayed,
+    this.photoUrl,
+    this.club,
+  });
+
+  factory ScorerItem.fromJson(Map<String, dynamic> json) => ScorerItem(
+        id: json['id'] ?? 0,
+        playerName: json['player_name'] ?? '',
+        playerSlug: json['player_slug'],
+        goals: json['goals'] ?? 0,
+        assists: json['assists'] ?? 0,
+        matchesPlayed: json['matches_played'] ?? 0,
+        photoUrl: json['photo_url'],
+        club: json['club'] != null ? Club.fromJson(json['club']) : null,
+      );
+}
+
+class TransferItem {
+  final int id;
+  final String playerName;
+  final String fromClub;
+  final String toClub;
+  final String fee;
+  final String status;
+  final String? announcedAt;
+
+  TransferItem({
+    required this.id,
+    required this.playerName,
+    required this.fromClub,
+    required this.toClub,
+    required this.fee,
+    required this.status,
+    this.announcedAt,
+  });
+
+  factory TransferItem.fromJson(Map<String, dynamic> json) => TransferItem(
+        id: json['id'] ?? 0,
+        playerName: json['player_name'] ?? '',
+        fromClub: json['from_club'] ?? '',
+        toClub: json['to_club'] ?? '',
+        fee: json['fee'] ?? '',
+        status: json['status'] ?? 'official',
+        announcedAt: json['announced_at'],
+      );
+}
+
+class ClubMemberItem {
+  final int id;
+  final String? slug;
+  final String name;
+  final String role;
+  final int? squadNumber;
+  final String? nationality;
+  final String? photoUrl;
+
+  ClubMemberItem({
+    required this.id,
+    this.slug,
+    required this.name,
+    required this.role,
+    this.squadNumber,
+    this.nationality,
+    this.photoUrl,
+  });
+
+  factory ClubMemberItem.fromJson(Map<String, dynamic> json) => ClubMemberItem(
+        id: json['id'] ?? 0,
+        slug: json['slug'],
+        name: json['name'] ?? '',
+        role: json['role'] ?? '',
+        squadNumber: json['squad_number'],
+        nationality: json['nationality'],
+        photoUrl: json['photo_url'],
+      );
+}

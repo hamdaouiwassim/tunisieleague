@@ -35,7 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _future = _api.fetchHome();
   }
 
-  void _reload() => setState(() => _future = _api.fetchHome());
+  void _reload() {
+    if (!mounted) return;
+    setState(() => _future = _api.fetchHome());
+  }
 
   @override
   Widget build(BuildContext context) {

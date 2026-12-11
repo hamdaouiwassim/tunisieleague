@@ -3,7 +3,7 @@ import '../models/league_models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
-import '../widgets/club_badge.dart';
+import '../widgets/player_avatar.dart';
 
 class PlayerDetailScreen extends StatefulWidget {
   final String slug;
@@ -51,7 +51,11 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                 ),
                 child: Row(
                   children: [
-                    ClubBadge(club: club, size: 48),
+                    PlayerAvatar(
+                      photoUrl: p['photo_url'] as String?,
+                      squadNumber: (p['squad_number'] as num?)?.toInt(),
+                      size: 56,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(

@@ -3,7 +3,7 @@ import '../models/league_models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
-import '../widgets/club_badge.dart';
+import '../widgets/player_avatar.dart';
 import 'player_detail_screen.dart';
 
 class ScorersScreen extends StatefulWidget {
@@ -51,7 +51,11 @@ class _ScorersScreenState extends State<ScorersScreen> {
                   onTap: s.playerSlug != null
                       ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerDetailScreen(slug: s.playerSlug!)))
                       : null,
-                  leading: ClubBadge(club: s.club, size: 34),
+                  leading: PlayerAvatar(
+                    photoUrl: s.photoUrl,
+                    squadNumber: i + 1,
+                    size: 40,
+                  ),
                   title: Text('${i + 1}. ${s.playerName}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                   subtitle: Text('${s.club?.name ?? ''} • تمريرات حاسمة: ${s.assists}', style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
                   trailing: Container(

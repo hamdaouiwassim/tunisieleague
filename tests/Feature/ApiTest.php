@@ -83,5 +83,37 @@ class ApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('player.slug', $player->slug)
             ->assertJsonStructure(['player', 'current_season', 'season_stats', 'career_stats']);
+
+        $this->getJson("/api/v1/notifications/feed?club_ids={$club->id}&match_ids={$match->id}")
+            ->assertOk()
+            ->assertJsonStructure(['news', 'matches', 'results', 'commentary']);
+
+        $matchPlayer = ClubMember::where('member_type', 'player')
+            ->whereIn('club_id', [$match->home_club_id, $match->away_club_id])
+            ->first();
+
+        if ($matchPlayer) {
+            $this->postJson("/api/v1/matches/{$match->slug}/motm-vote", [
+                'club_member_id' => $matchPlayer->id,
+                'device_id' => 'test-android-device-1',
+            ])
+                ->assertOk()
+                ->assertJsonPath('motm_votes.total_votes', 1)
+                ->assertJsonPath('motm_votes.user_vote_member_id', $matchPlayer->id);
+
+            $otherPlayer = ClubMember::where('member_type', 'player')
+                ->whereIn('club_id', [$match->home_club_id, $match->away_club_id])
+                ->where('id', '!=', $matchPlayer->id)
+                ->first();
+
+            if ($otherPlayer) {
+                $this->postJson("/api/v1/matches/{$match->slug}/motm-vote", [
+                    'club_member_id' => $otherPlayer->id,
+                    'device_id' => 'test-android-device-1',
+                ])
+                    ->assertStatus(409)
+                    ->assertJsonPath('motm_votes.user_vote_member_id', $matchPlayer->id);
+            }
+        }
     }
 }

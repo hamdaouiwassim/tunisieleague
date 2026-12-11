@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../models/league_models.dart';
 import '../services/api_service.dart';
+import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
 import '../widgets/club_badge.dart';
+import '../widgets/player_avatar.dart';
 import 'club_detail_screen.dart';
+import 'player_detail_screen.dart';
 
 class MatchDetailScreen extends StatefulWidget {
   final String slug;
@@ -16,20 +19,51 @@ class MatchDetailScreen extends StatefulWidget {
 
 class _MatchDetailScreenState extends State<MatchDetailScreen> {
   final _api = ApiService();
+  final _favs = FavoritesService.instance;
   late Future<Map<String, dynamic>> _future;
+  int? _matchId;
+  int _selectedSquadTab = 0;
+  String? _deviceId;
+  Map<String, dynamic>? _motmVotesOverride;
+  bool _votingMotm = false;
+  bool _showAllMotmCandidates = false;
 
   @override
   void initState() {
     super.initState();
-    _future = _api.fetchMatchDetail(widget.slug);
+    _future = _loadMatch();
   }
 
-  void _reload() => setState(() => _future = _api.fetchMatchDetail(widget.slug));
+  Future<Map<String, dynamic>> _loadMatch() async {
+    _deviceId ??= await _favs.getOrCreateDeviceId();
+    return _api.fetchMatchDetail(widget.slug, deviceId: _deviceId);
+  }
+
+  void _reload() => setState(() {
+        _motmVotesOverride = null;
+        _future = _loadMatch();
+      });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تفاصيل المباراة', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        title: const Text('تفاصيل المباراة', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          if (_matchId != null)
+            IconButton(
+              tooltip: 'مفضلة المباراة',
+              onPressed: () async {
+                await _favs.toggleMatch(_matchId!);
+                if (mounted) setState(() {});
+              },
+              icon: Icon(
+                _favs.isMatchFavorite(_matchId!) ? Icons.star_rounded : Icons.star_outline_rounded,
+                color: _favs.isMatchFavorite(_matchId!) ? AppColors.red600 : AppColors.slate600,
+              ),
+            ),
+        ],
+      ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snapshot) {
@@ -38,7 +72,16 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
 
           final raw = snapshot.data!['match'] as Map<String, dynamic>;
           final match = LeagueMatch.fromJson(raw);
+          if (_matchId != match.id) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) setState(() => _matchId = match.id);
+            });
+          }
           final events = raw['events'] as List<dynamic>? ?? [];
+          final stats = raw['stats'] as Map<String, dynamic>?;
+          final homeSquad = raw['home_squad'] as Map<String, dynamic>?;
+          final awaySquad = raw['away_squad'] as Map<String, dynamic>?;
+          final motmVotes = _motmVotesOverride ?? (raw['motm_votes'] as Map<String, dynamic>?);
           final isFinishedOrLive = match.status == 'finished' || match.status == 'live';
 
           return RefreshIndicator(
@@ -56,9 +99,32 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                   ),
                   child: Column(
                     children: [
-                      Text(
-                        'الجولة ${match.round} • ${match.kickoffLabel ?? ''}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'الجولة ${match.round} • ${match.kickoffLabel ?? ''}',
+                            style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                          ),
+                          if (match.status == 'live') ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.red50,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                switch (match.matchPhase) {
+                                  'halftime' => "استراحة (45')",
+                                  'second_half' => "الشوط الثاني ${match.currentMinute ?? 46}'",
+                                  _ => "الشوط الأول ${match.currentMinute ?? 1}'",
+                                },
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.red700),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 16),
                       Row(
@@ -117,9 +183,54 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                         const SizedBox(height: 12),
                         Text(match.venue, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
                       ],
+                      if (match.manOfTheMatch != null && match.manOfTheMatch!.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: AppColors.amber100,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '⭐ رجل المباراة: ${match.manOfTheMatch}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.amber800),
+                          ),
+                        ),
+                      ],
+                      if (match.scorers.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.center,
+                          children: match.scorers.map((s) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceMuted,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                "⚽ ${s.player} (${s.minute ?? ''}')",
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate700),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
                     ],
                   ),
                 ),
+                const SizedBox(height: 18),
+                _buildStatsSection(stats),
+                if (isFinishedOrLive && motmVotes != null) ...[
+                  const SizedBox(height: 18),
+                  _buildMotmVoteSection(motmVotes),
+                ],
+                if (_hasSquad(homeSquad) || _hasSquad(awaySquad)) ...[
+                  const SizedBox(height: 18),
+                  _buildLineupsSection(match, homeSquad, awaySquad),
+                ],
                 if (events.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   const Text(
@@ -127,57 +238,516 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900),
                   ),
                   const SizedBox(height: 10),
-                  ...events.map((ev) {
-                    final e = ev as Map<String, dynamic>;
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.slate900,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${e['minute'] ?? ''}',
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text('${e['icon'] ?? ''}', style: const TextStyle(fontSize: 16)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${e['player_name'] ?? e['label'] ?? ''}',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                                ),
-                                if ((e['description'] ?? '').toString().isNotEmpty)
-                                  Text(
-                                    '${e['description']}',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.slate500),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
+                  ..._buildHalfGroupedEvents(events),
                 ],
               ],
             ),
           );
         },
+      ),
+    );
+  }
+
+  static const _statsLabels = <String, String>{
+    'possession': 'الاستحواذ (%)',
+    'shots': 'التسديدات',
+    'shots_on_target': 'التسديدات على المرمى',
+    'corners': 'الركنيات',
+    'fouls': 'الأخطاء',
+    'offsides': 'التسلل',
+    'yellow_cards': 'البطاقات الصفراء',
+    'red_cards': 'البطاقات الحمراء',
+  };
+
+  Widget _buildStatsSection(Map<String, dynamic>? stats) {
+    final entries = <Widget>[];
+    if (stats != null) {
+      for (final item in _statsLabels.entries) {
+        final pair = stats[item.key];
+        if (pair is! Map) continue;
+        final h = (pair['home'] as num?)?.toInt() ?? 0;
+        final a = (pair['away'] as num?)?.toInt() ?? 0;
+        final total = h + a;
+        final hPct = total > 0 ? (h / total) : 0.5;
+        final isPct = item.key == 'possession';
+
+        entries.add(Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('$h${isPct ? '%' : ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                  Text(item.value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate600)),
+                  Text('$a${isPct ? '%' : ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: SizedBox(
+                  height: 8,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: (hPct * 100).round().clamp(1, 99),
+                        child: Container(color: AppColors.red600),
+                      ),
+                      Expanded(
+                        flex: (100 - (hPct * 100).round()).clamp(1, 99),
+                        child: Container(color: AppColors.slate900),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ));
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('إحصائيات المباراة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+          const SizedBox(height: 14),
+          if (entries.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('لا توجد إحصائيات مسجلة لهذه المباراة بعد.', style: TextStyle(fontSize: 13, color: AppColors.slate500)),
+              ),
+            )
+          else
+            ...entries,
+        ],
+      ),
+    );
+  }
+
+  bool _hasSquad(Map<String, dynamic>? squad) {
+    if (squad == null) return false;
+    final starters = squad['starters'] as List<dynamic>? ?? [];
+    final subs = squad['substitutes'] as List<dynamic>? ?? [];
+    return starters.isNotEmpty || subs.isNotEmpty;
+  }
+
+  Widget _buildLineupsSection(LeagueMatch match, Map<String, dynamic>? homeSquad, Map<String, dynamic>? awaySquad) {
+    final hasHome = _hasSquad(homeSquad);
+    final hasAway = _hasSquad(awaySquad);
+    final showAway = (_selectedSquadTab == 1 && hasAway) || !hasHome;
+    final activeSquad = showAway ? awaySquad! : homeSquad!;
+    final activeTeamName = showAway ? (match.awayClub?.name ?? '') : (match.homeClub?.name ?? '');
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('تشكيلة الفريقين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+          const SizedBox(height: 12),
+          if (hasHome && hasAway) ...[
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _squadTabButton(
+                      label: match.homeClub?.name ?? 'المضيف',
+                      selected: !showAway,
+                      onTap: () => setState(() => _selectedSquadTab = 0),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: _squadTabButton(
+                      label: match.awayClub?.name ?? 'الضيف',
+                      selected: showAway,
+                      onTap: () => setState(() => _selectedSquadTab = 1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, anim) {
+              final slideIn = Tween<Offset>(
+                begin: Offset(showAway ? -0.06 : 0.06, 0),
+                end: Offset.zero,
+              ).animate(anim);
+              return FadeTransition(
+                opacity: anim,
+                child: SlideTransition(position: slideIn, child: child),
+              );
+            },
+            child: KeyedSubtree(
+              key: ValueKey<bool>(showAway),
+              child: _teamSquadBlock(activeTeamName, activeSquad),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _squadTabButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: selected
+              ? const [BoxShadow(color: Color(0x0D000000), blurRadius: 4, offset: Offset(0, 1))]
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: selected ? AppColors.red700 : AppColors.slate600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _teamSquadBlock(String teamName, Map<String, dynamic> squad) {
+    final formation = (squad['formation'] ?? '').toString();
+    final starters = (squad['starters'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final subs = (squad['substitutes'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+
+    Widget playerRow(Map<String, dynamic> p) {
+      final slug = p['slug'] as String?;
+      return InkWell(
+        onTap: slug != null
+            ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerDetailScreen(slug: slug)))
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              PlayerAvatar(
+                photoUrl: p['photo_url'] as String?,
+                squadNumber: (p['squad_number'] as num?)?.toInt(),
+                size: 34,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${p['name'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    if (p['squad_number'] != null)
+                      Text('#${p['squad_number']}', style: const TextStyle(fontSize: 11, color: AppColors.red700, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              Text('${p['role'] ?? ''}', style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(teamName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.red700)),
+            if (formation.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(6)),
+                child: Text(formation, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              ),
+          ],
+        ),
+        if (starters.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          ...starters.map(playerRow),
+        ],
+        if (subs.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text('الاحتياط', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate500)),
+          ...subs.map(playerRow),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _buildHalfGroupedEvents(List<dynamic> events) {
+    int baseMinute(Map<String, dynamic> e) {
+      final raw = '${e['minute'] ?? ''}';
+      final match = RegExp(r'^(\d+)').firstMatch(raw);
+      return match != null ? int.tryParse(match.group(1)!) ?? 0 : 0;
+    }
+
+    final firstHalf = <Map<String, dynamic>>[];
+    final secondHalf = <Map<String, dynamic>>[];
+    for (final ev in events) {
+      final e = ev as Map<String, dynamic>;
+      if (baseMinute(e) > 45) {
+        secondHalf.add(e);
+      } else {
+        firstHalf.add(e);
+      }
+    }
+
+    Widget halfHeader(String title) => Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.slate700),
+            ),
+          ),
+        );
+
+    Widget eventTile(Map<String, dynamic> e) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.slate900,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${e['minute'] ?? ''}',
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text('${e['icon'] ?? ''}', style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${e['player_name'] ?? e['label'] ?? ''}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                    if ((e['description'] ?? '').toString().isNotEmpty)
+                      Text(
+                        '${e['description']}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return [
+      if (secondHalf.isNotEmpty) ...[
+        halfHeader('الشوط الثاني'),
+        ...secondHalf.map(eventTile),
+      ],
+      if (firstHalf.isNotEmpty) ...[
+        halfHeader('الشوط الأول'),
+        ...firstHalf.map(eventTile),
+      ],
+    ];
+  }
+
+  Future<void> _submitMotmVote(int memberId) async {
+    if (_votingMotm) return;
+    setState(() => _votingMotm = true);
+    try {
+      final deviceId = _deviceId ?? await _favs.getOrCreateDeviceId();
+      _deviceId = deviceId;
+      final res = await _api.voteManOfTheMatch(
+        widget.slug,
+        clubMemberId: memberId,
+        deviceId: deviceId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _motmVotesOverride = res['motm_votes'] as Map<String, dynamic>?;
+        _votingMotm = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تسجيل تصويتك لرجل المباراة بنجاح')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _votingMotm = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر تسجيل التصويت. حاول مجدداً.')),
+      );
+    }
+  }
+
+  Widget _buildMotmVoteSection(Map<String, dynamic> motmVotes) {
+    final totalVotes = (motmVotes['total_votes'] as num?)?.toInt() ?? 0;
+    final userVoteId = (motmVotes['user_vote_member_id'] as num?)?.toInt();
+    final allCandidates = (motmVotes['candidates'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    if (allCandidates.isEmpty) return const SizedBox.shrink();
+
+    final visibleCandidates = _showAllMotmCandidates ? allCandidates : allCandidates.take(5).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'اختر رجل المباراة',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: AppColors.red50, borderRadius: BorderRadius.circular(999)),
+                child: Text(
+                  '$totalVotes صوت',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.red700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (userVoteId != null)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Text(
+                'تم تسجيل اختيارك لرجل المباراة (لا يمكن التغيير بعد التصويت)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.emerald700),
+              ),
+            ),
+          ...visibleCandidates.map((c) {
+            final id = (c['id'] as num?)?.toInt() ?? 0;
+            final pct = (c['percentage'] as num?)?.toInt() ?? 0;
+            final votes = (c['votes'] as num?)?.toInt() ?? 0;
+            final isSelected = userVoteId == id;
+
+            return InkWell(
+              onTap: (_votingMotm || userVoteId != null) ? null : () => _submitMotmVote(id),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.red50 : AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: isSelected ? AppColors.red600 : AppColors.border),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        PlayerAvatar(
+                          photoUrl: c['photo_url'] as String?,
+                          squadNumber: (c['squad_number'] as num?)?.toInt(),
+                          size: 36,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${c['name'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                              Text('${c['club_name'] ?? ''}', style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '$pct% ($votes)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isSelected ? AppColors.red700 : AppColors.slate700,
+                          ),
+                        ),
+                        if (isSelected) ...[
+                          const SizedBox(width: 6),
+                          const Icon(Icons.check_circle_rounded, size: 18, color: AppColors.red600),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: pct / 100.0,
+                        minHeight: 5,
+                        backgroundColor: AppColors.surfaceMuted,
+                        color: isSelected ? AppColors.red600 : AppColors.slate900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+          if (allCandidates.length > 5)
+            Center(
+              child: TextButton(
+                onPressed: () => setState(() => _showAllMotmCandidates = !_showAllMotmCandidates),
+                child: Text(
+                  _showAllMotmCandidates ? 'عرض أقل' : 'عرض جميع اللاعبين (${allCandidates.length})',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.red700),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

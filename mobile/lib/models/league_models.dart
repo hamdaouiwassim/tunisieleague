@@ -51,6 +51,7 @@ class NewsArticle {
   final bool isFeatured;
   final String? thumbnailUrl;
   final String? publishedLabel;
+  final String? bodyHtml;
   final String? bodyText;
   final Club? club;
 
@@ -65,6 +66,7 @@ class NewsArticle {
     this.isFeatured = false,
     this.thumbnailUrl,
     this.publishedLabel,
+    this.bodyHtml,
     this.bodyText,
     this.club,
   });
@@ -80,6 +82,7 @@ class NewsArticle {
         isFeatured: json['is_featured'] ?? false,
         thumbnailUrl: json['thumbnail_url'],
         publishedLabel: json['published_label'],
+        bodyHtml: json['body_html'],
         bodyText: json['body_text'],
         club: json['club'] != null ? Club.fromJson(json['club']) : null,
       );

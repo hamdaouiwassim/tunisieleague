@@ -7,6 +7,8 @@ use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Models\LeagueScorer;
+use App\Models\MatchEvent;
+use App\Models\MatchMotmVote;
 use App\Models\NewsArticle;
 use App\Models\SiteSetting;
 use App\Models\Transfer;
@@ -209,7 +211,7 @@ class LeagueApiController extends Controller
         ]);
     }
 
-    public function matchShow(LeagueMatch $match): JsonResponse
+    public function matchShow(Request $request, LeagueMatch $match): JsonResponse
     {
         $match->autoFinishIfElapsed();
         $match->load([
@@ -264,8 +266,100 @@ class LeagueApiController extends Controller
                     'player_name' => $e->player_name,
                     'description' => $e->description,
                 ])->values(),
+                'motm_votes' => $this->buildMotmVotesPayload($match, $request->string('device_id')->toString()),
             ]),
         ]);
+    }
+
+    public function voteMotm(Request $request, LeagueMatch $match): JsonResponse
+    {
+        $validated = $request->validate([
+            'club_member_id' => ['required', 'integer', 'exists:club_members,id'],
+            'device_id' => ['required', 'string', 'max:100'],
+        ]);
+
+        $member = ClubMember::query()->findOrFail($validated['club_member_id']);
+        $squadIds = $match->squadMemberIds();
+        $belongsToMatch = in_array($member->club_id, [$match->home_club_id, $match->away_club_id], true)
+            || in_array($member->id, $squadIds, true);
+
+        abort_if(! $belongsToMatch || $member->member_type !== 'player', 422, 'اللاعب غير مرتبط بهذه المباراة.');
+
+        $existingVote = MatchMotmVote::query()
+            ->where('league_match_id', $match->id)
+            ->where('device_id', $validated['device_id'])
+            ->first();
+
+        if ($existingVote) {
+            $match->load(['homeClub', 'awayClub']);
+
+            return response()->json([
+                'message' => 'لقد قمت بالتصويت مسبقاً في هذه المباراة ولا يمكن تغييره.',
+                'motm_votes' => $this->buildMotmVotesPayload($match, $validated['device_id']),
+            ], 409);
+        }
+
+        MatchMotmVote::query()->create([
+            'league_match_id' => $match->id,
+            'device_id' => $validated['device_id'],
+            'club_member_id' => $member->id,
+        ]);
+
+        $match->load(['homeClub', 'awayClub']);
+
+        return response()->json([
+            'motm_votes' => $this->buildMotmVotesPayload($match, $validated['device_id']),
+        ]);
+    }
+
+    private function buildMotmVotesPayload(LeagueMatch $match, string $deviceId = ''): array
+    {
+        $squadIds = $match->squadMemberIds();
+        $candidatesQuery = ClubMember::query()
+            ->with('club')
+            ->where('member_type', 'player');
+
+        if ($squadIds !== []) {
+            $candidatesQuery->whereIn('id', $squadIds);
+        } else {
+            $candidatesQuery->whereIn('club_id', [$match->home_club_id, $match->away_club_id]);
+        }
+
+        $candidates = $candidatesQuery->orderBy('club_id')->orderBy('sort_order')->get();
+
+        $counts = MatchMotmVote::query()
+            ->where('league_match_id', $match->id)
+            ->selectRaw('club_member_id, COUNT(*) as total')
+            ->groupBy('club_member_id')
+            ->pluck('total', 'club_member_id');
+
+        $totalVotes = (int) $counts->sum();
+
+        $userVoteMemberId = $deviceId !== ''
+            ? MatchMotmVote::query()
+                ->where('league_match_id', $match->id)
+                ->where('device_id', $deviceId)
+                ->value('club_member_id')
+            : null;
+
+        return [
+            'total_votes' => $totalVotes,
+            'user_vote_member_id' => $userVoteMemberId ? (int) $userVoteMemberId : null,
+            'candidates' => $candidates->map(function (ClubMember $m) use ($counts, $totalVotes) {
+                $votes = (int) ($counts[$m->id] ?? 0);
+
+                return [
+                    'id' => $m->id,
+                    'slug' => $m->slug,
+                    'name' => $m->name,
+                    'squad_number' => $m->squad_number,
+                    'photo_url' => $m->photoUrl(),
+                    'club_name' => $m->club?->translate('name', 'ar'),
+                    'votes' => $votes,
+                    'percentage' => $totalVotes > 0 ? (int) round(($votes / $totalVotes) * 100) : 0,
+                ];
+            })->sortByDesc('votes')->values()->all(),
+        ];
     }
 
     public function standings(StandingsService $standingsService): JsonResponse
@@ -489,6 +583,114 @@ class LeagueApiController extends Controller
             'current_season' => $currentSeason,
             'season_stats' => $seasonStats,
             'career_stats' => $careerStats,
+        ]);
+    }
+
+    public function notificationsFeed(Request $request): JsonResponse
+    {
+        $clubIds = collect(explode(',', $request->string('club_ids')->toString()))
+            ->filter(fn ($v) => ctype_digit(trim($v)))
+            ->map(fn ($v) => (int) trim($v))
+            ->values()
+            ->all();
+
+        $matchIds = collect(explode(',', $request->string('match_ids')->toString()))
+            ->filter(fn ($v) => ctype_digit(trim($v)))
+            ->map(fn ($v) => (int) trim($v))
+            ->values()
+            ->all();
+
+        $latestNews = NewsArticle::query()
+            ->published()
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn (NewsArticle $a) => [
+                'id' => $a->id,
+                'slug' => $a->slug,
+                'title' => $a->translate('title', 'ar'),
+                'published_label' => $a->published_at?->locale('ar')->translatedFormat('j F Y'),
+            ])
+            ->values();
+
+        $latestMatches = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->latest('id')
+            ->limit(8)
+            ->get()
+            ->map(fn (LeagueMatch $m) => [
+                'id' => $m->id,
+                'slug' => $m->slug,
+                'round' => $m->round,
+                'status' => $m->status,
+                'home_club_id' => $m->home_club_id,
+                'away_club_id' => $m->away_club_id,
+                'home_name' => $m->homeClub?->translate('name', 'ar'),
+                'away_name' => $m->awayClub?->translate('name', 'ar'),
+                'home_score' => $m->home_score,
+                'away_score' => $m->away_score,
+                'kickoff_label' => $m->kickoff_at?->locale('ar')->translatedFormat('j F H:i'),
+            ])
+            ->values();
+
+        $latestResults = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->where('status', 'finished')
+            ->latest('updated_at')
+            ->limit(8)
+            ->get()
+            ->map(fn (LeagueMatch $m) => [
+                'id' => $m->id,
+                'slug' => $m->slug,
+                'round' => $m->round,
+                'home_club_id' => $m->home_club_id,
+                'away_club_id' => $m->away_club_id,
+                'home_name' => $m->homeClub?->translate('name', 'ar'),
+                'away_name' => $m->awayClub?->translate('name', 'ar'),
+                'home_score' => $m->home_score,
+                'away_score' => $m->away_score,
+            ])
+            ->values();
+
+        $commentaryQuery = MatchEvent::query()
+            ->with(['match.homeClub', 'match.awayClub', 'club'])
+            ->latest('id');
+
+        if ($clubIds !== [] || $matchIds !== []) {
+            $commentaryQuery->where(function ($q) use ($clubIds, $matchIds) {
+                if ($matchIds !== []) {
+                    $q->orWhereIn('league_match_id', $matchIds);
+                }
+                if ($clubIds !== []) {
+                    $q->orWhereIn('club_id', $clubIds)
+                        ->orWhereHas('match', function ($m) use ($clubIds) {
+                            $m->whereIn('home_club_id', $clubIds)
+                                ->orWhereIn('away_club_id', $clubIds);
+                        });
+                }
+            });
+        }
+
+        $commentary = ($clubIds === [] && $matchIds === [])
+            ? collect()
+            : $commentaryQuery->limit(15)->get()->map(fn (MatchEvent $e) => [
+                'id' => $e->id,
+                'match_id' => $e->league_match_id,
+                'match_slug' => $e->match?->slug,
+                'home_name' => $e->match?->homeClub?->translate('name', 'ar'),
+                'away_name' => $e->match?->awayClub?->translate('name', 'ar'),
+                'minute' => $e->displayMinute(false),
+                'icon' => $e->typeIcon(),
+                'label' => $e->typeLabel(),
+                'player_name' => $e->player_name,
+                'description' => $e->description,
+            ])->values();
+
+        return response()->json([
+            'news' => $latestNews,
+            'matches' => $latestMatches,
+            'results' => $latestResults,
+            'commentary' => $commentary,
         ]);
     }
 

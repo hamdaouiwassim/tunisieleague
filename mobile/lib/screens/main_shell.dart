@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
 import 'news_screen.dart';
+import 'notifications_screen.dart';
 import 'results_screen.dart';
 import 'standings_screen.dart';
 
@@ -15,6 +17,23 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  final _notifs = NotificationService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifs.addListener(_onNotifChanged);
+  }
+
+  @override
+  void dispose() {
+    _notifs.removeListener(_onNotifChanged);
+    super.dispose();
+  }
+
+  void _onNotifChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +52,38 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
+        actions: [
+          IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+            ),
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.notifications_none_rounded, color: AppColors.slate900),
+                if (_notifs.unreadCount > 0)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: AppColors.red600,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${_notifs.unreadCount}',
+                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: AppColors.border),
@@ -60,7 +111,28 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
       ),
-      body: IndexedStack(index: _index, children: screens),
+      body: Stack(
+        children: List.generate(screens.length, (i) {
+          final active = _index == i;
+          return IgnorePointer(
+            ignoring: !active,
+            child: AnimatedOpacity(
+              opacity: active ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: AnimatedSlide(
+                offset: active ? Offset.zero : const Offset(0, 0.015),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: TickerMode(
+                  enabled: active,
+                  child: screens[i],
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

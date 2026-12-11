@@ -139,7 +139,7 @@ class _NewsScreenState extends State<NewsScreen> {
                       ),
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
-                        padding: const EdgeInsets.all(14),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(14),
@@ -148,25 +148,41 @@ class _NewsScreenState extends State<NewsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              a.title,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.slate900,
+                            if (a.thumbnailUrl != null && a.thumbnailUrl!.isNotEmpty)
+                              Image.network(
+                                a.thumbnailUrl!,
+                                width: double.infinity,
+                                height: 170,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              a.excerpt,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, color: AppColors.slate600),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${a.publishedLabel ?? ''} • ${a.readingMinutes} د قراءة',
-                              style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+                            Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    a.title,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.slate900,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    a.excerpt,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13, color: AppColors.slate600),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '${a.publishedLabel ?? ''} • ${a.readingMinutes} د قراءة',
+                                    style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),

@@ -158,9 +158,11 @@ class MatchCard extends StatelessWidget {
 
   Widget _statusBadge(bool isLive, bool isFinished) {
     if (isLive) {
-      final label = match.matchPhase == 'halftime'
-          ? "استراحة (45')"
-          : "مباشر ${match.currentMinute ?? 1}'";
+      final label = switch (match.matchPhase) {
+        'halftime' => "استراحة (45')",
+        'second_half' => "الشوط الثاني ${match.currentMinute ?? 46}'",
+        _ => "الشوط الأول ${match.currentMinute ?? 1}'",
+      };
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(

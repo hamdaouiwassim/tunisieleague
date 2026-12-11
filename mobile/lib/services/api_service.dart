@@ -49,8 +49,35 @@ class ApiService {
   Future<Map<String, dynamic>> fetchRound(int round, String season) =>
       _get('/rounds/$round/$season');
 
-  Future<Map<String, dynamic>> fetchMatchDetail(String slug) =>
-      _get('/matches/${Uri.encodeComponent(slug)}');
+  Future<Map<String, dynamic>> fetchMatchDetail(String slug, {String? deviceId}) {
+    final qs = (deviceId != null && deviceId.isNotEmpty)
+        ? '?device_id=${Uri.encodeQueryComponent(deviceId)}'
+        : '';
+    return _get('/matches/${Uri.encodeComponent(slug)}$qs');
+  }
+
+  Future<Map<String, dynamic>> voteManOfTheMatch(
+    String slug, {
+    required int clubMemberId,
+    required String deviceId,
+  }) async {
+    final uri = Uri.parse('$baseUrl/matches/${Uri.encodeComponent(slug)}/motm-vote');
+    final res = await http.post(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'club_member_id': clubMemberId,
+        'device_id': deviceId,
+      }),
+    );
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    }
+    throw Exception('HTTP ${res.statusCode}');
+  }
 
   Future<List<StandingRow>> fetchStandings() async {
     final data = await _get('/standings');
@@ -88,4 +115,15 @@ class ApiService {
 
   Future<Map<String, dynamic>> fetchPlayerDetail(String slug) =>
       _get('/players/${Uri.encodeComponent(slug)}');
+
+  Future<Map<String, dynamic>> fetchNotificationsFeed({
+    Iterable<int> clubIds = const [],
+    Iterable<int> matchIds = const [],
+  }) {
+    final params = <String, String>{};
+    if (clubIds.isNotEmpty) params['club_ids'] = clubIds.join(',');
+    if (matchIds.isNotEmpty) params['match_ids'] = matchIds.join(',');
+    final qs = params.isEmpty ? '' : '?${Uri(queryParameters: params).query}';
+    return _get('/notifications/feed$qs');
+  }
 }

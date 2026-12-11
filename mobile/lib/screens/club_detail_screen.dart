@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/league_models.dart';
 import '../services/api_service.dart';
+import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
 import '../widgets/club_badge.dart';
 import '../widgets/match_card.dart';
+import '../widgets/player_avatar.dart';
 import 'match_detail_screen.dart';
 import 'player_detail_screen.dart';
 import 'round_screen.dart';
@@ -19,6 +21,7 @@ class ClubDetailScreen extends StatefulWidget {
 
 class _ClubDetailScreenState extends State<ClubDetailScreen> {
   final _api = ApiService();
+  final _favs = FavoritesService.instance;
   Club? _club;
   List<ClubMemberItem> _players = [];
   List<LeagueMatch> _matches = [];
@@ -84,7 +87,23 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_club?.name ?? 'بطاقة النادي', style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        title: Text(_club?.name ?? 'بطاقة النادي', style: const TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          if (_club != null)
+            IconButton(
+              tooltip: 'مفضلة النادي',
+              onPressed: () async {
+                await _favs.toggleClub(_club!.id);
+                if (mounted) setState(() {});
+              },
+              icon: Icon(
+                _favs.isClubFavorite(_club!.id) ? Icons.star_rounded : Icons.star_outline_rounded,
+                color: _favs.isClubFavorite(_club!.id) ? AppColors.red600 : AppColors.slate600,
+              ),
+            ),
+        ],
+      ),
       body: _loading
           ? const AsyncLoadingView()
           : (_error || _club == null)
@@ -133,9 +152,10 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                               onTap: p.slug != null
                                   ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerDetailScreen(slug: p.slug!)))
                                   : null,
-                              leading: CircleAvatar(
-                                backgroundColor: AppColors.slate900,
-                                child: Text('${p.squadNumber ?? '-'}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                              leading: PlayerAvatar(
+                                photoUrl: p.photoUrl,
+                                squadNumber: p.squadNumber,
+                                size: 40,
                               ),
                               title: Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                               subtitle: Text(p.role, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),

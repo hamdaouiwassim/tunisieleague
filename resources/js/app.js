@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const slugSource = document.querySelector('[data-slug-source]');
     const slugTarget = document.querySelector('[data-slug-target]');
     if (slugSource && slugTarget) {
-        let slugManuallyEdited = slugTarget.value.trim() !== '';
+        let slugManuallyEdited = false;
 
         slugTarget.addEventListener('input', () => {
             slugManuallyEdited = slugTarget.value.trim() !== '';

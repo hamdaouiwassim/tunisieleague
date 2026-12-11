@@ -156,8 +156,15 @@ class NewsController extends Controller
         } else {
             $validated['league_match_id'] = null;
         }
-        if (empty($validated['slug'])) {
-            $validated['slug'] = NewsArticle::generateArabicSlug($validated['title']['ar'], $article?->id);
+        $oldTitle = (string) ($article?->title['ar'] ?? '');
+        $newTitle = (string) $validated['title']['ar'];
+        $submittedSlug = trim((string) ($validated['slug'] ?? ''));
+
+        if (
+            $submittedSlug === ''
+            || ($article !== null && $newTitle !== $oldTitle && $submittedSlug === (string) $article->slug)
+        ) {
+            $validated['slug'] = NewsArticle::generateArabicSlug($newTitle, $article?->id);
         }
 
         return $validated;

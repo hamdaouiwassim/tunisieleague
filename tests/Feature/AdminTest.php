@@ -243,6 +243,20 @@ class AdminTest extends TestCase
             ->assertSee('t.me/share/url', false)
             ->assertSee('linkedin.com/sharing/share-offsite', false)
             ->assertSee('data-copy-link', false);
+
+        // Updating the title regenerates the slug automatically
+        $this->put("/admin/news/{$article->id}", [
+            'slug' => $article->slug,
+            'category' => 'club_news',
+            'status' => 'published',
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'title' => ['ar' => 'تعادل مثير في ديربي العاصمة'],
+            'excerpt' => ['ar' => 'ملخص المباراة'],
+            'body' => ['ar' => '<p>حقق الترجي فوزاً مهماً.</p>'],
+        ])->assertRedirect('/admin/news');
+
+        $this->assertSame('تعادل-مثير-في-ديربي-العاصمة', $article->fresh()->slug);
     }
 
     public function test_admin_sees_edit_button_on_public_articles_while_guests_do_not(): void

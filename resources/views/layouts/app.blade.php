@@ -11,7 +11,8 @@
         $robotsContent = trim($__env->yieldContent('robots', 'index, follow'));
         $ogType = trim($__env->yieldContent('og_type', 'website'));
         $ogTitle = trim($__env->yieldContent('og_title', $pageTitle));
-        $ogImage = trim($__env->yieldContent('og_image', asset('images/og-default.svg')));
+        $defaultOgImage = asset('images/og-default.png');
+        $ogImage = trim($__env->yieldContent('og_image', $defaultOgImage));
     @endphp
     <title>{{ $pageTitle }}</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
@@ -33,6 +34,10 @@
     <meta property="og:description" content="{{ $metaDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:image" content="{{ $ogImage }}">
+    @if ($ogImage === $defaultOgImage)
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+    @endif
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image">

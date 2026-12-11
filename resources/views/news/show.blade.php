@@ -26,7 +26,7 @@
             ],
             'headline' => $article->translate('title'),
             'description' => $article->translate('excerpt'),
-            'image' => [$article->thumbnailUrl() ?: asset('images/og-default.svg')],
+            'image' => [$article->thumbnailUrl() ?: asset('images/og-default.png')],
             'datePublished' => $article->published_at->toIso8601String(),
             'dateModified' => ($article->updated_at ?? $article->published_at)->toIso8601String(),
             'inLanguage' => 'ar',

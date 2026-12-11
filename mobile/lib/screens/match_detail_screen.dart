@@ -225,7 +225,7 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                 _buildStatsSection(stats),
                 if (isFinishedOrLive && motmVotes != null) ...[
                   const SizedBox(height: 18),
-                  _buildMotmVoteSection(motmVotes),
+                  _buildMotmVoteSection(match, motmVotes),
                 ],
                 if (_hasSquad(homeSquad) || _hasSquad(awaySquad)) ...[
                   const SizedBox(height: 18),
@@ -628,7 +628,8 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
     }
   }
 
-  Widget _buildMotmVoteSection(Map<String, dynamic> motmVotes) {
+  Widget _buildMotmVoteSection(LeagueMatch match, Map<String, dynamic> motmVotes) {
+    final votingOpen = motmVotes['voting_open'] == true;
     final totalVotes = (motmVotes['total_votes'] as num?)?.toInt() ?? 0;
     final userVoteId = (motmVotes['user_vote_member_id'] as num?)?.toInt();
     final allCandidates = (motmVotes['candidates'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
@@ -671,6 +672,16 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                 'تم تسجيل اختيارك لرجل المباراة (لا يمكن التغيير بعد التصويت)',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.emerald700),
               ),
+            )
+          else if (!votingOpen)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                match.status == 'live'
+                    ? 'يفتح التصويت لرجل المباراة بداية من الدقيقة 70'
+                    : 'انتهى وقت التصويت (متاح من الدقيقة 70 ولمدة 5 دقائق بعد نهاية المباراة)',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate500),
+              ),
             ),
           ...visibleCandidates.map((c) {
             final id = (c['id'] as num?)?.toInt() ?? 0;
@@ -679,7 +690,7 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
             final isSelected = userVoteId == id;
 
             return InkWell(
-              onTap: (_votingMotm || userVoteId != null) ? null : () => _submitMotmVote(id),
+              onTap: (_votingMotm || !votingOpen || userVoteId != null) ? null : () => _submitMotmVote(id),
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 margin: const EdgeInsets.only(bottom: 8),

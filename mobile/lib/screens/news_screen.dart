@@ -139,44 +139,50 @@ class _NewsScreenState extends State<NewsScreen> {
                       ),
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
-                        clipBehavior: Clip.antiAlias,
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border),
                         ),
-                        child: Column(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (a.thumbnailUrl != null && a.thumbnailUrl!.isNotEmpty)
-                              Image.network(
-                                a.thumbnailUrl!,
-                                width: double.infinity,
-                                height: 170,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            if (a.thumbnailUrl != null && a.thumbnailUrl!.isNotEmpty) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  a.thumbnailUrl!,
+                                  width: 112,
+                                  height: 92,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                ),
                               ),
-                            Padding(
-                              padding: const EdgeInsets.all(14),
+                              const SizedBox(width: 12),
+                            ],
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     a.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 15,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.slate900,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
                                   Text(
                                     a.excerpt,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13, color: AppColors.slate600),
+                                    style: const TextStyle(fontSize: 12, color: AppColors.slate600),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: 6),
                                   Text(
                                     '${a.publishedLabel ?? ''} • ${a.readingMinutes} د قراءة',
                                     style: const TextStyle(fontSize: 11, color: AppColors.slate500),

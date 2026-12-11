@@ -134,15 +134,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               Navigator.push(context, MaterialPageRoute(builder: (_) => MatchDetailScreen(slug: item.targetSlug!)));
                             }
                           },
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.red50,
-                      child: Icon(
-                        item.type == 'news'
-                            ? Icons.newspaper_rounded
-                            : (item.type == 'commentary' ? Icons.campaign_rounded : Icons.sports_soccer_rounded),
-                        color: AppColors.red700,
-                      ),
-                    ),
+                    leading: (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              item.imageUrl!,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const CircleAvatar(
+                                backgroundColor: AppColors.red50,
+                                child: Icon(Icons.newspaper_rounded, color: AppColors.red700),
+                              ),
+                            ),
+                          )
+                        : CircleAvatar(
+                            backgroundColor: AppColors.red50,
+                            child: (item.iconEmoji != null && item.iconEmoji!.isNotEmpty)
+                                ? Text(item.iconEmoji!, style: const TextStyle(fontSize: 18))
+                                : Icon(
+                                    item.type == 'news'
+                                        ? Icons.newspaper_rounded
+                                        : (item.type == 'commentary' ? Icons.campaign_rounded : Icons.sports_soccer_rounded),
+                                    color: AppColors.red700,
+                                  ),
+                          ),
                     title: Text(item.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                     subtitle: Text(item.body, style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
                   ),

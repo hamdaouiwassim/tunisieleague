@@ -23,6 +23,9 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _notifs.addListener(_onNotifChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _notifs.openPendingIfAny();
+    });
   }
 
   @override

@@ -273,6 +273,8 @@ class LeagueApiController extends Controller
 
     public function voteMotm(Request $request, LeagueMatch $match): JsonResponse
     {
+        abort_if(! $this->isMotmVotingOpen($match), 422, 'انتهى وقت التصويت لرجل المباراة (متاح أثناء المباراة ولمدة 5 دقائق بعد نهايتها فقط).');
+
         $validated = $request->validate([
             'club_member_id' => ['required', 'integer', 'exists:club_members,id'],
             'device_id' => ['required', 'string', 'max:100'],
@@ -343,6 +345,7 @@ class LeagueApiController extends Controller
             : null;
 
         return [
+            'voting_open' => $this->isMotmVotingOpen($match),
             'total_votes' => $totalVotes,
             'user_vote_member_id' => $userVoteMemberId ? (int) $userVoteMemberId : null,
             'candidates' => $candidates->map(function (ClubMember $m) use ($counts, $totalVotes) {
@@ -360,6 +363,19 @@ class LeagueApiController extends Controller
                 ];
             })->sortByDesc('votes')->values()->all(),
         ];
+    }
+
+    private function isMotmVotingOpen(LeagueMatch $match): bool
+    {
+        if ($match->status === 'live') {
+            return $match->currentMinute() >= 70;
+        }
+
+        if ($match->status === 'finished' && $match->updated_at !== null) {
+            return now()->lessThanOrEqualTo($match->updated_at->copy()->addMinutes(5));
+        }
+
+        return false;
     }
 
     public function standings(StandingsService $standingsService): JsonResponse
@@ -609,6 +625,7 @@ class LeagueApiController extends Controller
                 'id' => $a->id,
                 'slug' => $a->slug,
                 'title' => $a->translate('title', 'ar'),
+                'thumbnail_url' => $a->thumbnailUrl(),
                 'published_label' => $a->published_at?->locale('ar')->translatedFormat('j F Y'),
             ])
             ->values();
@@ -686,11 +703,27 @@ class LeagueApiController extends Controller
                 'description' => $e->description,
             ])->values();
 
+        $motmOpen = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->where('status', 'live')
+            ->get()
+            ->filter(fn (LeagueMatch $m) => $m->currentMinute() >= 70)
+            ->map(fn (LeagueMatch $m) => [
+                'id' => $m->id,
+                'slug' => $m->slug,
+                'round' => $m->round,
+                'minute' => $m->currentMinute(),
+                'home_name' => $m->homeClub?->translate('name', 'ar'),
+                'away_name' => $m->awayClub?->translate('name', 'ar'),
+            ])
+            ->values();
+
         return response()->json([
             'news' => $latestNews,
             'matches' => $latestMatches,
             'results' => $latestResults,
             'commentary' => $commentary,
+            'motm_open' => $motmOpen,
         ]);
     }
 

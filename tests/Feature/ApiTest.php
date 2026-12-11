@@ -86,34 +86,68 @@ class ApiTest extends TestCase
 
         $this->getJson("/api/v1/notifications/feed?club_ids={$club->id}&match_ids={$match->id}")
             ->assertOk()
-            ->assertJsonStructure(['news', 'matches', 'results', 'commentary']);
+            ->assertJsonStructure(['news', 'matches', 'results', 'commentary', 'motm_open']);
+
+        $liveMatch = LeagueMatch::where('status', 'live')->first() ?? $match;
+        $liveMatch->update([
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'period_started_at' => now()->subMinutes(27), // 45 + 27 = 72'
+        ]);
 
         $matchPlayer = ClubMember::where('member_type', 'player')
-            ->whereIn('club_id', [$match->home_club_id, $match->away_club_id])
+            ->whereIn('club_id', [$liveMatch->home_club_id, $liveMatch->away_club_id])
             ->first();
 
         if ($matchPlayer) {
-            $this->postJson("/api/v1/matches/{$match->slug}/motm-vote", [
+            // Before 70', voting is closed
+            $liveMatch->update([
+                'match_phase' => 'first_half',
+                'period_started_at' => now()->subMinutes(20),
+            ]);
+            $this->postJson("/api/v1/matches/{$liveMatch->slug}/motm-vote", [
+                'club_member_id' => $matchPlayer->id,
+                'device_id' => 'test-android-device-0',
+            ])->assertStatus(422);
+
+            // At >= 70', voting is open
+            $liveMatch->update([
+                'match_phase' => 'second_half',
+                'period_started_at' => now()->subMinutes(27),
+            ]);
+
+            $this->postJson("/api/v1/matches/{$liveMatch->slug}/motm-vote", [
                 'club_member_id' => $matchPlayer->id,
                 'device_id' => 'test-android-device-1',
             ])
                 ->assertOk()
+                ->assertJsonPath('motm_votes.voting_open', true)
                 ->assertJsonPath('motm_votes.total_votes', 1)
                 ->assertJsonPath('motm_votes.user_vote_member_id', $matchPlayer->id);
 
             $otherPlayer = ClubMember::where('member_type', 'player')
-                ->whereIn('club_id', [$match->home_club_id, $match->away_club_id])
+                ->whereIn('club_id', [$liveMatch->home_club_id, $liveMatch->away_club_id])
                 ->where('id', '!=', $matchPlayer->id)
                 ->first();
 
             if ($otherPlayer) {
-                $this->postJson("/api/v1/matches/{$match->slug}/motm-vote", [
+                $this->postJson("/api/v1/matches/{$liveMatch->slug}/motm-vote", [
                     'club_member_id' => $otherPlayer->id,
                     'device_id' => 'test-android-device-1',
                 ])
                     ->assertStatus(409)
                     ->assertJsonPath('motm_votes.user_vote_member_id', $matchPlayer->id);
             }
+
+            // Expired (> 5 minutes after finish) rejects new votes
+            $liveMatch->status = 'finished';
+            $liveMatch->updated_at = now()->subMinutes(10);
+            $liveMatch->save(['timestamps' => false]);
+
+            $this->postJson("/api/v1/matches/{$liveMatch->slug}/motm-vote", [
+                'club_member_id' => $matchPlayer->id,
+                'device_id' => 'test-android-device-2',
+            ])->assertStatus(422);
         }
     }
 }

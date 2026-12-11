@@ -1,7 +1,12 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../main.dart';
+import '../screens/match_detail_screen.dart';
+import '../screens/news_detail_screen.dart';
 import 'api_service.dart';
 import 'favorites_service.dart';
 
@@ -11,6 +16,8 @@ class AppNotificationItem {
   final String title;
   final String body;
   final String? targetSlug;
+  final String? imageUrl;
+  final String? iconEmoji;
   final DateTime createdAt;
   bool isRead;
 
@@ -20,6 +27,8 @@ class AppNotificationItem {
     required this.title,
     required this.body,
     this.targetSlug,
+    this.imageUrl,
+    this.iconEmoji,
     required this.createdAt,
     this.isRead = false,
   });
@@ -33,6 +42,7 @@ class NotificationService extends ChangeNotifier {
   static const _lastMatchIdKey = 'notif_last_match_id';
   static const _seenResultIdsKey = 'notif_seen_result_ids';
   static const _lastEventIdKey = 'notif_last_event_id';
+  static const _seenMotmOpenIdsKey = 'notif_seen_motm_open_ids';
   static const _seededKey = 'notif_seeded';
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -41,6 +51,7 @@ class NotificationService extends ChangeNotifier {
   Timer? _timer;
   bool _initialized = false;
   bool _checking = false;
+  String? _pendingPayload;
 
   List<AppNotificationItem> get items => List.unmodifiable(_items);
   int get unreadCount => _items.where((e) => !e.isRead).length;
@@ -50,7 +61,17 @@ class NotificationService extends ChangeNotifier {
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(initSettings);
+    await _plugin.initialize(
+      initSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        _handlePayload(response.payload);
+      },
+    );
+
+    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true) {
+      _pendingPayload = launchDetails?.notificationResponse?.payload;
+    }
 
     final androidPlugin =
         _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -60,6 +81,37 @@ class NotificationService extends ChangeNotifier {
     await checkNow();
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 25), (_) => checkNow());
+  }
+
+  void openPendingIfAny() {
+    final payload = _pendingPayload;
+    if (payload == null) return;
+    _pendingPayload = null;
+    _handlePayload(payload);
+  }
+
+  void _handlePayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      final data = jsonDecode(payload) as Map<String, dynamic>;
+      final type = (data['type'] ?? '').toString();
+      final slug = (data['slug'] ?? '').toString();
+      if (slug.isEmpty) return;
+
+      final nav = appNavigatorKey.currentState;
+      if (nav == null) {
+        _pendingPayload = payload;
+        return;
+      }
+
+      if (type == 'news') {
+        nav.push(MaterialPageRoute(builder: (_) => NewsDetailScreen(slug: slug)));
+      } else {
+        nav.push(MaterialPageRoute(builder: (_) => MatchDetailScreen(slug: slug)));
+      }
+    } catch (_) {
+      // Ignore malformed notification payload
+    }
   }
 
   void markAllRead() {
@@ -88,11 +140,13 @@ class NotificationService extends ChangeNotifier {
       final matchList = (feed['matches'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
       final resultList = (feed['results'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
       final commentaryList = (feed['commentary'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      final motmOpenList = (feed['motm_open'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
 
       int maxNewsId = prefs.getInt(_lastNewsIdKey) ?? 0;
       int maxMatchId = prefs.getInt(_lastMatchIdKey) ?? 0;
       final seenResults = (prefs.getStringList(_seenResultIdsKey) ?? []).toSet();
       int maxEventId = prefs.getInt(_lastEventIdKey) ?? 0;
+      final seenMotmOpen = (prefs.getStringList(_seenMotmOpenIdsKey) ?? []).toSet();
 
       if (!seeded) {
         for (final n in newsList) {
@@ -110,10 +164,14 @@ class NotificationService extends ChangeNotifier {
           final id = (c['id'] as num?)?.toInt() ?? 0;
           if (id > maxEventId) maxEventId = id;
         }
+        for (final mo in motmOpenList) {
+          seenMotmOpen.add('${mo['id']}');
+        }
         await prefs.setInt(_lastNewsIdKey, maxNewsId);
         await prefs.setInt(_lastMatchIdKey, maxMatchId);
         await prefs.setStringList(_seenResultIdsKey, seenResults.take(50).toList());
         await prefs.setInt(_lastEventIdKey, maxEventId);
+        await prefs.setStringList(_seenMotmOpenIdsKey, seenMotmOpen.take(50).toList());
         await prefs.setBool(_seededKey, true);
         return;
       }
@@ -130,6 +188,7 @@ class NotificationService extends ChangeNotifier {
               title: 'خبر جديد في TunisieLeague',
               body: '${n['title'] ?? ''}',
               targetSlug: n['slug'] as String?,
+              imageUrl: n['thumbnail_url'] as String?,
             );
           }
         }
@@ -182,8 +241,25 @@ class NotificationService extends ChangeNotifier {
               title: '${c['icon'] ?? '🎙️'} ${c['minute'] ?? ''} • ${c['home_name']} - ${c['away_name']}',
               body: details,
               targetSlug: c['match_slug'] as String?,
+              iconEmoji: c['icon'] as String?,
             );
           }
+        }
+      }
+
+      // 5. Man of the Match voting open at 70'
+      for (final mo in motmOpenList) {
+        final idStr = '${mo['id']}';
+        if (!seenMotmOpen.contains(idStr)) {
+          seenMotmOpen.add(idStr);
+          await _dispatch(
+            id: 'motm_$idStr',
+            type: 'motm',
+            title: "⭐ اختر رجل المباراة — الدقيقة ${mo['minute'] ?? 70}'",
+            body: '${mo['home_name']} ضد ${mo['away_name']} — التصويت متاح الآن!',
+            targetSlug: mo['slug'] as String?,
+            iconEmoji: '⭐',
+          );
         }
       }
 
@@ -191,6 +267,7 @@ class NotificationService extends ChangeNotifier {
       await prefs.setInt(_lastMatchIdKey, maxMatchId);
       await prefs.setStringList(_seenResultIdsKey, seenResults.toList().reversed.take(50).toList());
       await prefs.setInt(_lastEventIdKey, maxEventId);
+      await prefs.setStringList(_seenMotmOpenIdsKey, seenMotmOpen.toList().reversed.take(50).toList());
     } catch (_) {
       // Ignore transient network errors during background polling
     } finally {
@@ -204,6 +281,8 @@ class NotificationService extends ChangeNotifier {
     required String title,
     required String body,
     String? targetSlug,
+    String? imageUrl,
+    String? iconEmoji,
   }) async {
     _items.insert(
       0,
@@ -213,6 +292,8 @@ class NotificationService extends ChangeNotifier {
         title: title,
         body: body,
         targetSlug: targetSlug,
+        imageUrl: imageUrl,
+        iconEmoji: iconEmoji,
         createdAt: DateTime.now(),
       ),
     );
@@ -221,18 +302,40 @@ class NotificationService extends ChangeNotifier {
     }
     notifyListeners();
 
-    const androidDetails = AndroidNotificationDetails(
+    ByteArrayAndroidBitmap? bitmap;
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      try {
+        final res = await http.get(Uri.parse(imageUrl)).timeout(const Duration(seconds: 4));
+        if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+          bitmap = ByteArrayAndroidBitmap(res.bodyBytes);
+        }
+      } catch (_) {
+        // Fallback to standard notification without thumbnail
+      }
+    }
+
+    final androidDetails = AndroidNotificationDetails(
       'tunisieleague_updates',
       'تحديثات TunisieLeague',
       channelDescription: 'إشعارات الأخبار والمباريات والنتائج والتعليق المباشر',
       importance: Importance.high,
       priority: Priority.high,
+      largeIcon: bitmap,
+      styleInformation: bitmap != null
+          ? BigPictureStyleInformation(bitmap, largeIcon: bitmap, contentTitle: title, summaryText: body)
+          : null,
     );
+
+    final payload = (targetSlug != null && targetSlug.isNotEmpty)
+        ? jsonEncode({'type': type, 'slug': targetSlug})
+        : null;
+
     await _plugin.show(
       id.hashCode & 0x7fffffff,
       title,
       body,
-      const NotificationDetails(android: androidDetails),
+      NotificationDetails(android: androidDetails),
+      payload: payload,
     );
   }
 }

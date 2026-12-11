@@ -49,17 +49,17 @@ class TunisianLeagueTest extends TestCase
             ->assertSee('المباريات والنتائج')
             ->assertSee('النادي الإفريقي');
 
-        $this->get('/scorers')
+        $this->get('/tunisian-league-professional-1-scorers')
             ->assertOk()
             ->assertSee('ترتيب هدافي الرابطة المحترفة الأولى')
             ->assertSee('يوسف البلايلي');
 
-        $this->get('/transfers')
+        $this->get('/tunisian-league-professional-1-transfers')
             ->assertOk()
             ->assertSee('سوق الانتقالات التونسي')
             ->assertSee('أشرف الجبري');
 
-        $this->get('/clubs')
+        $this->get('/tunisian-league-professional-1-clubs')
             ->assertOk()
             ->assertSee('أندية الرابطة المحترفة الأولى');
 
@@ -177,7 +177,7 @@ class TunisianLeagueTest extends TestCase
             'photo_path' => null,
         ]);
 
-        $this->get('/scorers')
+        $this->get('/tunisian-league-professional-1-scorers')
             ->assertOk()
             ->assertSee('storage/members/test-scorer-avatar.webp', false)
             ->assertSee(route('players.show', $player), false);
@@ -369,13 +369,29 @@ class TunisianLeagueTest extends TestCase
 
     public function test_standings_has_separate_page_and_rounds_link_to_round_matches_page(): void
     {
-        $this->get('/Tunisian-League-Professional-1-standing')
+        $this->get('/tunisian-league-professional-1-standing')
             ->assertOk()
             ->assertSee('جدول الترتيب');
 
         $this->get('/standings')
             ->assertStatus(301)
-            ->assertRedirect('/Tunisian-League-Professional-1-standing');
+            ->assertRedirect('/tunisian-league-professional-1-standing');
+
+        $this->get('/Tunisian-League-Professional-1-standing')
+            ->assertStatus(301)
+            ->assertRedirect('/tunisian-league-professional-1-standing');
+
+        $this->get('/scorers')
+            ->assertStatus(301)
+            ->assertRedirect('/tunisian-league-professional-1-scorers');
+
+        $this->get('/transfers')
+            ->assertStatus(301)
+            ->assertRedirect('/tunisian-league-professional-1-transfers');
+
+        $this->get('/clubs')
+            ->assertStatus(301)
+            ->assertRedirect('/tunisian-league-professional-1-clubs');
 
         $this->get('/results')
             ->assertOk()

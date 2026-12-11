@@ -79,13 +79,17 @@ Route::middleware('set.locale')->group(function () {
             'season' => SiteSetting::currentSeason(),
         ], 301);
     })->whereNumber('round');
-    Route::get('/Tunisian-League-Professional-1-standing', [ResultController::class, 'standings'])->name('standings.index');
-    Route::redirect('/standings', '/Tunisian-League-Professional-1-standing', 301);
+    Route::get('/tunisian-league-professional-1-standing', [ResultController::class, 'standings'])->name('standings.index');
+    Route::redirect('/Tunisian-League-Professional-1-standing', '/tunisian-league-professional-1-standing', 301);
+    Route::redirect('/standings', '/tunisian-league-professional-1-standing', 301);
     Route::get('/matches/{match}', [ResultController::class, 'show'])->name('matches.show');
     Route::get('/matches/{match}/events', [ResultController::class, 'events'])->name('matches.events');
-    Route::get('/scorers', [ScorerController::class, 'index'])->name('scorers.index');
-    Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
-    Route::get('/clubs', [ClubController::class, 'index'])->name('clubs.index');
+    Route::get('/tunisian-league-professional-1-scorers', [ScorerController::class, 'index'])->name('scorers.index');
+    Route::redirect('/scorers', '/tunisian-league-professional-1-scorers', 301);
+    Route::get('/tunisian-league-professional-1-transfers', [TransferController::class, 'index'])->name('transfers.index');
+    Route::redirect('/transfers', '/tunisian-league-professional-1-transfers', 301);
+    Route::get('/tunisian-league-professional-1-clubs', [ClubController::class, 'index'])->name('clubs.index');
+    Route::redirect('/clubs', '/tunisian-league-professional-1-clubs', 301);
     Route::get('/clubs/{slug}', [ClubController::class, 'show'])->name('clubs.show');
     Route::get('/players/{member}', [PlayerController::class, 'show'])->name('players.show');
     Route::get('/about', [PageController::class, 'about'])->name('pages.about');

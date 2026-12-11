@@ -294,11 +294,11 @@ class AdminTest extends TestCase
         // Guests must not see admin edit links
         $this->get(route('standings.index'))->assertOk()->assertDontSee($standingsEditUrl, false);
         $this->get(route('matches.show', $match))->assertOk()->assertDontSee($matchEditUrl, false);
-        $this->get('/clubs')->assertOk()->assertDontSee($clubEditUrl, false);
+        $this->get(route('clubs.index'))->assertOk()->assertDontSee($clubEditUrl, false);
         $this->get("/clubs/{$club->slug}")->assertOk()->assertDontSee($clubEditUrl, false);
         $this->get(route('players.show', $player))->assertOk()->assertDontSee($playerEditUrl, false);
-        $this->get('/transfers')->assertOk()->assertDontSee($transferEditUrl, false);
-        $this->get('/scorers')->assertOk()->assertDontSee($scorerEditUrl, false);
+        $this->get(route('transfers.index'))->assertOk()->assertDontSee($transferEditUrl, false);
+        $this->get(route('scorers.index'))->assertOk()->assertDontSee($scorerEditUrl, false);
 
         // Logged-in admin sees all edit links
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
@@ -306,11 +306,11 @@ class AdminTest extends TestCase
 
         $this->get(route('standings.index'))->assertOk()->assertSee($standingsEditUrl, false);
         $this->get(route('matches.show', $match))->assertOk()->assertSee($matchEditUrl, false);
-        $this->get('/clubs')->assertOk()->assertSee($clubEditUrl, false);
+        $this->get(route('clubs.index'))->assertOk()->assertSee($clubEditUrl, false);
         $this->get("/clubs/{$club->slug}")->assertOk()->assertSee($clubEditUrl, false);
         $this->get(route('players.show', $player))->assertOk()->assertSee($playerEditUrl, false);
-        $this->get('/transfers')->assertOk()->assertSee($transferEditUrl, false);
-        $this->get('/scorers')->assertOk()->assertSee($scorerEditUrl, false);
+        $this->get(route('transfers.index'))->assertOk()->assertSee($transferEditUrl, false);
+        $this->get(route('scorers.index'))->assertOk()->assertSee($scorerEditUrl, false);
     }
 
     public function test_scorer_and_match_best_player_forms_fetch_players_from_database(): void
@@ -438,7 +438,7 @@ class AdminTest extends TestCase
         $scorer = LeagueScorer::where('player_name', 'هداف تجريبي')->firstOrFail();
         $this->assertEquals(15, $scorer->goals);
 
-        $this->get('/scorers')
+        $this->get(route('scorers.index'))
             ->assertOk()
             ->assertSee('هداف تجريبي');
 

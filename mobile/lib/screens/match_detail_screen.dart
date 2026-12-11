@@ -5,6 +5,7 @@ import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
 import '../widgets/club_badge.dart';
+import '../widgets/match_event_icon.dart';
 import '../widgets/player_avatar.dart';
 import 'club_detail_screen.dart';
 import 'player_detail_screen.dart';
@@ -566,7 +567,15 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text('${e['icon'] ?? ''}', style: const TextStyle(fontSize: 16)),
+              SizedBox(
+                width: 24,
+                child: Center(
+                  child: MatchEventIcon(
+                    eventType: e['event_type'] as String?,
+                    fallbackEmoji: e['icon'] as String?,
+                  ),
+                ),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -633,6 +642,80 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
     final totalVotes = (motmVotes['total_votes'] as num?)?.toInt() ?? 0;
     final userVoteId = (motmVotes['user_vote_member_id'] as num?)?.toInt();
     final allCandidates = (motmVotes['candidates'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+
+    // When voting is closed: remove card if no votes exist, or show only the winner result if votes exist
+    if (!votingOpen) {
+      if (totalVotes == 0 || allCandidates.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      final winner = allCandidates.first;
+      final pct = (winner['percentage'] as num?)?.toInt() ?? 0;
+      final votes = (winner['votes'] as num?)?.toInt() ?? 0;
+
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'نتيجة تصويت رجل المباراة',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: AppColors.amber100, borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                    '$totalVotes صوت',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.amber800),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.red50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.red600),
+              ),
+              child: Row(
+                children: [
+                  PlayerAvatar(
+                    photoUrl: winner['photo_url'] as String?,
+                    squadNumber: (winner['squad_number'] as num?)?.toInt(),
+                    size: 42,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('⭐ ${winner['name'] ?? ''}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                        Text('${winner['club_name'] ?? ''}', style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '$pct% ($votes)',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.red700),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (allCandidates.isEmpty) return const SizedBox.shrink();
 
     final visibleCandidates = _showAllMotmCandidates ? allCandidates : allCandidates.take(5).toList();
@@ -671,16 +754,6 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
               child: Text(
                 'تم تسجيل اختيارك لرجل المباراة (لا يمكن التغيير بعد التصويت)',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.emerald700),
-              ),
-            )
-          else if (!votingOpen)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                match.status == 'live'
-                    ? 'يفتح التصويت لرجل المباراة بداية من الدقيقة 70'
-                    : 'انتهى وقت التصويت (متاح من الدقيقة 70 ولمدة 5 دقائق بعد نهاية المباراة)',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate500),
               ),
             ),
           ...visibleCandidates.map((c) {

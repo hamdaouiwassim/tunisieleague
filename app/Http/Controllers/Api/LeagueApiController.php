@@ -697,6 +697,7 @@ class LeagueApiController extends Controller
                 'home_name' => $e->match?->homeClub?->translate('name', 'ar'),
                 'away_name' => $e->match?->awayClub?->translate('name', 'ar'),
                 'minute' => $e->displayMinute(false),
+                'event_type' => $e->event_type,
                 'icon' => $e->typeIcon(),
                 'label' => $e->typeLabel(),
                 'player_name' => $e->player_name,

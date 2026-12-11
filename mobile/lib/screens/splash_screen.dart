@@ -59,16 +59,11 @@ class _SplashScreenState extends State<SplashScreen> {
                     backgroundColor: Colors.white24,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset('assets/images/logo.png', width: 68, height: 68),
-                  ),
+                Image.asset(
+                  'assets/images/logo.png',
+                  width: 74,
+                  height: 74,
+                  fit: BoxFit.contain,
                 ),
               ],
             ),

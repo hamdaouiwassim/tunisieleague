@@ -22,21 +22,11 @@ class AsyncLoadingView extends StatelessWidget {
                   backgroundColor: AppColors.red100,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    width: 46,
-                    height: 46,
-                    fit: BoxFit.contain,
-                  ),
-                ),
+              Image.asset(
+                'assets/images/logo.png',
+                width: 48,
+                height: 48,
+                fit: BoxFit.contain,
               ),
             ],
           ),

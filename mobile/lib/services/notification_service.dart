@@ -18,6 +18,7 @@ class AppNotificationItem {
   final String? targetSlug;
   final String? imageUrl;
   final String? iconEmoji;
+  final String? eventType;
   final DateTime createdAt;
   bool isRead;
 
@@ -29,6 +30,7 @@ class AppNotificationItem {
     this.targetSlug,
     this.imageUrl,
     this.iconEmoji,
+    this.eventType,
     required this.createdAt,
     this.isRead = false,
   });
@@ -242,6 +244,7 @@ class NotificationService extends ChangeNotifier {
               body: details,
               targetSlug: c['match_slug'] as String?,
               iconEmoji: c['icon'] as String?,
+              eventType: c['event_type'] as String?,
             );
           }
         }
@@ -283,6 +286,7 @@ class NotificationService extends ChangeNotifier {
     String? targetSlug,
     String? imageUrl,
     String? iconEmoji,
+    String? eventType,
   }) async {
     _items.insert(
       0,
@@ -294,6 +298,7 @@ class NotificationService extends ChangeNotifier {
         targetSlug: targetSlug,
         imageUrl: imageUrl,
         iconEmoji: iconEmoji,
+        eventType: eventType,
         createdAt: DateTime.now(),
       ),
     );

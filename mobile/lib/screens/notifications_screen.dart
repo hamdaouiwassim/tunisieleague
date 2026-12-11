@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/favorites_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/match_event_icon.dart';
 import 'match_detail_screen.dart';
 import 'news_detail_screen.dart';
 
@@ -150,14 +151,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           )
                         : CircleAvatar(
                             backgroundColor: AppColors.red50,
-                            child: (item.iconEmoji != null && item.iconEmoji!.isNotEmpty)
-                                ? Text(item.iconEmoji!, style: const TextStyle(fontSize: 18))
-                                : Icon(
-                                    item.type == 'news'
-                                        ? Icons.newspaper_rounded
-                                        : (item.type == 'commentary' ? Icons.campaign_rounded : Icons.sports_soccer_rounded),
-                                    color: AppColors.red700,
-                                  ),
+                            child: item.eventType != null
+                                ? MatchEventIcon(eventType: item.eventType, fallbackEmoji: item.iconEmoji)
+                                : (item.iconEmoji != null && item.iconEmoji!.isNotEmpty)
+                                    ? Text(item.iconEmoji!, style: const TextStyle(fontSize: 18))
+                                    : Icon(
+                                        item.type == 'news'
+                                            ? Icons.newspaper_rounded
+                                            : (item.type == 'commentary' ? Icons.campaign_rounded : Icons.sports_soccer_rounded),
+                                        color: AppColors.red700,
+                                      ),
                           ),
                     title: Text(item.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                     subtitle: Text(item.body, style: const TextStyle(fontSize: 12, color: AppColors.slate600)),

@@ -195,10 +195,21 @@ class AdminTest extends TestCase
         $this->get('/admin/news')
             ->assertOk()
             ->assertSee('مقال مسودة للاختبار')
-            ->assertSee('مسودة');
+            ->assertSee('مسودة')
+            ->assertSee(route('news.show', ['slug' => 'draft-auto-time-article']), false);
 
         $this->get('/news')->assertOk()->assertDontSee('مقال مسودة للاختبار');
+
+        // Admin can preview unpublished draft article
+        $this->get('/news/draft-auto-time-article')
+            ->assertOk()
+            ->assertSee('معاينة مسودة')
+            ->assertSee('مقال مسودة للاختبار');
+
+        // Guests cannot access unpublished draft article
+        auth()->logout();
         $this->get('/news/draft-auto-time-article')->assertNotFound();
+        $this->actingAs($admin);
 
         // Publishing makes it visible publicly
         $this->put("/admin/news/{$draft->id}", [

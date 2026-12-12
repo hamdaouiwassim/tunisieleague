@@ -6,6 +6,20 @@
 @section('heading', $isEdit ? 'تعديل المقال' : 'نشر مقال جديد')
 
 @section('content')
+    @if ($isEdit && filled($article->slug))
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs max-w-5xl">
+            <span class="text-xs font-semibold text-slate-600">
+                الحالة الحالية:
+                <strong class="{{ $article->isPublished() ? 'text-emerald-700' : 'text-amber-700' }}">
+                    {{ $article->isPublished() ? 'منشور' : 'مسودة (غير منشور)' }}
+                </strong>
+            </span>
+            <a href="{{ route('news.show', ['slug' => $article->slug]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 transition">
+                <span>{{ $article->isPublished() ? 'عرض المقال' : 'معاينة المسودة' }} ↗</span>
+            </a>
+        </div>
+    @endif
+
     <form method="POST" action="{{ $isEdit ? route('admin.news.update', $article) : route('admin.news.store') }}" enctype="multipart/form-data" class="max-w-5xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         @csrf
         @if ($isEdit) @method('PUT') @endif

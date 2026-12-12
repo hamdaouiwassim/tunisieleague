@@ -33,15 +33,17 @@ class NewsController extends Controller
 
     public function show(string $slug): View|RedirectResponse
     {
+        $isAdmin = auth()->check() && auth()->user()->is_admin;
+
         $article = NewsArticle::query()
-            ->published()
+            ->when(! $isAdmin, fn ($q) => $q->published())
             ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
             ->where('slug', $slug)
             ->first();
 
         if (! $article && ctype_digit($slug)) {
             $article = NewsArticle::query()
-                ->published()
+                ->when(! $isAdmin, fn ($q) => $q->published())
                 ->where('id', (int) $slug)
                 ->first();
 

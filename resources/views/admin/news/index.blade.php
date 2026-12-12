@@ -76,6 +76,7 @@
                             <td class="px-4 py-3 text-xs text-slate-500">{{ $article->published_at->format('d/m/Y H:i') }}</td>
                             <td class="px-4 py-3 text-end">
                                 <div class="inline-flex items-center gap-2">
+                                    <a href="{{ route('news.show', ['slug' => $article->slug]) }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100">معاينة</a>
                                     <a href="{{ route('admin.news.edit', $article) }}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">تعديل</a>
                                     <form method="POST" action="{{ route('admin.news.destroy', $article) }}" onsubmit="return confirm('هل أنت متأكد من حذف هذا المقال؟')">
                                         @csrf

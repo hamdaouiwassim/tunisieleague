@@ -50,13 +50,25 @@
 @endpush
 
 @section('content')
-    <div class="mb-4">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <a href="{{ route('news.index') }}"
             class="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 hover:underline">
             <span>{{ app()->getLocale() === 'ar' ? '→' : '←' }}</span>
             <span>{{ __('messages.news.back_to_news') }}</span>
         </a>
     </div>
+
+    @if (! $article->isPublished())
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div class="flex items-center gap-2 font-bold">
+                <span class="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-extrabold text-amber-900">معاينة مسودة</span>
+                <span>هذا المقال غير منشور بعد ولا يظهر للزوار — مرئي للإدارة فقط.</span>
+            </div>
+            <a href="{{ route('admin.news.edit', $article) }}" class="rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-800 transition">
+                تعديل المقال
+            </a>
+        </div>
+    @endif
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <article class="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-8">

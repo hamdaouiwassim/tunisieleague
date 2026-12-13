@@ -498,6 +498,51 @@ class AdminTest extends TestCase
             ->assertSee('حمدي العبيدي');
     }
 
+    public function test_admin_can_save_and_view_halftime_stats_on_web(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'finished')->firstOrFail();
+
+        $this->put("/admin/matches/{$match->id}", [
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $match->home_club_id,
+            'away_club_id' => $match->away_club_id,
+            'status' => 'finished',
+            'home_score' => 2,
+            'away_score' => 1,
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+            'stats' => [
+                'first_half' => [
+                    'possession' => ['home' => 60, 'away' => 40],
+                    'shots' => ['home' => 6, 'away' => 3],
+                ],
+                'second_half' => [
+                    'possession' => ['home' => 50, 'away' => 50],
+                    'shots' => ['home' => 8, 'away' => 5],
+                ],
+            ],
+        ])->assertRedirect('/admin/matches');
+
+        $match->refresh();
+        $this->assertEquals(60, $match->stats['first_half']['possession']['home']);
+        $this->assertEquals(50, $match->stats['second_half']['possession']['home']);
+        // Auto-computed full-match stats from both halves
+        $this->assertEquals(55, $match->stats['possession']['home']);
+        $this->assertEquals(14, $match->stats['shots']['home']);
+        $this->assertEquals(8, $match->stats['shots']['away']);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('المباراة كاملة')
+            ->assertSee('الشوط الأول')
+            ->assertSee('الشوط الثاني')
+            ->assertSee('data-stats-panel="first_half"', false)
+            ->assertSee('data-stats-panel="second_half"', false);
+    }
+
     public function test_admin_can_control_live_match_phases_in_realtime(): void
     {
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
@@ -776,6 +821,37 @@ class AdminTest extends TestCase
         $this->assertEquals('live', $otherMatch->status);
     }
 
+    public function test_match_auto_starts_when_kickoff_time_is_reached(): void
+    {
+        $matches = LeagueMatch::where('status', 'scheduled')->take(2)->get();
+        $dueMatch = $matches[0];
+        $futureMatch = $matches[1];
+
+        $kickoffAt = now()->subMinutes(10)->startOfMinute();
+        $dueMatch->update([
+            'kickoff_at' => $kickoffAt,
+            'home_score' => null,
+            'away_score' => null,
+        ]);
+
+        $futureMatch->update([
+            'kickoff_at' => now()->addHours(2),
+        ]);
+
+        $this->get('/results')->assertOk();
+
+        $dueMatch->refresh();
+        $this->assertEquals('live', $dueMatch->status);
+        $this->assertEquals('first_half', $dueMatch->match_phase);
+        $this->assertEquals(0, $dueMatch->home_score);
+        $this->assertEquals(0, $dueMatch->away_score);
+        $this->assertEquals($kickoffAt->timestamp, $dueMatch->period_started_at?->timestamp);
+        $this->assertGreaterThanOrEqual(10, $dueMatch->currentMinute());
+
+        $futureMatch->refresh();
+        $this->assertEquals('scheduled', $futureMatch->status);
+    }
+
     public function test_finishing_match_recalculates_standings_and_syncs_player_goals(): void
     {
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
@@ -827,6 +903,48 @@ class AdminTest extends TestCase
             $beforeBelailiGoals + 1,
             LeagueScorer::where('club_id', $est->id)->where('player_name', 'يوسف البلايلي')->value('goals')
         );
+    }
+
+    public function test_live_match_result_affects_standings_and_syncs_chrono(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $ess = Club::where('short_name', 'ESS')->firstOrFail();
+
+        $beforeTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $beforeEstPoints = $beforeTable[$est->id]['points'];
+        $beforeEssPoints = $beforeTable[$ess->id]['points'];
+
+        $match = LeagueMatch::where('home_club_id', $est->id)->where('away_club_id', $ess->id)->where('status', 'scheduled')->firstOrFail();
+
+        $this->post("/admin/matches/{$match->id}/start")->assertRedirect();
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'goal',
+            'minute' => 12,
+            'club_id' => $est->id,
+            'player_name' => 'يوسف البلايلي',
+            'description' => 'هدف التقدم',
+        ])->assertRedirect();
+
+        $liveTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $this->assertEquals($beforeEstPoints + 3, $liveTable[$est->id]['points']);
+        $this->assertEquals($beforeEssPoints, $liveTable[$ess->id]['points']);
+        $this->assertTrue($liveTable[$est->id]['is_live']);
+        $this->assertTrue($liveTable[$ess->id]['is_live']);
+
+        $this->getJson('/api/v1/standings')
+            ->assertOk()
+            ->assertJsonFragment(['is_live' => true]);
+
+        $this->getJson(route('matches.events', $match))
+            ->assertOk()
+            ->assertJsonStructure(['status', 'match_phase', 'period_started_at', 'added_time', 'auto_finish', 'current_minute', 'server_now', 'home_score', 'away_score', 'events']);
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonStructure(['match' => ['period_started_at', 'added_time', 'auto_finish', 'server_now', 'current_minute']]);
     }
 
     public function test_admin_can_recalculate_standings_and_scorers_from_database(): void

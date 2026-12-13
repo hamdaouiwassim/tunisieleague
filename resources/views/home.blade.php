@@ -151,6 +151,9 @@
                                                 <span class="sm:hidden">{{ $row['club']->short_name }}</span>
                                                 <span class="hidden sm:inline">{{ $row['club']->translate('name') }}</span>
                                             </span>
+                                            @if (!empty($row['is_live']))
+                                                <span class="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-red-600" title="مباراة جارية"></span>
+                                            @endif
                                         </a>
                                     </td>
                                     <td class="py-2.5 text-center text-slate-600">{{ $row['played'] }}</td>

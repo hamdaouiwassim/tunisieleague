@@ -110,6 +110,10 @@ class LeagueMatch {
   final String status;
   final String? matchPhase;
   final int? currentMinute;
+  final DateTime? periodStartedAt;
+  final int addedTime;
+  final bool autoFinish;
+  final Duration serverOffset;
   final int? homeScore;
   final int? awayScore;
   final String venue;
@@ -127,6 +131,10 @@ class LeagueMatch {
     required this.status,
     this.matchPhase,
     this.currentMinute,
+    this.periodStartedAt,
+    this.addedTime = 0,
+    this.autoFinish = false,
+    this.serverOffset = Duration.zero,
     this.homeScore,
     this.awayScore,
     required this.venue,
@@ -137,25 +145,71 @@ class LeagueMatch {
     this.manOfTheMatch,
   });
 
-  factory LeagueMatch.fromJson(Map<String, dynamic> json) => LeagueMatch(
-        id: json['id'] ?? 0,
-        slug: json['slug'] ?? '',
-        season: json['season'] ?? '',
-        round: json['round'] ?? 1,
-        status: json['status'] ?? 'scheduled',
-        matchPhase: json['match_phase'],
-        currentMinute: json['current_minute'],
-        homeScore: json['home_score'],
-        awayScore: json['away_score'],
-        venue: json['venue'] ?? '',
-        kickoffLabel: json['kickoff_label'],
-        homeClub: json['home_club'] != null ? Club.fromJson(json['home_club']) : null,
-        awayClub: json['away_club'] != null ? Club.fromJson(json['away_club']) : null,
-        scorers: (json['scorers'] as List<dynamic>? ?? [])
-            .map((e) => MatchScorerItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        manOfTheMatch: json['man_of_the_match'],
-      );
+  factory LeagueMatch.fromJson(Map<String, dynamic> json) {
+    DateTime? parsedStartedAt;
+    if (json['period_started_at'] is String && (json['period_started_at'] as String).isNotEmpty) {
+      parsedStartedAt = DateTime.tryParse(json['period_started_at'])?.toUtc();
+    }
+    var offset = Duration.zero;
+    if (json['server_now'] is String && (json['server_now'] as String).isNotEmpty) {
+      final serverNow = DateTime.tryParse(json['server_now'])?.toUtc();
+      if (serverNow != null) {
+        offset = serverNow.difference(DateTime.now().toUtc());
+      }
+    }
+    return LeagueMatch(
+      id: json['id'] ?? 0,
+      slug: json['slug'] ?? '',
+      season: json['season'] ?? '',
+      round: json['round'] ?? 1,
+      status: json['status'] ?? 'scheduled',
+      matchPhase: json['match_phase'],
+      currentMinute: json['current_minute'],
+      periodStartedAt: parsedStartedAt,
+      addedTime: (json['added_time'] as num?)?.toInt() ?? 0,
+      autoFinish: json['auto_finish'] == true,
+      serverOffset: offset,
+      homeScore: json['home_score'],
+      awayScore: json['away_score'],
+      venue: json['venue'] ?? '',
+      kickoffLabel: json['kickoff_label'],
+      homeClub: json['home_club'] != null ? Club.fromJson(json['home_club']) : null,
+      awayClub: json['away_club'] != null ? Club.fromJson(json['away_club']) : null,
+      scorers: (json['scorers'] as List<dynamic>? ?? [])
+          .map((e) => MatchScorerItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      manOfTheMatch: json['man_of_the_match'],
+    );
+  }
+
+  String liveClockLabel({bool showSeconds = false}) {
+    if (status == 'finished') return 'انتهت';
+    if (matchPhase == 'halftime') return "استراحة (45')";
+
+    if (periodStartedAt != null) {
+      final serverNow = DateTime.now().toUtc().add(serverOffset);
+      final elapsedSec = serverNow.difference(periodStartedAt!).inSeconds.clamp(0, 86400);
+      final baseMinute = matchPhase == 'second_half' ? 46 : 1;
+      final minute = baseMinute + (elapsedSec ~/ 60);
+      final sec = (elapsedSec % 60).toString().padLeft(2, '0');
+
+      if (matchPhase == 'second_half' && autoFinish && minute >= 90 + addedTime) {
+        return 'انتهت';
+      }
+
+      final minuteDisplay = (matchPhase == 'second_half' && minute > 90 && addedTime > 0)
+          ? "90+${minute - 90}'"
+          : "$minute'";
+
+      if (showSeconds) {
+        return "$minuteDisplay (${(minute - 1).toString().padLeft(2, '0')}:$sec)";
+      }
+      return matchPhase == 'second_half' ? 'الشوط الثاني $minuteDisplay' : 'الشوط الأول $minuteDisplay';
+    }
+
+    final fallbackMin = currentMinute ?? (matchPhase == 'second_half' ? 46 : 1);
+    return matchPhase == 'second_half' ? "الشوط الثاني $fallbackMin'" : "الشوط الأول $fallbackMin'";
+  }
 }
 
 class StandingRow {
@@ -169,6 +223,7 @@ class StandingRow {
   final int gd;
   final int points;
   final List<String> form;
+  final bool isLive;
   final Club club;
 
   StandingRow({
@@ -182,6 +237,7 @@ class StandingRow {
     required this.gd,
     required this.points,
     required this.form,
+    this.isLive = false,
     required this.club,
   });
 
@@ -196,6 +252,7 @@ class StandingRow {
         gd: json['gd'] ?? 0,
         points: json['points'] ?? 0,
         form: (json['form'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
+        isLive: json['is_live'] == true,
         club: Club.fromJson(json['club'] as Map<String, dynamic>),
       );
 }

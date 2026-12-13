@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 class StandingsService
 {
     /**
-     * Compute the Tunisian Ligue Professionnelle 1 standings table from finished matches.
+     * Compute the Tunisian Ligue Professionnelle 1 standings table from finished and live matches.
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -32,12 +32,13 @@ class StandingsService
                 'gd' => 0,
                 'points' => 0,
                 'form' => [],
+                'is_live' => false,
             ],
         ])->toArray();
 
         $matches = LeagueMatch::query()
             ->where('season', $season)
-            ->where('status', 'finished')
+            ->whereIn('status', ['finished', 'live'])
             ->whereNotNull('home_score')
             ->whereNotNull('away_score')
             ->orderBy('round')
@@ -50,6 +51,11 @@ class StandingsService
 
             if (! isset($table[$homeId]) || ! isset($table[$awayId])) {
                 continue;
+            }
+
+            if ($match->status === 'live') {
+                $table[$homeId]['is_live'] = true;
+                $table[$awayId]['is_live'] = true;
             }
 
             $hs = (int) $match->home_score;

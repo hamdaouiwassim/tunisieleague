@@ -230,8 +230,32 @@ class LeagueMatch extends Model
         return 90 + ($this->added_time ?? 0);
     }
 
+    public function autoStartIfKickoffReached(): bool
+    {
+        if (
+            $this->status !== 'scheduled'
+            || ! $this->kickoff_at
+            || $this->kickoff_at->isFuture()
+        ) {
+            return false;
+        }
+
+        $this->update([
+            'status' => 'live',
+            'match_phase' => 'first_half',
+            'period_started_at' => $this->kickoff_at,
+            'minute' => 1,
+            'home_score' => $this->home_score ?? 0,
+            'away_score' => $this->away_score ?? 0,
+        ]);
+
+        return true;
+    }
+
     public function autoFinishIfElapsed(): bool
     {
+        $this->autoStartIfKickoffReached();
+
         if (
             $this->status !== 'live'
             || ! $this->auto_finish
@@ -315,8 +339,23 @@ class LeagueMatch extends Model
         $this->forceFill(['scorers_synced' => true])->saveQuietly();
     }
 
+    public static function autoStartDueMatches(): void
+    {
+        $matches = static::query()
+            ->where('status', 'scheduled')
+            ->whereNotNull('kickoff_at')
+            ->where('kickoff_at', '<=', now())
+            ->get();
+
+        foreach ($matches as $match) {
+            $match->autoStartIfKickoffReached();
+        }
+    }
+
     public static function autoFinishElapsedMatches(): void
     {
+        static::autoStartDueMatches();
+
         $matches = static::query()
             ->where('status', 'live')
             ->where('auto_finish', true)

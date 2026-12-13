@@ -537,26 +537,73 @@
 
         <!-- Match Statistics -->
         <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <h3 class="text-xs font-extrabold text-slate-700">إحصائيات المباراة (المضيف - الضيف)</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold text-slate-700">إحصائيات المباراة (المضيف - الضيف)</h3>
+                <div class="flex items-center gap-1 rounded-lg bg-slate-200/80 p-1" role="tablist">
+                    <button type="button" data-admin-stats-tab="full"
+                        class="admin-stats-tab-btn rounded-md bg-white px-2.5 py-1 text-xs font-bold text-slate-900 shadow-xs transition">
+                        المباراة كاملة
+                    </button>
+                    <button type="button" data-admin-stats-tab="first_half"
+                        class="admin-stats-tab-btn rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:text-slate-900">
+                        الشوط الأول
+                    </button>
+                    <button type="button" data-admin-stats-tab="second_half"
+                        class="admin-stats-tab-btn rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:text-slate-900">
+                        الشوط الثاني
+                    </button>
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-500">يمكنك إدخال إحصائيات كل شوط على حدة، وإذا تُركت حقول المباراة كاملة فارغة تُحسب تلقائياً من الشوطين.</p>
             @php
                 $statFields = __('messages.results.stats_labels');
+                $statScopes = [
+                    'full' => ['prefix' => 'stats', 'dot' => 'stats', 'data' => $match->stats ?? []],
+                    'first_half' => ['prefix' => 'stats[first_half]', 'dot' => 'stats.first_half', 'data' => $match->stats['first_half'] ?? []],
+                    'second_half' => ['prefix' => 'stats[second_half]', 'dot' => 'stats.second_half', 'data' => $match->stats['second_half'] ?? []],
+                ];
             @endphp
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                @foreach ($statFields as $key => $label)
-                    <div class="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-slate-200">
-                        <span class="text-xs font-semibold text-slate-700">{{ $label }}</span>
-                        <div class="flex items-center gap-2">
-                            <input type="number" min="0" name="stats[{{ $key }}][home]"
-                                value="{{ old("stats.{$key}.home", $match->stats[$key]['home'] ?? '') }}" placeholder="مضيف"
-                                class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">
-                            <span class="text-slate-400 text-xs">-</span>
-                            <input type="number" min="0" name="stats[{{ $key }}][away]"
-                                value="{{ old("stats.{$key}.away", $match->stats[$key]['away'] ?? '') }}" placeholder="ضيف"
-                                class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">
+            @foreach ($statScopes as $scopeKey => $scope)
+                <div data-admin-stats-panel="{{ $scopeKey }}" class="{{ $scopeKey === 'full' ? '' : 'hidden ' }}grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    @foreach ($statFields as $key => $label)
+                        <div class="flex items-center justify-between gap-3 rounded-lg bg-white p-3 border border-slate-200">
+                            <span class="text-xs font-semibold text-slate-700">{{ $label }}</span>
+                            <div class="flex items-center gap-2">
+                                <input type="number" min="0" name="{{ $scope['prefix'] }}[{{ $key }}][home]"
+                                    value="{{ old("{$scope['dot']}.{$key}.home", $scope['data'][$key]['home'] ?? '') }}" placeholder="مضيف"
+                                    class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">
+                                <span class="text-slate-400 text-xs">-</span>
+                                <input type="number" min="0" name="{{ $scope['prefix'] }}[{{ $key }}][away]"
+                                    value="{{ old("{$scope['dot']}.{$key}.away", $scope['data'][$key]['away'] ?? '') }}" placeholder="ضيف"
+                                    class="w-16 rounded-md border border-slate-300 px-2 py-1 text-center text-xs">
+                            </div>
                         </div>
-                    </div>
-                @endforeach
-            </div>
+                    @endforeach
+                </div>
+            @endforeach
+            <script>
+                (function () {
+                    const buttons = document.querySelectorAll('.admin-stats-tab-btn');
+                    const panels = document.querySelectorAll('[data-admin-stats-panel]');
+                    buttons.forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const target = btn.getAttribute('data-admin-stats-tab');
+                            buttons.forEach((b) => {
+                                const active = b === btn;
+                                b.classList.toggle('bg-white', active);
+                                b.classList.toggle('text-slate-900', active);
+                                b.classList.toggle('font-bold', active);
+                                b.classList.toggle('shadow-xs', active);
+                                b.classList.toggle('text-slate-600', !active);
+                                b.classList.toggle('font-semibold', !active);
+                            });
+                            panels.forEach((p) => {
+                                p.classList.toggle('hidden', p.getAttribute('data-admin-stats-panel') !== target);
+                            });
+                        });
+                    });
+                })();
+            </script>
         </div>
 
         <!-- Goal Scorers Builder -->

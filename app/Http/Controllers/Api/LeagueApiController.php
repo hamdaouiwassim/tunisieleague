@@ -604,6 +604,9 @@ class LeagueApiController extends Controller
 
     public function notificationsFeed(Request $request): JsonResponse
     {
+        LeagueMatch::autoStartDueMatches();
+        LeagueMatch::autoFinishElapsedMatches();
+
         $clubIds = collect(explode(',', $request->string('club_ids')->toString()))
             ->filter(fn ($v) => ctype_digit(trim($v)))
             ->map(fn ($v) => (int) trim($v))
@@ -780,6 +783,10 @@ class LeagueApiController extends Controller
             'status' => $match->status,
             'match_phase' => $match->match_phase,
             'current_minute' => $match->status === 'live' ? $match->currentMinute() : null,
+            'period_started_at' => $match->period_started_at?->toIso8601String(),
+            'added_time' => $match->added_time ?? 0,
+            'auto_finish' => (bool) $match->auto_finish,
+            'server_now' => now()->toIso8601String(),
             'home_score' => $match->home_score,
             'away_score' => $match->away_score,
             'venue' => $match->translate('venue', 'ar'),
@@ -814,6 +821,7 @@ class LeagueApiController extends Controller
             'gd' => $row['gd'],
             'points' => $row['points'],
             'form' => $row['form'],
+            'is_live' => (bool) ($row['is_live'] ?? false),
             'club' => $this->serializeClub($row['club']),
         ];
     }

@@ -60,6 +60,12 @@
                                         <span class="sm:hidden">{{ $row['club']->short_name }}</span>
                                         <span class="hidden sm:inline">{{ $row['club']->translate('name') }}</span>
                                     </span>
+                                    @if (!empty($row['is_live']))
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600"></span>
+                                            مباشر
+                                        </span>
+                                    @endif
                                 </a>
                             </td>
                             <td class="py-3 px-2 text-center text-slate-700">{{ $row['played'] }}</td>

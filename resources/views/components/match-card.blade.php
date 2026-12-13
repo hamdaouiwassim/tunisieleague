@@ -13,8 +13,10 @@
                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600"></span>
                 <span
                     data-live-clock
+                    data-status="{{ $match->status }}"
                     data-phase="{{ $match->match_phase }}"
                     data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                    data-server-now="{{ now()->toIso8601String() }}"
                     data-added-time="{{ $match->added_time ?? 0 }}"
                     data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                 >

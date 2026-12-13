@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/league_models.dart';
 import '../theme/app_theme.dart';
 import 'club_badge.dart';
+import 'live_clock_text.dart';
 
 class MatchCard extends StatelessWidget {
   final LeagueMatch match;
@@ -158,11 +159,6 @@ class MatchCard extends StatelessWidget {
 
   Widget _statusBadge(bool isLive, bool isFinished) {
     if (isLive) {
-      final label = switch (match.matchPhase) {
-        'halftime' => "استراحة (45')",
-        'second_half' => "الشوط الثاني ${match.currentMinute ?? 46}'",
-        _ => "الشوط الأول ${match.currentMinute ?? 1}'",
-      };
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
@@ -178,8 +174,8 @@ class MatchCard extends StatelessWidget {
               decoration: const BoxDecoration(color: AppColors.red600, shape: BoxShape.circle),
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
+            LiveClockText(
+              match: match,
               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.red700),
             ),
           ],

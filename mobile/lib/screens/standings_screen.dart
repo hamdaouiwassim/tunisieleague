@@ -98,11 +98,25 @@ class _StandingsScreenState extends State<StandingsScreen> {
                               ClubBadge(club: r.club, size: 24),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
-                                  r.club.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        r.club.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                                      ),
+                                    ),
+                                    if (r.isLive) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: const BoxDecoration(color: AppColors.red600, shape: BoxShape.circle),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
                               SizedBox(width: 30, child: Text('${r.played}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.slate700))),

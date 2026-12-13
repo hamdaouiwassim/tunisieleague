@@ -126,6 +126,11 @@ class ResultController extends Controller
         return response()->json([
             'status' => $match->status,
             'match_phase' => $match->match_phase,
+            'period_started_at' => $match->period_started_at?->toIso8601String(),
+            'added_time' => $match->added_time ?? 0,
+            'auto_finish' => (bool) $match->auto_finish,
+            'current_minute' => $match->currentMinute(),
+            'server_now' => now()->toIso8601String(),
             'home_score' => $match->home_score,
             'away_score' => $match->away_score,
             'events' => $match->events->map(fn ($e) => [

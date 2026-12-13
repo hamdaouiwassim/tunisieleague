@@ -112,17 +112,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Real-time live match clock
+    // Real-time live match clock (synchronized with server time)
     const liveClocks = document.querySelectorAll('[data-live-clock]');
     if (liveClocks.length > 0) {
+        const firstServerNow = document.querySelector('[data-live-clock][data-server-now]')?.getAttribute('data-server-now');
+        window.__serverOffsetMs = firstServerNow && !Number.isNaN(Date.parse(firstServerNow))
+            ? Date.parse(firstServerNow) - Date.now()
+            : 0;
+
         const updateClocks = () => {
-            const nowMs = Date.now();
+            const nowMs = Date.now() + (window.__serverOffsetMs || 0);
             liveClocks.forEach((el) => {
+                const status = el.getAttribute('data-status') || 'live';
                 const phase = el.getAttribute('data-phase') || '';
                 const startedAt = el.getAttribute('data-started-at');
                 const showSeconds = el.getAttribute('data-show-seconds') === 'true';
                 const addedTime = parseInt(el.getAttribute('data-added-time') || '0', 10) || 0;
                 const autoFinish = el.getAttribute('data-auto-finish') === 'true';
+
+                if (status === 'finished') {
+                    el.textContent = 'انتهت';
+                    return;
+                }
 
                 if (phase === 'halftime') {
                     el.textContent = "استراحة (45')";
@@ -158,6 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         };
 
+        window.__updateLiveClocks = updateClocks;
         updateClocks();
         setInterval(updateClocks, 1000);
     }

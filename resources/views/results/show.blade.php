@@ -38,8 +38,10 @@
                         <span class="h-2 w-2 animate-pulse rounded-full bg-red-600"></span>
                         <span
                             data-live-clock
+                            data-status="{{ $match->status }}"
                             data-phase="{{ $match->match_phase }}"
                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                            data-server-now="{{ now()->toIso8601String() }}"
                             data-added-time="{{ $match->added_time ?? 0 }}"
                             data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                             data-show-seconds="true"
@@ -243,6 +245,7 @@
             (function () {
                 const feed = document.getElementById('live-events-feed');
                 const scoreBox = document.getElementById('match-scoreline');
+                const clockEl = document.querySelector('[data-live-clock]');
                 if (!feed) return;
 
                 const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({
@@ -254,6 +257,20 @@
                         const res = await fetch('{{ route('matches.events', $match) }}', { headers: { 'Accept': 'application/json' } });
                         if (!res.ok) return;
                         const data = await res.json();
+
+                        if (clockEl) {
+                            if (data.server_now && !Number.isNaN(Date.parse(data.server_now))) {
+                                window.__serverOffsetMs = Date.parse(data.server_now) - Date.now();
+                            }
+                            clockEl.setAttribute('data-status', data.status || 'live');
+                            clockEl.setAttribute('data-phase', data.match_phase || '');
+                            clockEl.setAttribute('data-started-at', data.period_started_at || '');
+                            clockEl.setAttribute('data-added-time', String(data.added_time ?? 0));
+                            clockEl.setAttribute('data-auto-finish', data.auto_finish ? 'true' : 'false');
+                            if (typeof window.__updateLiveClocks === 'function') {
+                                window.__updateLiveClocks();
+                            }
+                        }
 
                         if (scoreBox && data.home_score !== null && data.away_score !== null) {
                             scoreBox.textContent = `${data.home_score} - ${data.away_score}`;
@@ -281,36 +298,94 @@
     @endif
 
     <!-- Match Statistics -->
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <h2 class="mb-6 text-xl font-extrabold text-slate-900">{{ __('messages.results.match_stats') }}</h2>
+    @php
+        $statLabels = __('messages.results.stats_labels');
+        $statTabs = [];
+        if (! empty($match->stats)) {
+            $hasFull = collect(array_keys($statLabels))->contains(fn ($k) => isset($match->stats[$k]));
+            if ($hasFull) {
+                $statTabs['full'] = ['label' => 'المباراة كاملة', 'data' => $match->stats];
+            }
+            if (! empty($match->stats['first_half'])) {
+                $statTabs['first_half'] = ['label' => 'الشوط الأول', 'data' => $match->stats['first_half']];
+            }
+            if (! empty($match->stats['second_half'])) {
+                $statTabs['second_half'] = ['label' => 'الشوط الثاني', 'data' => $match->stats['second_half']];
+            }
+        }
+        $firstStatTab = array_key_first($statTabs);
+    @endphp
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8" id="match-stats-section">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-extrabold text-slate-900">{{ __('messages.results.match_stats') }}</h2>
 
-        @if (empty($match->stats))
+            @if (count($statTabs) > 1)
+                <div class="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
+                    @foreach ($statTabs as $tabKey => $tab)
+                        <button type="button" data-stats-tab="{{ $tabKey }}"
+                            class="stats-tab-btn rounded-lg px-3 py-1.5 text-xs transition {{ $tabKey === $firstStatTab ? 'bg-white font-bold text-slate-900 shadow-xs' : 'font-semibold text-slate-600 hover:text-slate-900' }}">
+                            {{ $tab['label'] }}
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        @if (empty($statTabs))
             <p class="py-6 text-center text-sm text-slate-500">{{ __('messages.results.no_stats') }}</p>
         @else
-            <div class="space-y-5">
-                @foreach (__('messages.results.stats_labels') as $key => $label)
-                    @if (isset($match->stats[$key]))
-                        @php
-                            $h = (int) ($match->stats[$key]['home'] ?? 0);
-                            $a = (int) ($match->stats[$key]['away'] ?? 0);
-                            $total = $h + $a;
-                            $hPct = $total > 0 ? round(($h / $total) * 100) : 50;
-                            $aPct = $total > 0 ? 100 - $hPct : 50;
-                        @endphp
-                        <div>
-                            <div class="mb-1.5 flex items-center justify-between text-sm font-bold">
-                                <span class="text-slate-900">{{ $h }}{{ $key === 'possession' ? '%' : '' }}</span>
-                                <span class="text-xs font-semibold text-slate-600">{{ $label }}</span>
-                                <span class="text-slate-900">{{ $a }}{{ $key === 'possession' ? '%' : '' }}</span>
+            @foreach ($statTabs as $tabKey => $tab)
+                <div data-stats-panel="{{ $tabKey }}" class="{{ $tabKey === $firstStatTab ? '' : 'hidden ' }}space-y-5">
+                    @foreach ($statLabels as $key => $label)
+                        @if (isset($tab['data'][$key]))
+                            @php
+                                $h = (int) ($tab['data'][$key]['home'] ?? 0);
+                                $a = (int) ($tab['data'][$key]['away'] ?? 0);
+                                $total = $h + $a;
+                                $hPct = $total > 0 ? round(($h / $total) * 100) : 50;
+                                $aPct = $total > 0 ? 100 - $hPct : 50;
+                            @endphp
+                            <div>
+                                <div class="mb-1.5 flex items-center justify-between text-sm font-bold">
+                                    <span class="text-slate-900">{{ $h }}{{ $key === 'possession' ? '%' : '' }}</span>
+                                    <span class="text-xs font-semibold text-slate-600">{{ $label }}</span>
+                                    <span class="text-slate-900">{{ $a }}{{ $key === 'possession' ? '%' : '' }}</span>
+                                </div>
+                                <div class="flex h-2.5 overflow-hidden rounded-full bg-slate-100">
+                                    <div class="bg-red-600 transition-all" style="width: {{ $hPct }}%"></div>
+                                    <div class="bg-slate-800 transition-all" style="width: {{ $aPct }}%"></div>
+                                </div>
                             </div>
-                            <div class="flex h-2.5 overflow-hidden rounded-full bg-slate-100">
-                                <div class="bg-red-600 transition-all" style="width: {{ $hPct }}%"></div>
-                                <div class="bg-slate-800 transition-all" style="width: {{ $aPct }}%"></div>
-                            </div>
-                        </div>
-                    @endif
-                @endforeach
-            </div>
+                        @endif
+                    @endforeach
+                </div>
+            @endforeach
+
+            @if (count($statTabs) > 1)
+                <script>
+                    (function () {
+                        const buttons = document.querySelectorAll('#match-stats-section .stats-tab-btn');
+                        const panels = document.querySelectorAll('#match-stats-section [data-stats-panel]');
+                        buttons.forEach((btn) => {
+                            btn.addEventListener('click', () => {
+                                const target = btn.getAttribute('data-stats-tab');
+                                buttons.forEach((b) => {
+                                    const active = b === btn;
+                                    b.classList.toggle('bg-white', active);
+                                    b.classList.toggle('font-bold', active);
+                                    b.classList.toggle('text-slate-900', active);
+                                    b.classList.toggle('shadow-xs', active);
+                                    b.classList.toggle('font-semibold', !active);
+                                    b.classList.toggle('text-slate-600', !active);
+                                });
+                                panels.forEach((p) => {
+                                    p.classList.toggle('hidden', p.getAttribute('data-stats-panel') !== target);
+                                });
+                            });
+                        });
+                    })();
+                </script>
+            @endif
         @endif
     </section>
 

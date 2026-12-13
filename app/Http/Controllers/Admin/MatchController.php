@@ -359,6 +359,10 @@ class MatchController extends Controller
         foreach ($statKeys as $key) {
             $rules["stats.{$key}.home"] = ['nullable', 'integer', 'min:0', 'max:200'];
             $rules["stats.{$key}.away"] = ['nullable', 'integer', 'min:0', 'max:200'];
+            $rules["stats.first_half.{$key}.home"] = ['nullable', 'integer', 'min:0', 'max:200'];
+            $rules["stats.first_half.{$key}.away"] = ['nullable', 'integer', 'min:0', 'max:200'];
+            $rules["stats.second_half.{$key}.home"] = ['nullable', 'integer', 'min:0', 'max:200'];
+            $rules["stats.second_half.{$key}.away"] = ['nullable', 'integer', 'min:0', 'max:200'];
         }
 
         $validated = $request->validate($rules);
@@ -378,17 +382,46 @@ class MatchController extends Controller
         }
 
         // Normalize match stats (store null if all fields are blank)
-        $cleanStats = [];
+        $cleanStats = $this->normalizeStatGroup($validated['stats'] ?? [], $statKeys);
+
+        foreach (['first_half', 'second_half'] as $half) {
+            $halfStats = $this->normalizeStatGroup($validated['stats'][$half] ?? [], $statKeys);
+            if ($halfStats !== []) {
+                $cleanStats[$half] = $halfStats;
+            }
+        }
+
+        // Auto-fill full-match stats from halves when a key was only entered per half
         foreach ($statKeys as $key) {
-            $homeVal = $validated['stats'][$key]['home'] ?? null;
-            $awayVal = $validated['stats'][$key]['away'] ?? null;
-            if ($homeVal !== null || $awayVal !== null) {
+            if (isset($cleanStats[$key])) {
+                continue;
+            }
+            $h1 = $cleanStats['first_half'][$key] ?? null;
+            $h2 = $cleanStats['second_half'][$key] ?? null;
+            if ($h1 === null && $h2 === null) {
+                continue;
+            }
+            if ($key === 'possession') {
+                if ($h1 !== null && $h2 !== null) {
+                    $cleanStats[$key] = [
+                        'home' => (int) round(($h1['home'] + $h2['home']) / 2),
+                        'away' => (int) round(($h1['away'] + $h2['away']) / 2),
+                    ];
+                } else {
+                    $single = $h1 ?? $h2;
+                    $cleanStats[$key] = [
+                        'home' => (int) $single['home'],
+                        'away' => (int) $single['away'],
+                    ];
+                }
+            } else {
                 $cleanStats[$key] = [
-                    'home' => (int) ($homeVal ?? 0),
-                    'away' => (int) ($awayVal ?? 0),
+                    'home' => (int) (($h1['home'] ?? 0) + ($h2['home'] ?? 0)),
+                    'away' => (int) (($h1['away'] ?? 0) + ($h2['away'] ?? 0)),
                 ];
             }
         }
+
         $validated['stats'] = $cleanStats !== [] ? $cleanStats : null;
 
         // Normalize goal scorers
@@ -424,6 +457,28 @@ class MatchController extends Controller
         }
 
         return $validated;
+    }
+
+    /**
+     * @param  array<string, mixed>  $rawStats
+     * @param  array<int, string>  $statKeys
+     * @return array<string, array{home: int, away: int}>
+     */
+    private function normalizeStatGroup(array $rawStats, array $statKeys): array
+    {
+        $clean = [];
+        foreach ($statKeys as $key) {
+            $homeVal = $rawStats[$key]['home'] ?? null;
+            $awayVal = $rawStats[$key]['away'] ?? null;
+            if ($homeVal !== null || $awayVal !== null) {
+                $clean[$key] = [
+                    'home' => (int) ($homeVal ?? 0),
+                    'away' => (int) ($awayVal ?? 0),
+                ];
+            }
+        }
+
+        return $clean;
     }
 
     /**

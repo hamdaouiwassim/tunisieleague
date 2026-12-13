@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/league_models.dart';
 import '../services/api_service.dart';
@@ -5,6 +6,7 @@ import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
 import '../widgets/club_badge.dart';
+import '../widgets/live_clock_text.dart';
 import '../widgets/match_event_icon.dart';
 import '../widgets/player_avatar.dart';
 import 'club_detail_screen.dart';
@@ -28,11 +30,32 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
   Map<String, dynamic>? _motmVotesOverride;
   bool _votingMotm = false;
   bool _showAllMotmCandidates = false;
+  Timer? _liveRefreshTimer;
 
   @override
   void initState() {
     super.initState();
     _future = _loadMatch();
+    _liveRefreshTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (!mounted) return;
+      try {
+        final latest = await _loadMatch();
+        if (!mounted) return;
+        final status = (latest['match'] as Map<String, dynamic>?)?['status'];
+        setState(() {
+          _future = Future.value(latest);
+        });
+        if (status == 'finished') {
+          _liveRefreshTimer?.cancel();
+        }
+      } catch (_) {}
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveRefreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<Map<String, dynamic>> _loadMatch() async {
@@ -115,12 +138,9 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                                 color: AppColors.red50,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: Text(
-                                switch (match.matchPhase) {
-                                  'halftime' => "استراحة (45')",
-                                  'second_half' => "الشوط الثاني ${match.currentMinute ?? 46}'",
-                                  _ => "الشوط الأول ${match.currentMinute ?? 1}'",
-                                },
+                              child: LiveClockText(
+                                match: match,
+                                showSeconds: true,
                                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.red700),
                               ),
                             ),

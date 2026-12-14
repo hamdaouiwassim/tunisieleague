@@ -71,7 +71,22 @@ class Club extends Model
 
     public function players(): HasMany
     {
-        return $this->members()->where('member_type', 'player');
+        return $this->members()
+            ->where('member_type', 'player')
+            ->orderByRaw("CASE role
+                WHEN 'حارس مرمى' THEN 1
+                WHEN 'مدافع' THEN 2
+                WHEN 'ظهير أيمن' THEN 3
+                WHEN 'ظهير أيسر' THEN 4
+                WHEN 'وسط دفاعي' THEN 5
+                WHEN 'وسط ميدان' THEN 6
+                WHEN 'صانع ألعاب' THEN 7
+                WHEN 'جناح أيمن' THEN 8
+                WHEN 'جناح أيسر' THEN 9
+                WHEN 'مهاجم' THEN 10
+                ELSE 99 END")
+            ->orderByRaw('COALESCE(squad_number, 9999)')
+            ->orderBy('name');
     }
 
     public function scorers(): HasMany

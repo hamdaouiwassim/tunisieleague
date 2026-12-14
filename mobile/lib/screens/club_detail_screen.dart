@@ -141,27 +141,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                       const SizedBox(height: 20),
                       const Text('قائمة اللاعبين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 10),
-                      ..._players.map((p) => Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: ListTile(
-                              onTap: p.slug != null
-                                  ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerDetailScreen(slug: p.slug!)))
-                                  : null,
-                              leading: PlayerAvatar(
-                                photoUrl: p.photoUrl,
-                                squadNumber: p.squadNumber,
-                                size: 40,
-                              ),
-                              title: Text(p.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                              subtitle: Text(p.role, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-                              trailing: p.nationality != null ? Text(p.nationality!, style: const TextStyle(fontSize: 12)) : null,
-                            ),
-                          )),
+                      ..._buildGroupedPlayers(),
                     ],
                     const SizedBox(height: 20),
                     const Text('مباريات النادي', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -189,5 +169,68 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                   ],
                 ),
     );
+  }
+
+  static String _positionGroupKey(String role) {
+    return switch (role) {
+      'حارس مرمى' => 'gk',
+      'مدافع' || 'ظهير أيمن' || 'ظهير أيسر' => 'defenders',
+      'وسط دفاعي' || 'وسط ميدان' || 'صانع ألعاب' => 'midfielders',
+      'جناح أيمن' || 'جناح أيسر' || 'مهاجم' => 'forwards',
+      _ => 'other',
+    };
+  }
+
+  List<Widget> _buildGroupedPlayers() {
+    const groups = [
+      ('gk', 'حراس المرمى'),
+      ('defenders', 'المدافعون'),
+      ('midfielders', 'وسط الميدان'),
+      ('forwards', 'المهاجمون'),
+      ('other', 'لاعبون آخرون'),
+    ];
+
+    final widgets = <Widget>[];
+    for (final (key, label) in groups) {
+      final list = _players.where((p) => _positionGroupKey(p.role) == key).toList();
+      if (list.isEmpty) continue;
+
+      widgets.add(Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 8),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.red700),
+        ),
+      ));
+
+      for (final p in list) {
+        widgets.add(Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: ListTile(
+            onTap: p.slug != null
+                ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerDetailScreen(slug: p.slug!)))
+                : null,
+            leading: PlayerAvatar(
+              photoUrl: p.photoUrl,
+              squadNumber: p.squadNumber,
+              size: 40,
+            ),
+            title: Text(
+              p.squadNumber != null ? '#${p.squadNumber} ${p.name}' : p.name,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(p.role, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+            trailing: p.nationality != null ? Text(p.nationality!, style: const TextStyle(fontSize: 12)) : null,
+          ),
+        ));
+      }
+    }
+
+    return widgets;
   }
 }

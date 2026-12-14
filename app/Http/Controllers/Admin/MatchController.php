@@ -67,9 +67,84 @@ class MatchController extends Controller
 
         $homePlayers = $this->getClubPlayerNames($match->home_club_id);
         $awayPlayers = $this->getClubPlayerNames($match->away_club_id);
+        [$homeCommentaryPlayers, $homeSubInPlayers] = $this->getMatchCommentaryPlayerLists($match, $match->home_squad, $homePlayers);
+        [$awayCommentaryPlayers, $awaySubInPlayers] = $this->getMatchCommentaryPlayerLists($match, $match->away_squad, $awayPlayers);
         $clubMembersByClub = $this->getClubMembersGrouped();
 
-        return view('admin.matches.form', compact('match', 'clubs', 'homePlayers', 'awayPlayers', 'clubMembersByClub'));
+        return view('admin.matches.form', compact(
+            'match',
+            'clubs',
+            'homePlayers',
+            'awayPlayers',
+            'homeCommentaryPlayers',
+            'awayCommentaryPlayers',
+            'homeSubInPlayers',
+            'awaySubInPlayers',
+            'clubMembersByClub'
+        ));
+    }
+
+    /**
+     * Build [onPitchPlayers, benchPlayers] for live commentary & substitution selectors.
+     *
+     * @param  array<string, mixed>|null  $squad
+     * @param  array<string, string>  $fallbackPlayers
+     * @return array{0: array<string, string>, 1: array<string, string>}
+     */
+    private function getMatchCommentaryPlayerLists(LeagueMatch $match, ?array $squad, array $fallbackPlayers): array
+    {
+        $starterIds = array_map('intval', $squad['starters'] ?? []);
+        $subIds = array_map('intval', $squad['substitutes'] ?? []);
+
+        if ($starterIds === [] && $subIds === []) {
+            return [$fallbackPlayers, $fallbackPlayers];
+        }
+
+        $subbedOutNames = [];
+        $subbedInNames = [];
+        foreach ($match->events->where('event_type', 'substitution') as $event) {
+            $raw = (string) ($event->player_name ?? '');
+            if (preg_match('/خروج:\s*([^|]+)/u', $raw, $m)) {
+                $subbedOutNames[trim($m[1])] = true;
+            }
+            if (preg_match('/دخول:\s*([^|]+)/u', $raw, $m)) {
+                $subbedInNames[trim($m[1])] = true;
+            }
+        }
+
+        $members = ClubMember::query()
+            ->whereIn('id', array_unique(array_merge($starterIds, $subIds)))
+            ->orderBy('squad_number')
+            ->orderBy('name')
+            ->get(['id', 'name', 'squad_number'])
+            ->keyBy('id');
+
+        $format = fn (ClubMember $m): string => $m->squad_number ? "#{$m->squad_number} {$m->name}" : $m->name;
+
+        $onPitch = [];
+        foreach ($starterIds as $id) {
+            $m = $members->get($id);
+            if ($m && ! isset($subbedOutNames[$m->name])) {
+                $onPitch[$m->name] = $format($m);
+            }
+        }
+
+        $bench = [];
+        foreach ($subIds as $id) {
+            $m = $members->get($id);
+            if (! $m) {
+                continue;
+            }
+            if (isset($subbedInNames[$m->name])) {
+                if (! isset($subbedOutNames[$m->name])) {
+                    $onPitch[$m->name] = $format($m);
+                }
+            } else {
+                $bench[$m->name] = $format($m);
+            }
+        }
+
+        return [$onPitch, $bench];
     }
 
     /**
@@ -519,7 +594,7 @@ class MatchController extends Controller
 
         $rawCaptainId = $squadInput['captain_id'] ?? null;
         $captainId = is_numeric($rawCaptainId) ? (int) $rawCaptainId : null;
-        if ($captainId !== null && ! isset($validLookup[$captainId])) {
+        if ($captainId !== null && ! isset($starterLookup[$captainId])) {
             $captainId = null;
         }
 

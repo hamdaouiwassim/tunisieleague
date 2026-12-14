@@ -57,6 +57,33 @@ class ClubMember extends Model
         return $order[$this->role] ?? 99;
     }
 
+    public function positionGroup(): string
+    {
+        $pos = $this->positionOrder();
+
+        return match (true) {
+            $pos === 1 => 'gk',
+            $pos >= 2 && $pos <= 4 => 'defenders',
+            $pos >= 5 && $pos <= 7 => 'midfielders',
+            $pos >= 8 && $pos <= 10 => 'forwards',
+            default => 'other',
+        };
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function positionGroupLabels(): array
+    {
+        return [
+            'gk' => 'حراس المرمى',
+            'defenders' => 'المدافعون',
+            'midfielders' => 'وسط الميدان',
+            'forwards' => 'المهاجمون',
+            'other' => 'لاعبون آخرون',
+        ];
+    }
+
     public function nationalityFlag(): ?string
     {
         $nat = mb_strtolower(trim((string) $this->nationality));

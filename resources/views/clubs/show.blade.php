@@ -61,29 +61,44 @@
         <!-- Squad Members -->
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
             <h2 class="mb-4 text-lg font-extrabold text-slate-900">{{ __('messages.clubs.squad') }}</h2>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                @forelse ($club->players as $player)
-                    <a href="{{ route('players.show', $player) }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 transition hover:border-red-200 hover:bg-red-50/30">
-                        <div class="flex items-center gap-3">
-                            <x-player-avatar :photo-url="$player->photoUrl()" :name="$player->name" class="h-11 w-11 rounded-full" icon-class="h-6 w-6" />
+            @php
+                $playersByGroup = $club->players->groupBy(fn ($p) => $p->positionGroup());
+                $groupLabels = \App\Models\ClubMember::positionGroupLabels();
+            @endphp
+            @if ($club->players->isEmpty())
+                <p class="text-xs text-slate-500">{{ __('messages.clubs.no_squad') }}</p>
+            @else
+                <div class="space-y-5">
+                    @foreach ($groupLabels as $groupKey => $groupLabel)
+                        @if ($playersByGroup->has($groupKey))
                             <div>
-                                <p class="text-sm font-bold text-slate-900 hover:text-red-700">
-                                    @if ($player->squad_number)
-                                        <span class="text-xs font-extrabold text-red-700">#{{ $player->squad_number }}</span>
-                                    @endif
-                                    {{ $player->name }}
-                                </p>
-                                <p class="text-xs text-slate-500">{{ $player->role }}</p>
+                                <h3 class="mb-2.5 text-xs font-extrabold text-red-700">{{ $groupLabel }}</h3>
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    @foreach ($playersByGroup->get($groupKey) as $player)
+                                        <a href="{{ route('players.show', $player) }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 transition hover:border-red-200 hover:bg-red-50/30">
+                                            <div class="flex items-center gap-3">
+                                                <x-player-avatar :photo-url="$player->photoUrl()" :name="$player->name" class="h-11 w-11 rounded-full" icon-class="h-6 w-6" />
+                                                <div>
+                                                    <p class="text-sm font-bold text-slate-900 hover:text-red-700">
+                                                        @if ($player->squad_number)
+                                                            <span class="text-xs font-extrabold text-red-700">#{{ $player->squad_number }}</span>
+                                                        @endif
+                                                        {{ $player->name }}
+                                                    </p>
+                                                    <p class="text-xs text-slate-500">{{ $player->role }}</p>
+                                                </div>
+                                            </div>
+                                            @if ($player->nationality)
+                                                <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200">{{ $player->nationality }}</span>
+                                            @endif
+                                        </a>
+                                    @endforeach
+                                </div>
                             </div>
-                        </div>
-                        @if ($player->nationality)
-                            <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200">{{ $player->nationality }}</span>
                         @endif
-                    </a>
-                @empty
-                    <p class="text-xs text-slate-500 sm:col-span-2">{{ __('messages.clubs.no_squad') }}</p>
-                @endforelse
-            </div>
+                    @endforeach
+                </div>
+            @endif
         </section>
     </div>
 

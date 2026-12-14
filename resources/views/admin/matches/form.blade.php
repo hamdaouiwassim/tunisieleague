@@ -137,16 +137,16 @@
                         <label for="event-player-select" class="block text-xs font-semibold text-slate-700 mb-1">اسم اللاعب (اختياري)</label>
                         <select id="event-player-select" name="player_name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                             <option value="">— اختر اللاعب —</option>
-                            @if (! empty($homePlayers) && $match->homeClub)
+                            @if (! empty($homeCommentaryPlayers) && $match->homeClub)
                                 <optgroup label="{{ $match->homeClub->translate('name', 'ar') }}" data-club-id="{{ $match->home_club_id }}">
-                                    @foreach ($homePlayers as $playerValue => $playerLabel)
+                                    @foreach ($homeCommentaryPlayers as $playerValue => $playerLabel)
                                         <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
                                     @endforeach
                                 </optgroup>
                             @endif
-                            @if (! empty($awayPlayers) && $match->awayClub)
+                            @if (! empty($awayCommentaryPlayers) && $match->awayClub)
                                 <optgroup label="{{ $match->awayClub->translate('name', 'ar') }}" data-club-id="{{ $match->away_club_id }}">
-                                    @foreach ($awayPlayers as $playerValue => $playerLabel)
+                                    @foreach ($awayCommentaryPlayers as $playerValue => $playerLabel)
                                         <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
                                     @endforeach
                                 </optgroup>
@@ -157,23 +157,37 @@
 
                 <div id="substitution-players-wrapper" class="hidden grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2">
                     @foreach ([
-                        'out' => ['id' => 'event-player-out-select', 'name' => 'player_out', 'label' => '🔴 اللاعب الخارج (Out)', 'placeholder' => '— اختر اللاعب الخارج —'],
-                        'in' => ['id' => 'event-player-in-select', 'name' => 'player_in', 'label' => '🟢 اللاعب الداخل (In)', 'placeholder' => '— اختر اللاعب الداخل —'],
+                        'out' => [
+                            'id' => 'event-player-out-select',
+                            'name' => 'player_out',
+                            'label' => '🔴 اللاعب الخارج (Out)',
+                            'placeholder' => '— اختر اللاعب الخارج —',
+                            'homeList' => $homeCommentaryPlayers ?? [],
+                            'awayList' => $awayCommentaryPlayers ?? [],
+                        ],
+                        'in' => [
+                            'id' => 'event-player-in-select',
+                            'name' => 'player_in',
+                            'label' => '🟢 اللاعب الداخل (In)',
+                            'placeholder' => '— اختر اللاعب الداخل —',
+                            'homeList' => $homeSubInPlayers ?? [],
+                            'awayList' => $awaySubInPlayers ?? [],
+                        ],
                     ] as $subField)
                         <div>
                             <label for="{{ $subField['id'] }}" class="block text-xs font-semibold text-slate-700 mb-1">{{ $subField['label'] }}</label>
                             <select id="{{ $subField['id'] }}" name="{{ $subField['name'] }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                                 <option value="">{{ $subField['placeholder'] }}</option>
-                                @if (! empty($homePlayers) && $match->homeClub)
+                                @if (! empty($subField['homeList']) && $match->homeClub)
                                     <optgroup label="{{ $match->homeClub->translate('name', 'ar') }}" data-club-id="{{ $match->home_club_id }}">
-                                        @foreach ($homePlayers as $playerValue => $playerLabel)
+                                        @foreach ($subField['homeList'] as $playerValue => $playerLabel)
                                             <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
                                         @endforeach
                                     </optgroup>
                                 @endif
-                                @if (! empty($awayPlayers) && $match->awayClub)
+                                @if (! empty($subField['awayList']) && $match->awayClub)
                                     <optgroup label="{{ $match->awayClub->translate('name', 'ar') }}" data-club-id="{{ $match->away_club_id }}">
-                                        @foreach ($awayPlayers as $playerValue => $playerLabel)
+                                        @foreach ($subField['awayList'] as $playerValue => $playerLabel)
                                             <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
                                         @endforeach
                                     </optgroup>
@@ -755,6 +769,62 @@
                     el.textContent = `أساسي: ${state[side].starters.size} | احتياط: ${state[side].substitutes.size}`;
                 };
 
+                const renderRoleList = (side, role, players) => {
+                    const container = document.querySelector(`[data-squad-list="${side}"][data-squad-role="${role}"]`);
+                    if (!container) return;
+
+                    if (players.length === 0) {
+                        container.innerHTML = '<p class="py-2 text-center text-[11px] text-slate-400">لا يوجد لاعبون مسجلون لهذا النادي حالياً.</p>';
+                        return;
+                    }
+
+                    const listPlayers = role === 'substitutes'
+                        ? players.filter((p) => !state[side].starters.has(p.id))
+                        : players;
+
+                    if (listPlayers.length === 0) {
+                        container.innerHTML = '<p class="py-2 text-center text-[11px] text-slate-400">جميع اللاعبين مختارون في التشكيلة الأساسية.</p>';
+                        return;
+                    }
+
+                    container.innerHTML = listPlayers.map((p) => {
+                        const checked = state[side][role].has(p.id) ? 'checked' : '';
+                        const numBadge = p.squad_number ? `<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-800 font-mono text-[10px] font-bold text-white">${escapeHtml(p.squad_number)}</span>` : '';
+                        const roleText = p.role ? `<span class="text-[10px] text-slate-500">(${escapeHtml(p.role)})</span>` : '';
+                        return `
+                            <label class="flex cursor-pointer items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 text-xs hover:bg-slate-100 border border-slate-100">
+                                <span class="flex items-center gap-2">
+                                    <input type="checkbox" name="${side}_squad[${role}][]" value="${p.id}" ${checked}
+                                        data-squad-side="${side}" data-squad-role="${role}" data-member-id="${p.id}"
+                                        class="rounded border-slate-300 text-red-600">
+                                    ${numBadge}
+                                    <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
+                                </span>
+                                ${roleText}
+                            </label>
+                        `;
+                    }).join('');
+                };
+
+                const renderCaptainSelect = (side, players) => {
+                    const captainSelect = document.getElementById(`${side}-captain-select`);
+                    if (!captainSelect) return;
+
+                    const starterPlayers = players.filter((p) => state[side].starters.has(p.id));
+                    if (state[side].captainId && !state[side].starters.has(Number(state[side].captainId))) {
+                        state[side].captainId = null;
+                    }
+
+                    const selectedCap = state[side].captainId;
+                    const placeholder = starterPlayers.length === 0 ? '— اختر الأساسيين أولاً —' : '— اختر القائد —';
+                    captainSelect.innerHTML = `<option value="">${placeholder}</option>` + starterPlayers.map((p) => {
+                        const num = p.squad_number ? `#${escapeHtml(p.squad_number)} ` : '';
+                        const role = p.role ? ` (${escapeHtml(p.role)})` : '';
+                        const sel = selectedCap && Number(selectedCap) === Number(p.id) ? 'selected' : '';
+                        return `<option value="${p.id}" ${sel}>${num}${escapeHtml(p.name)}${role}</option>`;
+                    }).join('');
+                };
+
                 const renderSide = (side) => {
                     const clubSelect = side === 'home' ? homeSelect : awaySelect;
                     const clubId = clubSelect.value;
@@ -766,44 +836,8 @@
 
                     const players = membersByClub[clubId] || [];
 
-                    const captainSelect = document.getElementById(`${side}-captain-select`);
-                    if (captainSelect) {
-                        const selectedCap = state[side].captainId;
-                        captainSelect.innerHTML = '<option value="">— اختر القائد —</option>' + players.map((p) => {
-                            const num = p.squad_number ? `#${escapeHtml(p.squad_number)} ` : '';
-                            const role = p.role ? ` (${escapeHtml(p.role)})` : '';
-                            const sel = selectedCap && Number(selectedCap) === Number(p.id) ? 'selected' : '';
-                            return `<option value="${p.id}" ${sel}>${num}${escapeHtml(p.name)}${role}</option>`;
-                        }).join('');
-                    }
-
-                    ['starters', 'substitutes'].forEach((role) => {
-                        const container = document.querySelector(`[data-squad-list="${side}"][data-squad-role="${role}"]`);
-                        if (!container) return;
-
-                        if (players.length === 0) {
-                            container.innerHTML = '<p class="py-2 text-center text-[11px] text-slate-400">لا يوجد لاعبون مسجلون لهذا النادي حالياً.</p>';
-                            return;
-                        }
-
-                        container.innerHTML = players.map((p) => {
-                            const checked = state[side][role].has(p.id) ? 'checked' : '';
-                            const numBadge = p.squad_number ? `<span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-800 font-mono text-[10px] font-bold text-white">${escapeHtml(p.squad_number)}</span>` : '';
-                            const roleText = p.role ? `<span class="text-[10px] text-slate-500">(${escapeHtml(p.role)})</span>` : '';
-                            return `
-                                <label class="flex cursor-pointer items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5 text-xs hover:bg-slate-100 border border-slate-100">
-                                    <span class="flex items-center gap-2">
-                                        <input type="checkbox" name="${side}_squad[${role}][]" value="${p.id}" ${checked}
-                                            data-squad-side="${side}" data-squad-role="${role}" data-member-id="${p.id}"
-                                            class="rounded border-slate-300 text-red-600">
-                                        ${numBadge}
-                                        <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
-                                    </span>
-                                    ${roleText}
-                                </label>
-                            `;
-                        }).join('');
-                    });
+                    renderCaptainSelect(side, players);
+                    ['starters', 'substitutes'].forEach((role) => renderRoleList(side, role, players));
 
                     updateCounter(side);
                 };
@@ -826,6 +860,13 @@
                         }
                     } else {
                         state[side][role].delete(memberId);
+                    }
+
+                    if (role === 'starters') {
+                        const clubId = (side === 'home' ? homeSelect : awaySelect).value;
+                        const players = membersByClub[clubId] || [];
+                        renderCaptainSelect(side, players);
+                        renderRoleList(side, 'substitutes', players);
                     }
 
                     updateCounter(side);

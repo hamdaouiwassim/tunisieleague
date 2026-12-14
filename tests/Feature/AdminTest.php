@@ -1165,6 +1165,70 @@ class AdminTest extends TestCase
             ->assertSee('خروج: أمين الشرميطي | دخول: بلال العيفة');
     }
 
+    public function test_commentary_player_select_shows_starters_and_subbed_in_players_only(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::firstOrFail();
+
+        $starter = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'أساسي أول',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 11,
+        ]);
+
+        $enteredSub = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'بديل دخل',
+            'member_type' => 'player',
+            'role' => 'وسط ميدان',
+            'squad_number' => 16,
+        ]);
+
+        $unusedSub = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'بديل لم يدخل',
+            'member_type' => 'player',
+            'role' => 'مدافع',
+            'squad_number' => 19,
+        ]);
+
+        $match->update([
+            'home_squad' => [
+                'starters' => [$starter->id],
+                'substitutes' => [$enteredSub->id, $unusedSub->id],
+                'captain_id' => $starter->id,
+            ],
+        ]);
+
+        // Before substitution: only starter is in #event-player-select; subs are not
+        $resBefore = $this->get(route('admin.matches.edit', $match))->assertOk()->getContent();
+        preg_match('/<select id="event-player-select".*?<\/select>/s', $resBefore, $selectBefore);
+        $this->assertStringContainsString('أساسي أول', $selectBefore[0]);
+        $this->assertStringNotContainsString('بديل دخل', $selectBefore[0]);
+        $this->assertStringNotContainsString('بديل لم يدخل', $selectBefore[0]);
+
+        // Log substitution: starter out, enteredSub in
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'substitution',
+            'minute' => 65,
+            'club_id' => $match->home_club_id,
+            'player_out' => 'أساسي أول',
+            'player_in' => 'بديل دخل',
+            'description' => 'تبديل',
+        ])->assertRedirect();
+
+        // After substitution: enteredSub is in #event-player-select; unusedSub & subbed-out starter are not
+        $resAfter = $this->get(route('admin.matches.edit', $match))->assertOk()->getContent();
+        preg_match('/<select id="event-player-select".*?<\/select>/s', $resAfter, $selectAfter);
+        $this->assertStringContainsString('بديل دخل', $selectAfter[0]);
+        $this->assertStringNotContainsString('بديل لم يدخل', $selectAfter[0]);
+        $this->assertStringNotContainsString('أساسي أول', $selectAfter[0]);
+    }
+
     public function test_admin_can_log_commentary_with_added_time_minutes(): void
     {
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();

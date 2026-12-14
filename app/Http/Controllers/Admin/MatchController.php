@@ -16,16 +16,28 @@ use Illuminate\View\View;
 
 class MatchController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         LeagueMatch::autoFinishElapsedMatches();
 
+        $selectedRound = $request->filled('round') && ctype_digit((string) $request->input('round'))
+            ? (int) $request->input('round')
+            : null;
+
+        $rounds = LeagueMatch::query()
+            ->select('round')
+            ->distinct()
+            ->orderBy('round')
+            ->pluck('round');
+
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
+            ->when($selectedRound !== null, fn ($q) => $q->where('round', $selectedRound))
             ->orderByDesc('kickoff_at')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('admin.matches.index', compact('matches'));
+        return view('admin.matches.index', compact('matches', 'rounds', 'selectedRound'));
     }
 
     public function create(): View

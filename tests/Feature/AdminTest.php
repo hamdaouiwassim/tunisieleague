@@ -1593,4 +1593,20 @@ class AdminTest extends TestCase
         $this->assertSame('أنيس-البدري', $player->fresh()->slug);
         $this->assertSame('أخبار-الترجي-اليوم', $article->fresh()->slug);
     }
+
+    public function test_admin_matches_index_can_filter_by_round(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $rounds = LeagueMatch::query()->select('round')->distinct()->orderBy('round')->pluck('round');
+        $targetRound = (int) $rounds->first();
+        $otherRound = (int) $rounds->last();
+        $this->assertNotSame($targetRound, $otherRound);
+
+        $this->get("/admin/matches?round={$targetRound}")
+            ->assertOk()
+            ->assertSee("الجولة {$targetRound}")
+            ->assertViewHas('matches', fn ($paginator) => $paginator->every(fn ($m) => (int) $m->round === $targetRound));
+    }
 }

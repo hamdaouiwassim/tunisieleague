@@ -42,6 +42,25 @@
             </div>
         </div>
 
+        <form method="GET" action="{{ route('admin.matches.index') }}" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+            <label for="filter-round" class="text-xs font-bold text-slate-700">تصفية حسب الجولة:</label>
+            <select id="filter-round" name="round" onchange="this.form.submit()"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800">
+                <option value="">كل الجولات</option>
+                @foreach ($rounds as $roundNumber)
+                    <option value="{{ $roundNumber }}" @selected($selectedRound === (int) $roundNumber)>
+                        الجولة {{ $roundNumber }}
+                    </option>
+                @endforeach
+            </select>
+            @if ($selectedRound !== null)
+                <a href="{{ route('admin.matches.index') }}"
+                    class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                    عرض الكل
+                </a>
+            @endif
+        </form>
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

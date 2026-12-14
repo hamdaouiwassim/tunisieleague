@@ -523,12 +523,14 @@ class LeagueApiController extends Controller
             'matches_played' => 0,
             'starts' => 0,
             'sub_appearances' => 0,
+            'minutes_played' => 0,
             'goals' => 0,
             'yellow_cards' => 0,
             'red_cards' => 0,
             'motm' => 0,
         ];
         $careerStats = $seasonStats;
+        $appearances = [];
 
         foreach ($matches as $match) {
             $homeStarters = array_map('intval', $match->home_squad['starters'] ?? []);
@@ -561,8 +563,11 @@ class LeagueApiController extends Controller
                 continue;
             }
 
+            $minutesInMatch = $member->matchMinutesPlayed($match, $isStarter, $subbedIn, $played);
+
             if ($played) {
                 $careerStats['matches_played']++;
+                $careerStats['minutes_played'] += $minutesInMatch;
                 $isStarter ? $careerStats['starts']++ : $careerStats['sub_appearances']++;
             }
             $careerStats['goals'] += $goalsInMatch;
@@ -575,6 +580,7 @@ class LeagueApiController extends Controller
             if (($match->season ?: $currentSeason) === $currentSeason) {
                 if ($played) {
                     $seasonStats['matches_played']++;
+                    $seasonStats['minutes_played'] += $minutesInMatch;
                     $isStarter ? $seasonStats['starts']++ : $seasonStats['sub_appearances']++;
                 }
                 $seasonStats['goals'] += $goalsInMatch;
@@ -583,6 +589,24 @@ class LeagueApiController extends Controller
                 if ($isMotm) {
                     $seasonStats['motm']++;
                 }
+            }
+
+            if ($played && count($appearances) < 10) {
+                $appearances[] = [
+                    'match_slug' => $match->slug,
+                    'round' => $match->round,
+                    'season' => $match->season,
+                    'status' => $match->status,
+                    'home_name' => $match->homeClub?->short_name ?: ($match->homeClub?->translate('name', 'ar') ?? ''),
+                    'away_name' => $match->awayClub?->short_name ?: ($match->awayClub?->translate('name', 'ar') ?? ''),
+                    'home_score' => $match->home_score,
+                    'away_score' => $match->away_score,
+                    'kickoff_label' => $match->kickoff_at?->locale('ar')->translatedFormat('j F Y'),
+                    'started' => $isStarter,
+                    'minutes' => $minutesInMatch,
+                    'goals' => $goalsInMatch,
+                    'motm' => $isMotm,
+                ];
             }
         }
 
@@ -600,6 +624,7 @@ class LeagueApiController extends Controller
             'current_season' => $currentSeason,
             'season_stats' => $seasonStats,
             'career_stats' => $careerStats,
+            'appearances' => $appearances,
         ]);
     }
 

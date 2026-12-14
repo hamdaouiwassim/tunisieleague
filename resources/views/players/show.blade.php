@@ -93,6 +93,7 @@
                 </div>
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
+                    <span>⏱️ دقائق اللعب: <strong class="text-slate-900">{{ $card['stats']['minutes_played'] }}</strong></span>
                     <span>🟨 بطاقات صفراء: <strong class="text-slate-900">{{ $card['stats']['yellow_cards'] }}</strong></span>
                     <span>🟥 بطاقات حمراء: <strong class="text-slate-900">{{ $card['stats']['red_cards'] }}</strong></span>
                     <span>⭐ رجل المباراة: <strong class="text-slate-900">{{ $card['stats']['motm'] }}</strong></span>
@@ -115,6 +116,7 @@
                             <th class="py-2.5 px-3 text-center">لعب</th>
                             <th class="py-2.5 px-3 text-center">أساسي</th>
                             <th class="py-2.5 px-3 text-center">بديل</th>
+                            <th class="py-2.5 px-3 text-center">دقائق</th>
                             <th class="py-2.5 px-3 text-center">أهداف</th>
                             <th class="py-2.5 px-3 text-center">🟨</th>
                             <th class="py-2.5 px-3 text-center">🟥</th>
@@ -128,6 +130,7 @@
                                 <td class="py-2.5 px-3 text-center font-bold">{{ $row['matches_played'] }}</td>
                                 <td class="py-2.5 px-3 text-center">{{ $row['starts'] }}</td>
                                 <td class="py-2.5 px-3 text-center">{{ $row['sub_appearances'] }}</td>
+                                <td class="py-2.5 px-3 text-center font-mono text-xs text-slate-700" dir="ltr">{{ $row['minutes_played'] }}'</td>
                                 <td class="py-2.5 px-3 text-center font-bold text-red-700">{{ $row['goals'] }}</td>
                                 <td class="py-2.5 px-3 text-center">{{ $row['yellow_cards'] }}</td>
                                 <td class="py-2.5 px-3 text-center">{{ $row['red_cards'] }}</td>
@@ -166,6 +169,9 @@
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <span class="rounded-full px-2.5 py-0.5 font-bold {{ $item['started'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
                                 {{ $item['started'] ? 'أساسي' : 'بديل' }}
+                            </span>
+                            <span class="rounded-full bg-slate-200/80 px-2.5 py-0.5 font-mono font-bold text-slate-800" dir="ltr">
+                                ⏱ {{ $item['minutes'] }}'
                             </span>
                             @if ($item['goals'] > 0)
                                 <span class="rounded-full bg-red-100 px-2.5 py-0.5 font-bold text-red-800">

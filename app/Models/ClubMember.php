@@ -57,6 +57,58 @@ class ClubMember extends Model
         return $order[$this->role] ?? 99;
     }
 
+    public function matchMinutesPlayed(LeagueMatch $match, bool $isStarter, bool $subbedIn, bool $played): int
+    {
+        if (! $played) {
+            return 0;
+        }
+
+        $playerName = trim($this->name);
+        $endMinute = $match->status === 'live'
+            ? min(90, max(1, (int) ($match->currentMinute() ?? 1)))
+            : 90;
+
+        $subOutMinute = null;
+        $subInMinute = null;
+        $redMinute = null;
+
+        foreach ($match->events as $ev) {
+            $evMinute = (int) ($ev->minute ?? 0);
+            if ($evMinute <= 0) {
+                continue;
+            }
+
+            if ($ev->event_type === 'substitution' && $ev->player_name) {
+                if (str_contains($ev->player_name, "خروج: {$playerName}")) {
+                    $subOutMinute = $subOutMinute === null ? $evMinute : min($subOutMinute, $evMinute);
+                }
+                if (str_contains($ev->player_name, "دخول: {$playerName}")) {
+                    $subInMinute = $subInMinute === null ? $evMinute : min($subInMinute, $evMinute);
+                }
+            } elseif ($ev->event_type === 'red_card' && trim((string) $ev->player_name) === $playerName) {
+                $redMinute = $redMinute === null ? $evMinute : min($redMinute, $evMinute);
+            }
+        }
+
+        $leaveMinute = $endMinute;
+        if ($subOutMinute !== null) {
+            $leaveMinute = min($leaveMinute, $subOutMinute);
+        }
+        if ($redMinute !== null) {
+            $leaveMinute = min($leaveMinute, $redMinute);
+        }
+
+        if ($isStarter) {
+            return max(1, $leaveMinute);
+        }
+
+        if ($subbedIn && $subInMinute !== null) {
+            return max(1, $leaveMinute - min($leaveMinute, $subInMinute));
+        }
+
+        return max(1, $leaveMinute);
+    }
+
     public function positionGroup(): string
     {
         $pos = $this->positionOrder();

@@ -1405,8 +1405,17 @@ class AdminTest extends TestCase
             ->assertSee('2025-2026')
             ->assertSee('2024-2025')
             ->assertSee('سجل المواسم')
-            ->assertViewHas('seasonStats', fn ($s) => $s['matches_played'] === 1 && $s['starts'] === 1 && $s['goals'] === 2)
-            ->assertViewHas('careerStats', fn ($c) => $c['matches_played'] === 2 && $c['starts'] === 1 && $c['sub_appearances'] === 1 && $c['goals'] === 3);
+            ->assertViewHas('seasonStats', fn ($s) => $s['matches_played'] === 1 && $s['starts'] === 1 && $s['goals'] === 2 && $s['minutes_played'] === 90)
+            ->assertViewHas('careerStats', fn ($c) => $c['matches_played'] === 2 && $c['starts'] === 1 && $c['sub_appearances'] === 1 && $c['goals'] === 3 && $c['minutes_played'] === 120)
+            ->assertSee("90'", false)
+            ->assertSee("30'", false);
+
+        $this->getJson('/api/v1/players/' . rawurlencode($player->slug))
+            ->assertOk()
+            ->assertJsonPath('season_stats.minutes_played', 90)
+            ->assertJsonPath('career_stats.minutes_played', 120)
+            ->assertJsonPath('appearances.0.minutes', 90)
+            ->assertJsonPath('appearances.1.minutes', 30);
     }
 
     public function test_match_report_article_links_to_match_and_appears_on_both_clubs(): void

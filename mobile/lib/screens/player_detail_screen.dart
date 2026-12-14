@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
 import '../widgets/player_avatar.dart';
+import 'match_detail_screen.dart';
 
 class PlayerDetailScreen extends StatefulWidget {
   final String slug;
@@ -38,6 +39,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
           final p = data['player'] as Map<String, dynamic>;
           final club = p['club'] != null ? Club.fromJson(p['club'] as Map<String, dynamic>) : null;
           final seasonStats = data['season_stats'] as Map<String, dynamic>;
+          final appearances = (data['appearances'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -84,12 +86,77 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                 children: [
                   _StatBox('المباريات', '${seasonStats['matches_played'] ?? 0}'),
                   _StatBox('الأهداف', '${seasonStats['goals'] ?? 0}'),
-                  _StatBox('رجل المباراة', '${seasonStats['motm'] ?? 0}'),
+                  _StatBox('دقائق اللعب', "${seasonStats['minutes_played'] ?? 0}'"),
                   _StatBox('أساسي', '${seasonStats['starts'] ?? 0}'),
+                  _StatBox('رجل المباراة', '${seasonStats['motm'] ?? 0}'),
                   _StatBox('بطاقة صفراء', '${seasonStats['yellow_cards'] ?? 0}'),
-                  _StatBox('بطاقة حمراء', '${seasonStats['red_cards'] ?? 0}'),
                 ],
               ),
+              if (appearances.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Text('آخر المباريات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                ...appearances.map((item) {
+                  final slug = item['match_slug'] as String?;
+                  final started = item['started'] == true;
+                  final minutes = (item['minutes'] as num?)?.toInt() ?? 0;
+                  final goals = (item['goals'] as num?)?.toInt() ?? 0;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: ListTile(
+                      onTap: slug != null
+                          ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => MatchDetailScreen(slug: slug)))
+                          : null,
+                      leading: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.slate900,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${item['home_score'] ?? 0} - ${item['away_score'] ?? 0}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      title: Text(
+                        '${item['home_name'] ?? ''} × ${item['away_name'] ?? ''}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        'الجولة ${item['round'] ?? ''} • ${item['kickoff_label'] ?? ''}',
+                        style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+                      ),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            "$minutes'",
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                          ),
+                          Text(
+                            started ? 'أساسي' : 'بديل',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: started ? AppColors.emerald700 : const Color(0xFFB45309),
+                            ),
+                          ),
+                          if (goals > 0)
+                            Text('⚽ $goals', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.red700)),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
             ],
           );
         },

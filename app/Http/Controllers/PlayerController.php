@@ -35,6 +35,7 @@ class PlayerController extends Controller
             'matches_played' => 0,
             'starts' => 0,
             'sub_appearances' => 0,
+            'minutes_played' => 0,
             'goals' => 0,
             'yellow_cards' => 0,
             'red_cards' => 0,
@@ -93,6 +94,8 @@ class PlayerController extends Controller
                 continue;
             }
 
+            $minutesInMatch = $member->matchMinutesPlayed($match, $isStarter, $subbedIn, $played);
+
             $season = $match->season ?: $currentSeason;
             if (! isset($bySeason[$season])) {
                 $bySeason[$season] = [
@@ -100,6 +103,7 @@ class PlayerController extends Controller
                     'matches_played' => 0,
                     'starts' => 0,
                     'sub_appearances' => 0,
+                    'minutes_played' => 0,
                     'goals' => 0,
                     'yellow_cards' => 0,
                     'red_cards' => 0,
@@ -109,7 +113,9 @@ class PlayerController extends Controller
 
             if ($played) {
                 $careerStats['matches_played']++;
+                $careerStats['minutes_played'] += $minutesInMatch;
                 $bySeason[$season]['matches_played']++;
+                $bySeason[$season]['minutes_played'] += $minutesInMatch;
                 if ($isStarter) {
                     $careerStats['starts']++;
                     $bySeason[$season]['starts']++;
@@ -134,6 +140,7 @@ class PlayerController extends Controller
             if ($season === $currentSeason) {
                 if ($played) {
                     $seasonStats['matches_played']++;
+                    $seasonStats['minutes_played'] += $minutesInMatch;
                     if ($isStarter) {
                         $seasonStats['starts']++;
                     } else {
@@ -152,6 +159,7 @@ class PlayerController extends Controller
                 $appearances->push([
                     'match' => $match,
                     'started' => $isStarter,
+                    'minutes' => $minutesInMatch,
                     'goals' => $goalsInMatch,
                     'yellow_cards' => $yellowInMatch,
                     'red_cards' => $redInMatch,

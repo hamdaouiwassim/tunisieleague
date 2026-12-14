@@ -307,6 +307,7 @@ class MatchController extends Controller
     {
         $validated = $request->validate([
             'event_type' => ['required', Rule::in(array_keys(MatchEvent::EVENT_TYPES))],
+            'penalty_outcome' => ['nullable', Rule::in(['awarded', 'scored', 'missed'])],
             'minute' => ['nullable', 'regex:/^\d{1,3}(\s*\+\s*\d{1,2})?$/'],
             'added_minute' => ['nullable', 'integer', 'min:0', 'max:30'],
             'club_id' => ['nullable', 'exists:clubs,id'],
@@ -346,8 +347,17 @@ class MatchController extends Controller
             }
         }
 
+        $eventType = $validated['event_type'];
+        if ($eventType === 'penalty') {
+            $eventType = match ($validated['penalty_outcome'] ?? 'awarded') {
+                'scored' => 'penalty_goal',
+                'missed' => 'missed_penalty',
+                default => 'penalty',
+            };
+        }
+
         $match->events()->create([
-            'event_type' => $validated['event_type'],
+            'event_type' => $eventType,
             'minute' => $minute,
             'added_minute' => $addedMinute,
             'club_id' => $validated['club_id'] ?? null,
@@ -355,8 +365,8 @@ class MatchController extends Controller
             'description' => $validated['description'],
         ]);
 
-        // Auto-increment score and scorers list when a goal event is logged for home or away club
-        if ($validated['event_type'] === 'goal' && ! empty($validated['club_id'])) {
+        // Auto-increment score and scorers list when a goal (or penalty goal) is logged for home or away club
+        if (in_array($eventType, ['goal', 'penalty_goal'], true) && ! empty($validated['club_id'])) {
             $clubId = (int) $validated['club_id'];
             $team = null;
             if ($clubId === $match->home_club_id) {

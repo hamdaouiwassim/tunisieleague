@@ -10,6 +10,7 @@ class MatchEvent extends Model
     public const EVENT_TYPES = [
         'commentary' => ['label' => 'تعليق مباشر', 'icon' => '🎙️'],
         'goal' => ['label' => 'هدف', 'icon' => '⚽'],
+        'penalty_goal' => ['label' => 'هدف من ضربة جزاء', 'icon' => '⚽'],
         'penalty' => ['label' => 'ضربة جزاء', 'icon' => '🎯'],
         'missed_penalty' => ['label' => 'إضاعة ضربة جزاء', 'icon' => '❌'],
         'chance' => ['label' => 'فرصة خطيرة', 'icon' => '🔥'],

@@ -78,8 +78,9 @@
                         @php
                             $fastActions = [
                                 ['label' => '⚽ هدف', 'type' => 'goal', 'text' => 'هدف! الكرة تسكن الشباك!'],
-                                ['label' => '🎯 ضربة جزاء', 'type' => 'penalty', 'text' => 'الحكم يحتسب ضربة جزاء!'],
-                                ['label' => '❌ إضاعة ضربة جزاء', 'type' => 'missed_penalty', 'text' => 'إضاعة ضربة جزاء! الكرة تضيع أمام المرمى.'],
+                                ['label' => '⚽ ضربة جزاء مسجلة', 'type' => 'penalty_goal', 'text' => 'هدف من ضربة جزاء! الكرة تسكن الشباك!'],
+                                ['label' => '❌ ضربة جزاء مهدرة', 'type' => 'missed_penalty', 'text' => 'إضاعة ضربة جزاء! الكرة تضيع أمام المرمى.'],
+                                ['label' => '🎯 احتساب ضربة جزاء', 'type' => 'penalty', 'text' => 'الحكم يحتسب ضربة جزاء!'],
                                 ['label' => '📺 إلغاء هدف بداعي التسلل', 'type' => 'var', 'text' => 'إلغاء هدف بداعي التسلل.'],
                                 ['label' => '🟨 ورقة صفراء', 'type' => 'yellow_card', 'text' => 'إشهار البطاقة الصفراء في وجه اللاعب.'],
                                 ['label' => '🟥 ورقة حمراء', 'type' => 'red_card', 'text' => 'إشهار البطاقة الحمراء وطرد اللاعب!'],
@@ -197,6 +198,24 @@
                     @endforeach
                 </div>
 
+                <div id="penalty-outcome-wrapper" class="hidden rounded-lg border border-slate-200 bg-white p-3">
+                    <span class="block text-xs font-semibold text-slate-700 mb-2">نتيجة ضربة الجزاء:</span>
+                    <div class="flex flex-wrap gap-4 text-xs">
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-emerald-700">
+                            <input type="radio" name="penalty_outcome" value="scored" class="text-emerald-600">
+                            <span>⚽ مسجلة (هدف)</span>
+                        </label>
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-red-700">
+                            <input type="radio" name="penalty_outcome" value="missed" class="text-red-600">
+                            <span>❌ مهدرة (ضائعة)</span>
+                        </label>
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-slate-700">
+                            <input type="radio" name="penalty_outcome" value="awarded" checked class="text-slate-700">
+                            <span>🎯 احتساب فقط</span>
+                        </label>
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
                     <textarea id="event-description-input" rows="2" name="description" required
@@ -211,6 +230,7 @@
                         const clubSelect = document.getElementById('event-club-select');
                         const singleWrapper = document.getElementById('single-player-wrapper');
                         const subWrapper = document.getElementById('substitution-players-wrapper');
+                        const penaltyWrapper = document.getElementById('penalty-outcome-wrapper');
                         const playerSelects = [
                             document.getElementById('event-player-select'),
                             document.getElementById('event-player-out-select'),
@@ -224,8 +244,10 @@
 
                         const syncSubstitutionVisibility = () => {
                             const isSub = typeSelect?.value === 'substitution';
+                            const isPen = typeSelect?.value === 'penalty';
                             if (singleWrapper) singleWrapper.classList.toggle('hidden', isSub);
                             if (subWrapper) subWrapper.classList.toggle('hidden', !isSub);
+                            if (penaltyWrapper) penaltyWrapper.classList.toggle('hidden', !isPen);
                         };
 
                         const syncSubstitutionDescription = () => {

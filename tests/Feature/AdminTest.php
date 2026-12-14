@@ -1609,4 +1609,58 @@ class AdminTest extends TestCase
             ->assertSee("الجولة {$targetRound}")
             ->assertViewHas('matches', fn ($paginator) => $paginator->every(fn ($m) => (int) $m->round === $targetRound));
     }
+
+    public function test_penalty_commentary_supports_scored_goal_and_missed_outcomes(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'first_half',
+            'home_score' => 0,
+            'away_score' => 0,
+            'period_started_at' => now()->subMinutes(20),
+        ]);
+
+        // Scored penalty -> stored as penalty_goal, increments score and adds scorer
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'penalty',
+            'penalty_outcome' => 'scored',
+            'minute' => 25,
+            'club_id' => $match->home_club_id,
+            'player_name' => 'يوسف البلايلي',
+            'description' => 'هدف من ضربة جزاء!',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertEquals(1, $match->home_score);
+        $this->assertEquals(0, $match->away_score);
+        $this->assertDatabaseHas('match_events', [
+            'league_match_id' => $match->id,
+            'event_type' => 'penalty_goal',
+            'player_name' => 'يوسف البلايلي',
+        ]);
+        $this->assertCount(1, $match->scorers ?? []);
+
+        // Missed penalty -> stored as missed_penalty, does not increment score
+        $this->post("/admin/matches/{$match->id}/events", [
+            'event_type' => 'penalty',
+            'penalty_outcome' => 'missed',
+            'minute' => 40,
+            'club_id' => $match->away_club_id,
+            'player_name' => 'مهاجم الضيف',
+            'description' => 'إضاعة ضربة جزاء!',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertEquals(1, $match->home_score);
+        $this->assertEquals(0, $match->away_score);
+        $this->assertDatabaseHas('match_events', [
+            'league_match_id' => $match->id,
+            'event_type' => 'missed_penalty',
+            'player_name' => 'مهاجم الضيف',
+        ]);
+    }
 }

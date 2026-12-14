@@ -35,6 +35,7 @@ class MatchEventIcon extends StatelessWidget {
           ),
         );
       case 'goal':
+      case 'penalty_goal':
         return const Icon(Icons.sports_soccer_rounded, size: 19, color: AppColors.emerald600);
       case 'penalty':
         return const Icon(Icons.gps_fixed_rounded, size: 19, color: AppColors.emerald600);

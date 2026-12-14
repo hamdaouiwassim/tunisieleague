@@ -70,6 +70,7 @@ class MatchController extends Controller
         [$homeCommentaryPlayers, $homeSubInPlayers] = $this->getMatchCommentaryPlayerLists($match, $match->home_squad, $homePlayers);
         [$awayCommentaryPlayers, $awaySubInPlayers] = $this->getMatchCommentaryPlayerLists($match, $match->away_squad, $awayPlayers);
         $clubMembersByClub = $this->getClubMembersGrouped();
+        $motmVotes = $match->motmVotesSummary();
 
         return view('admin.matches.form', compact(
             'match',
@@ -80,7 +81,8 @@ class MatchController extends Controller
             'awayCommentaryPlayers',
             'homeSubInPlayers',
             'awaySubInPlayers',
-            'clubMembersByClub'
+            'clubMembersByClub',
+            'motmVotes'
         ));
     }
 
@@ -383,6 +385,34 @@ class MatchController extends Controller
         $event->delete();
 
         return back()->with('success', 'تم حذف الحدث.');
+    }
+
+    public function adoptMotmWinner(Request $request, LeagueMatch $match): RedirectResponse
+    {
+        $summary = $match->motmVotesSummary();
+        $requestedId = $request->integer('club_member_id');
+
+        $candidate = collect($summary['candidates'])->first(function (array $c) use ($requestedId) {
+            return $requestedId > 0 ? $c['id'] === $requestedId : $c['votes'] > 0;
+        });
+
+        if (! $candidate) {
+            return back()->with('error', 'لا توجد أصوات كافية لاعتماد رجل المباراة.');
+        }
+
+        $match->update([
+            'man_of_the_match' => $candidate['name'],
+            'man_of_the_match_club_id' => $candidate['club_id'],
+        ]);
+
+        return back()->with('success', "تم اعتماد {$candidate['name']} كرجل المباراة.");
+    }
+
+    public function resetMotmVotes(LeagueMatch $match): RedirectResponse
+    {
+        $match->motmVotes()->delete();
+
+        return back()->with('success', 'تمت إعادة تعيين أصوات رجل المباراة.');
     }
 
     private function validateMatch(Request $request, ?LeagueMatch $existing = null): array

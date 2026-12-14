@@ -124,6 +124,102 @@
         @endif
     </section>
 
+    @if (session('success') || session('error'))
+        <div class="mt-4 rounded-xl border px-4 py-3 text-xs font-bold {{ session('success') ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' }}">
+            {{ session('success') ?? session('error') }}
+        </div>
+    @endif
+
+    @if (! empty($motmVotes) && ($motmVotes['voting_open'] || $motmVotes['total_votes'] > 0))
+        @php
+            $canVoteMotm = $motmVotes['voting_open'] && $motmVotes['user_vote_member_id'] === null;
+            $topVoteCount = collect($motmVotes['candidates'])->max('votes') ?? 0;
+        @endphp
+        <section class="mt-6 rounded-2xl border border-amber-200 bg-white p-6 shadow-xs sm:p-8" id="motm-voting-section">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">⭐</span>
+                    <h2 class="text-lg font-extrabold text-slate-900">
+                        {{ $canVoteMotm ? 'اختر رجل المباراة' : 'نتائج تصويت الجمهور — رجل المباراة' }}
+                    </h2>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    @if ($motmVotes['voting_open'])
+                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">التصويت مفتوح</span>
+                    @else
+                        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-bold text-slate-600">التصويت مغلق</span>
+                    @endif
+                    <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
+                        {{ $motmVotes['total_votes'] }} صوت
+                    </span>
+                </div>
+            </div>
+
+            @if ($canVoteMotm)
+                <p class="mb-4 text-xs text-slate-600">يمكنك التصويت مرة واحدة فقط ولا يمكن تغيير اختيارك بعد التصويت.</p>
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    @foreach (collect($motmVotes['candidates'])->take(10) as $candidate)
+                        <form method="POST" action="{{ route('matches.motm-vote', $match) }}" class="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-amber-300 hover:bg-amber-50/40">
+                            @csrf
+                            <input type="hidden" name="club_member_id" value="{{ $candidate['id'] }}">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <x-player-avatar :photo-url="$candidate['photo_url']" :name="$candidate['name']" class="h-10 w-10 rounded-full" icon-class="h-5 w-5" />
+                                    <div class="min-w-0">
+                                        <p class="truncate text-xs font-extrabold text-slate-900">
+                                            @if ($candidate['squad_number'])
+                                                <span class="text-red-700">#{{ $candidate['squad_number'] }}</span>
+                                            @endif
+                                            {{ $candidate['name'] }}
+                                        </p>
+                                        <p class="truncate text-[11px] text-slate-500">{{ $candidate['club_name'] }} • {{ $candidate['votes'] }} صوت ({{ $candidate['percentage'] }}%)</p>
+                                    </div>
+                                </div>
+                                <button type="submit" class="shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700 transition">
+                                    تصويت
+                                </button>
+                            </div>
+                        </form>
+                    @endforeach
+                </div>
+            @else
+                <div class="space-y-2.5">
+                    @foreach (collect($motmVotes['candidates'])->filter(fn ($c) => $c['votes'] > 0)->take(5) as $candidate)
+                        @php
+                            $isUserChoice = $motmVotes['user_vote_member_id'] === $candidate['id'];
+                            $isLeader = $topVoteCount > 0 && $candidate['votes'] === $topVoteCount;
+                        @endphp
+                        <div class="rounded-xl border {{ $isLeader ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50' }} p-3">
+                            <div class="mb-1.5 flex items-center justify-between gap-2">
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <x-player-avatar :photo-url="$candidate['photo_url']" :name="$candidate['name']" class="h-9 w-9 rounded-full" icon-class="h-5 w-5" />
+                                    <div class="min-w-0">
+                                        <p class="truncate text-xs font-extrabold text-slate-900">
+                                            {{ $candidate['name'] }}
+                                            @if ($isLeader)
+                                                <span class="mr-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-900">🏆 المتصدر</span>
+                                            @endif
+                                            @if ($isUserChoice)
+                                                <span class="mr-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ اختيارك</span>
+                                            @endif
+                                        </p>
+                                        <p class="truncate text-[11px] text-slate-500">{{ $candidate['club_name'] }}</p>
+                                    </div>
+                                </div>
+                                <span class="shrink-0 text-xs font-extrabold text-slate-900" dir="ltr">
+                                    {{ $candidate['percentage'] }}% ({{ $candidate['votes'] }})
+                                </span>
+                            </div>
+                            <div class="h-2 overflow-hidden rounded-full bg-slate-200">
+                                <div class="h-full rounded-full {{ $isLeader ? 'bg-amber-500' : 'bg-slate-700' }}" style="width: {{ $candidate['percentage'] }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
+
     @if ($match->hasLineups())
         <!-- Match Squads & Formations -->
         <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">

@@ -458,34 +458,84 @@
                     );
             }
         @endphp
-        <div class="grid grid-cols-1 gap-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4 sm:grid-cols-2">
-            <div>
-                <label class="block text-xs font-semibold text-slate-800 mb-1">⭐ رجل المباراة (اختياري)</label>
-                <select name="man_of_the_match" id="motm-player-select"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                    <option value="">— اختر اللاعب من قاعدة البيانات —</option>
-                    @foreach ($motmCandidates as $p)
-                        @if (($p['member_type'] ?? 'player') === 'player')
-                            <option value="{{ $p['name'] }}" data-club-id="{{ $p['club_id'] }}" @selected($motmName === $p['name'])>
-                                {{ !empty($p['squad_number']) ? "#{$p['squad_number']} " : '' }}{{ $p['name'] }}{{ !empty($p['role']) ? " ({$p['role']})" : '' }}
-                            </option>
+        <div class="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-800 mb-1">⭐ رجل المباراة (اختياري)</label>
+                    <select name="man_of_the_match" id="motm-player-select"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">— اختر اللاعب من قاعدة البيانات —</option>
+                        @foreach ($motmCandidates as $p)
+                            @if (($p['member_type'] ?? 'player') === 'player')
+                                <option value="{{ $p['name'] }}" data-club-id="{{ $p['club_id'] }}" @selected($motmName === $p['name'])>
+                                    {{ !empty($p['squad_number']) ? "#{$p['squad_number']} " : '' }}{{ $p['name'] }}{{ !empty($p['role']) ? " ({$p['role']})" : '' }}
+                                </option>
+                            @endif
+                        @endforeach
+                        @if ($motmName && ! $motmCandidates->contains('name', $motmName))
+                            <option value="{{ $motmName }}" selected>{{ $motmName }}</option>
                         @endif
-                    @endforeach
-                    @if ($motmName && ! $motmCandidates->contains('name', $motmName))
-                        <option value="{{ $motmName }}" selected>{{ $motmName }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-800 mb-1">نادي رجل المباراة (اختياري)</label>
+                    <select name="man_of_the_match_club_id" id="motm-club-select"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">— اختر النادي —</option>
+                        @foreach ($clubs as $c)
+                            <option value="{{ $c->id }}" @selected($motmClubId == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            @if ($isEdit && ! empty($motmVotes))
+                <div class="border-t border-amber-200/80 pt-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-extrabold text-amber-950">
+                            تصويت الجمهور لرجل المباراة ({{ $motmVotes['total_votes'] }} صوت)
+                            @if ($motmVotes['voting_open'])
+                                <span class="mr-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">مفتوح</span>
+                            @else
+                                <span class="mr-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">مغلق</span>
+                            @endif
+                        </span>
+                        @if ($motmVotes['total_votes'] > 0)
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="submit" form="adopt-motm-form"
+                                    class="rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400">
+                                    ✓ اعتماد المتصدر كرجل المباراة
+                                </button>
+                                <button type="submit" form="reset-motm-form"
+                                    onclick="return confirm('هل تريد حذف جميع أصوات الجمهور لهذه المباراة؟')"
+                                    class="rounded-lg border border-red-200 bg-white px-3 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50">
+                                    إعادة تعيين الأصوات
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                    @php
+                        $votedCandidates = collect($motmVotes['candidates'])->filter(fn ($c) => $c['votes'] > 0)->take(5);
+                    @endphp
+                    @if ($votedCandidates->isEmpty())
+                        <p class="text-[11px] text-slate-500">لا توجد أصوات مسجلة من الجمهور لهذه المباراة بعد.</p>
+                    @else
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($votedCandidates as $vc)
+                                <div class="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs">
+                                    <div class="min-w-0">
+                                        <p class="truncate font-bold text-slate-900">{{ $vc['name'] }}</p>
+                                        <p class="truncate text-[11px] text-slate-500">{{ $vc['club_name'] }}</p>
+                                    </div>
+                                    <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-900" dir="ltr">
+                                        {{ $vc['votes'] }} ({{ $vc['percentage'] }}%)
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
                     @endif
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-800 mb-1">نادي رجل المباراة (اختياري)</label>
-                <select name="man_of_the_match_club_id" id="motm-club-select"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                    <option value="">— اختر النادي —</option>
-                    @foreach ($clubs as $c)
-                        <option value="{{ $c->id }}" @selected($motmClubId == $c->id)>{{ $c->translate('name', 'ar') }}</option>
-                    @endforeach
-                </select>
-            </div>
+                </div>
+            @endif
         </div>
 
         <hr class="border-slate-200">
@@ -981,4 +1031,14 @@
                 class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
         </div>
     </form>
+
+    @if ($isEdit)
+        <form id="adopt-motm-form" method="POST" action="{{ route('admin.matches.motm.adopt', $match) }}" class="hidden">
+            @csrf
+        </form>
+        <form id="reset-motm-form" method="POST" action="{{ route('admin.matches.motm.reset', $match) }}" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
+    @endif
 @endsection

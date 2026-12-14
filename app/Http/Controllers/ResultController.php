@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\ClubMember;
 use App\Models\LeagueMatch;
+use App\Models\MatchMotmVote;
 use App\Services\StandingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ResultController extends Controller
@@ -110,7 +112,55 @@ class ResultController extends Controller
             ? ClubMember::query()->whereIn('id', $memberIds)->get()->keyBy('id')
             : collect();
 
-        return view('results.show', compact('match', 'squadMembers'));
+        $voterKey = (string) ($request->cookie('tl_motm_voter') ?: $request->session()->get('motm_voter_key') ?: $request->session()->getId());
+        $motmVotes = $match->motmVotesSummary($voterKey);
+
+        return view('results.show', compact('match', 'squadMembers', 'motmVotes'));
+    }
+
+    public function voteMotm(Request $request, LeagueMatch $match): RedirectResponse
+    {
+        if (! $match->isMotmVotingOpen()) {
+            return back()->with('error', 'انتهى وقت التصويت لرجل المباراة (متاح من الدقيقة 70 ولمدة 5 دقائق بعد النهاية فقط).');
+        }
+
+        $validated = $request->validate([
+            'club_member_id' => ['required', 'integer', 'exists:club_members,id'],
+        ]);
+
+        $member = ClubMember::query()->findOrFail($validated['club_member_id']);
+        $squadIds = $match->squadMemberIds();
+        $belongsToMatch = in_array($member->club_id, [$match->home_club_id, $match->away_club_id], true)
+            || in_array($member->id, $squadIds, true);
+
+        if (! $belongsToMatch || $member->member_type !== 'player') {
+            return back()->with('error', 'اللاعب المختار غير مرتبط بهذه المباراة.');
+        }
+
+        $voterKey = (string) ($request->cookie('tl_motm_voter') ?: $request->session()->get('motm_voter_key') ?: $request->session()->getId());
+        if ($voterKey === '') {
+            $voterKey = (string) Str::uuid();
+        }
+        $request->session()->put('motm_voter_key', $voterKey);
+
+        $alreadyVoted = MatchMotmVote::query()
+            ->where('league_match_id', $match->id)
+            ->where('device_id', $voterKey)
+            ->exists();
+
+        if ($alreadyVoted) {
+            return back()->with('error', 'لقد قمت بالتصويت مسبقاً في هذه المباراة ولا يمكن تغييره.');
+        }
+
+        MatchMotmVote::query()->create([
+            'league_match_id' => $match->id,
+            'device_id' => $voterKey,
+            'club_member_id' => $member->id,
+        ]);
+
+        return back()
+            ->withCookie(cookie()->forever('tl_motm_voter', $voterKey))
+            ->with('success', "تم تسجيل صوتك لـ {$member->name} كرجل المباراة.");
     }
 
     public function events(Request $request, LeagueMatch $match): JsonResponse|RedirectResponse

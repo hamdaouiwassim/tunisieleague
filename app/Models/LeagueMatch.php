@@ -173,6 +173,82 @@ class LeagueMatch extends Model
             ->orderByDesc('published_at');
     }
 
+    public function motmVotes(): HasMany
+    {
+        return $this->hasMany(MatchMotmVote::class, 'league_match_id');
+    }
+
+    public function isMotmVotingOpen(): bool
+    {
+        if ($this->status === 'live') {
+            return (int) ($this->currentMinute() ?? 0) >= 70;
+        }
+
+        if ($this->status === 'finished' && $this->updated_at !== null) {
+            return now()->lessThanOrEqualTo($this->updated_at->copy()->addMinutes(5));
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array{
+     *   voting_open: bool,
+     *   total_votes: int,
+     *   user_vote_member_id: int|null,
+     *   candidates: array<int, array<string, mixed>>
+     * }
+     */
+    public function motmVotesSummary(?string $deviceId = null): array
+    {
+        $squadIds = $this->squadMemberIds();
+        $candidatesQuery = ClubMember::query()
+            ->with('club')
+            ->where('member_type', 'player');
+
+        if ($squadIds !== []) {
+            $candidatesQuery->whereIn('id', $squadIds);
+        } else {
+            $candidatesQuery->whereIn('club_id', [$this->home_club_id, $this->away_club_id]);
+        }
+
+        $candidates = $candidatesQuery->orderBy('club_id')->orderBy('sort_order')->get();
+
+        $counts = $this->motmVotes()
+            ->selectRaw('club_member_id, COUNT(*) as total')
+            ->groupBy('club_member_id')
+            ->pluck('total', 'club_member_id');
+
+        $totalVotes = (int) $counts->sum();
+
+        $userVoteMemberId = filled($deviceId)
+            ? $this->motmVotes()
+                ->where('device_id', $deviceId)
+                ->value('club_member_id')
+            : null;
+
+        return [
+            'voting_open' => $this->isMotmVotingOpen(),
+            'total_votes' => $totalVotes,
+            'user_vote_member_id' => $userVoteMemberId ? (int) $userVoteMemberId : null,
+            'candidates' => $candidates->map(function (ClubMember $m) use ($counts, $totalVotes) {
+                $votes = (int) ($counts[$m->id] ?? 0);
+
+                return [
+                    'id' => $m->id,
+                    'slug' => $m->slug,
+                    'name' => $m->name,
+                    'squad_number' => $m->squad_number,
+                    'photo_url' => $m->photoUrl(),
+                    'club_id' => $m->club_id,
+                    'club_name' => $m->club?->translate('name', 'ar'),
+                    'votes' => $votes,
+                    'percentage' => $totalVotes > 0 ? (int) round(($votes / $totalVotes) * 100) : 0,
+                ];
+            })->sortByDesc('votes')->values()->all(),
+        ];
+    }
+
     public function hasLineups(): bool
     {
         return filled($this->home_formation)

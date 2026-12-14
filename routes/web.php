@@ -47,6 +47,8 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::post('/matches/{match}/finish', [AdminMatchController::class, 'finish'])->name('matches.finish');
         Route::post('/matches/{match}/events', [AdminMatchController::class, 'storeEvent'])->name('matches.events.store');
         Route::delete('/matches/{match}/events/{event}', [AdminMatchController::class, 'destroyEvent'])->name('matches.events.destroy');
+        Route::post('/matches/{match}/motm/adopt', [AdminMatchController::class, 'adoptMotmWinner'])->name('matches.motm.adopt');
+        Route::delete('/matches/{match}/motm/votes', [AdminMatchController::class, 'resetMotmVotes'])->name('matches.motm.reset');
         Route::delete('/scorers/destroy-selected', [AdminScorerController::class, 'destroySelected'])->name('scorers.destroy-selected');
         Route::delete('/scorers/destroy-all', [AdminScorerController::class, 'destroyAll'])->name('scorers.destroy-all');
         Route::resource('scorers', AdminScorerController::class)->except(['show']);
@@ -84,6 +86,7 @@ Route::middleware('set.locale')->group(function () {
     Route::redirect('/standings', '/tunisian-league-professional-1-standing', 301);
     Route::get('/matches/{match}', [ResultController::class, 'show'])->name('matches.show');
     Route::get('/matches/{match}/events', [ResultController::class, 'events'])->name('matches.events');
+    Route::post('/matches/{match}/motm-vote', [ResultController::class, 'voteMotm'])->name('matches.motm-vote');
     Route::get('/tunisian-league-professional-1-scorers', [ScorerController::class, 'index'])->name('scorers.index');
     Route::redirect('/scorers', '/tunisian-league-professional-1-scorers', 301);
     Route::get('/tunisian-league-professional-1-transfers', [TransferController::class, 'index'])->name('transfers.index');

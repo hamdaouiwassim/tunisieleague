@@ -317,66 +317,12 @@ class LeagueApiController extends Controller
 
     private function buildMotmVotesPayload(LeagueMatch $match, string $deviceId = ''): array
     {
-        $squadIds = $match->squadMemberIds();
-        $candidatesQuery = ClubMember::query()
-            ->with('club')
-            ->where('member_type', 'player');
-
-        if ($squadIds !== []) {
-            $candidatesQuery->whereIn('id', $squadIds);
-        } else {
-            $candidatesQuery->whereIn('club_id', [$match->home_club_id, $match->away_club_id]);
-        }
-
-        $candidates = $candidatesQuery->orderBy('club_id')->orderBy('sort_order')->get();
-
-        $counts = MatchMotmVote::query()
-            ->where('league_match_id', $match->id)
-            ->selectRaw('club_member_id, COUNT(*) as total')
-            ->groupBy('club_member_id')
-            ->pluck('total', 'club_member_id');
-
-        $totalVotes = (int) $counts->sum();
-
-        $userVoteMemberId = $deviceId !== ''
-            ? MatchMotmVote::query()
-                ->where('league_match_id', $match->id)
-                ->where('device_id', $deviceId)
-                ->value('club_member_id')
-            : null;
-
-        return [
-            'voting_open' => $this->isMotmVotingOpen($match),
-            'total_votes' => $totalVotes,
-            'user_vote_member_id' => $userVoteMemberId ? (int) $userVoteMemberId : null,
-            'candidates' => $candidates->map(function (ClubMember $m) use ($counts, $totalVotes) {
-                $votes = (int) ($counts[$m->id] ?? 0);
-
-                return [
-                    'id' => $m->id,
-                    'slug' => $m->slug,
-                    'name' => $m->name,
-                    'squad_number' => $m->squad_number,
-                    'photo_url' => $m->photoUrl(),
-                    'club_name' => $m->club?->translate('name', 'ar'),
-                    'votes' => $votes,
-                    'percentage' => $totalVotes > 0 ? (int) round(($votes / $totalVotes) * 100) : 0,
-                ];
-            })->sortByDesc('votes')->values()->all(),
-        ];
+        return $match->motmVotesSummary($deviceId);
     }
 
     private function isMotmVotingOpen(LeagueMatch $match): bool
     {
-        if ($match->status === 'live') {
-            return $match->currentMinute() >= 70;
-        }
-
-        if ($match->status === 'finished' && $match->updated_at !== null) {
-            return now()->lessThanOrEqualTo($match->updated_at->copy()->addMinutes(5));
-        }
-
-        return false;
+        return $match->isMotmVotingOpen();
     }
 
     public function standings(StandingsService $standingsService): JsonResponse

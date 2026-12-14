@@ -1057,6 +1057,71 @@ class AdminTest extends TestCase
             ->assertSee('بسام الصرارفي');
     }
 
+    public function test_web_motm_voting_and_admin_management(): void
+    {
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+        $player = ClubMember::create([
+            'club_id' => $match->home_club_id,
+            'name' => 'مهاجم التصويت',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 10,
+        ]);
+
+        // Live at 75' -> MOTM voting is open on the web
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'period_started_at' => now()->subMinutes(29),
+            'home_score' => 1,
+            'away_score' => 0,
+            'home_squad' => ['starters' => [$player->id], 'substitutes' => []],
+        ]);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('اختر رجل المباراة')
+            ->assertSee('مهاجم التصويت');
+
+        $this->post(route('matches.motm-vote', $match), [
+            'club_member_id' => $player->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('match_motm_votes', [
+            'league_match_id' => $match->id,
+            'club_member_id' => $player->id,
+        ]);
+
+        // Duplicate vote is blocked
+        $this->post(route('matches.motm-vote', $match), [
+            'club_member_id' => $player->id,
+        ])->assertSessionHas('error');
+
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Admin sees vote summary and can adopt the fan-voted winner
+        $this->get(route('admin.matches.edit', $match))
+            ->assertOk()
+            ->assertSee('تصويت الجمهور لرجل المباراة')
+            ->assertSee('مهاجم التصويت');
+
+        $this->post(route('admin.matches.motm.adopt', $match))
+            ->assertRedirect();
+
+        $match->refresh();
+        $this->assertEquals('مهاجم التصويت', $match->man_of_the_match);
+        $this->assertEquals($match->home_club_id, $match->man_of_the_match_club_id);
+
+        // Admin can reset fan votes
+        $this->delete(route('admin.matches.motm.reset', $match))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('match_motm_votes', [
+            'league_match_id' => $match->id,
+        ]);
+    }
+
     public function test_admin_can_set_match_squads_and_formations(): void
     {
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();

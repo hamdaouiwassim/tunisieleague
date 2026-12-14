@@ -35,17 +35,15 @@ class PlayerAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: AppColors.slate900,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
         shape: BoxShape.circle,
+        border: Border.all(color: AppColors.border),
       ),
-      child: Text(
-        '${squadNumber ?? '-'}',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: size * 0.34,
-          fontWeight: FontWeight.w800,
-        ),
+      child: Icon(
+        Icons.person_rounded,
+        size: size * 0.58,
+        color: AppColors.slate400,
       ),
     );
   }

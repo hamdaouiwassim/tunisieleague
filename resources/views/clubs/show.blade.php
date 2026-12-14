@@ -42,13 +42,7 @@
                 @forelse ($club->staff as $member)
                     <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                         <div class="flex items-center gap-3">
-                            @if ($member->photoUrl())
-                                <img src="{{ $member->photoUrl() }}" alt="{{ $member->name }}" class="h-11 w-11 rounded-full object-cover border border-slate-200">
-                            @else
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-extrabold" style="background-color: {{ $club->primary_color }}; color: {{ $club->secondary_color }};">
-                                    {{ mb_substr($member->name, 0, 2) }}
-                                </span>
-                            @endif
+                            <x-player-avatar :photo-url="$member->photoUrl()" :name="$member->name" class="h-11 w-11 rounded-full" icon-class="h-6 w-6" />
                             <div>
                                 <p class="text-sm font-bold text-slate-900">{{ $member->name }}</p>
                                 <p class="text-xs font-medium text-red-700">{{ $member->role }}</p>
@@ -71,16 +65,10 @@
                 @forelse ($club->players as $player)
                     <a href="{{ route('players.show', $player) }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 transition hover:border-red-200 hover:bg-red-50/30">
                         <div class="flex items-center gap-3">
-                            @if ($player->photoUrl())
-                                <img src="{{ $player->photoUrl() }}" alt="{{ $player->name }}" class="h-11 w-11 rounded-full object-cover border border-slate-200">
-                            @else
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-extrabold text-white">
-                                    {{ $player->squad_number ?? '—' }}
-                                </span>
-                            @endif
+                            <x-player-avatar :photo-url="$player->photoUrl()" :name="$player->name" class="h-11 w-11 rounded-full" icon-class="h-6 w-6" />
                             <div>
                                 <p class="text-sm font-bold text-slate-900 hover:text-red-700">
-                                    @if ($player->squad_number && $player->photoUrl())
+                                    @if ($player->squad_number)
                                         <span class="text-xs font-extrabold text-red-700">#{{ $player->squad_number }}</span>
                                     @endif
                                     {{ $player->name }}

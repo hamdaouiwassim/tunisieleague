@@ -179,8 +179,10 @@ class LeagueMatch extends Model
             || filled($this->away_formation)
             || ! empty($this->home_squad['starters'])
             || ! empty($this->home_squad['substitutes'])
+            || ! empty($this->home_squad['captain_id'])
             || ! empty($this->away_squad['starters'])
-            || ! empty($this->away_squad['substitutes']);
+            || ! empty($this->away_squad['substitutes'])
+            || ! empty($this->away_squad['captain_id']);
     }
 
     /**
@@ -191,8 +193,10 @@ class LeagueMatch extends Model
         return collect([
             $this->home_squad['starters'] ?? [],
             $this->home_squad['substitutes'] ?? [],
+            $this->home_squad['captain_id'] ?? null,
             $this->away_squad['starters'] ?? [],
             $this->away_squad['substitutes'] ?? [],
+            $this->away_squad['captain_id'] ?? null,
         ])
             ->flatten()
             ->map(fn ($id) => (int) $id)

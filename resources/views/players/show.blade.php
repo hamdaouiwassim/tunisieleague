@@ -29,9 +29,7 @@
                         style="width: 96px; height: 96px;"
                         class="h-24 w-24 shrink-0 rounded-2xl object-cover object-top border border-slate-200 shadow-xs">
                 @else
-                    <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-slate-900 font-mono text-3xl font-black text-white shadow-xs">
-                        {{ $player->squad_number ?? '—' }}
-                    </div>
+                    <x-player-avatar :name="$player->name" class="h-24 w-24 rounded-2xl shadow-xs" icon-class="h-12 w-12" />
                 @endif
 
                 <div>

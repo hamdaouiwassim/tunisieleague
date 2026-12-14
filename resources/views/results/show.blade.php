@@ -141,6 +141,8 @@
                             ->values();
                         $starters = $sortLineup($team['squad']['starters'] ?? []);
                         $subs = $sortLineup($team['squad']['substitutes'] ?? []);
+                        $captainId = (int) ($team['squad']['captain_id'] ?? 0);
+                        $captain = $captainId ? $squadMembers->get($captainId) : null;
                     @endphp
                     <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
                         <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -148,11 +150,19 @@
                                 <x-club-badge :club="$team['club']" size="sm" />
                                 <h3 class="text-sm font-extrabold text-slate-900">{{ $team['name'] }}</h3>
                             </div>
-                            @if ($team['formation'])
-                                <span dir="ltr" class="rounded-full bg-slate-900 px-3 py-1 font-mono text-xs font-bold text-white">
-                                    {{ $team['formation'] }}
-                                </span>
-                            @endif
+                            <div class="flex items-center gap-2">
+                                @if ($captain)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                                        <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-black text-slate-900">C</span>
+                                        {{ $captain->name }}
+                                    </span>
+                                @endif
+                                @if ($team['formation'])
+                                    <span dir="ltr" class="rounded-full bg-slate-900 px-3 py-1 font-mono text-xs font-bold text-white">
+                                        {{ $team['formation'] }}
+                                    </span>
+                                @endif
+                            </div>
                         </div>
 
                         @if ($starters->isNotEmpty())
@@ -166,6 +176,9 @@
                                                     {{ $player->squad_number ?? '—' }}
                                                 </span>
                                                 <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->name }}</a>
+                                                @if ($captainId === $player->id)
+                                                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900" title="قائد الفريق">C</span>
+                                                @endif
                                             </span>
                                             @if ($player->role)
                                                 <span class="text-[11px] text-slate-500">{{ $player->role }}</span>
@@ -187,6 +200,9 @@
                                                     {{ $player->squad_number ?? '—' }}
                                                 </span>
                                                 <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->name }}</a>
+                                                @if ($captainId === $player->id)
+                                                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900" title="قائد الفريق">C</span>
+                                                @endif
                                             </span>
                                             @if ($player->role)
                                                 <span class="text-[11px] text-slate-500">{{ $player->role }}</span>

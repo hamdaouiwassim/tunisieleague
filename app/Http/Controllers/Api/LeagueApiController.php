@@ -245,6 +245,7 @@ class LeagueApiController extends Controller
 
             return [
                 'formation' => $squad['formation'] ?? null,
+                'captain_id' => isset($squad['captain_id']) ? (int) $squad['captain_id'] : null,
                 'starters' => $mapIds(array_map('intval', $squad['starters'] ?? [])),
                 'substitutes' => $mapIds(array_map('intval', $squad['substitutes'] ?? [])),
             ];

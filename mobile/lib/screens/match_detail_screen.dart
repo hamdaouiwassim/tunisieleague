@@ -160,9 +160,9 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                                   ClubBadge(club: match.homeClub, size: 46),
                                   const SizedBox(height: 8),
                                   Text(
-                                    match.homeClub?.name ?? '',
+                                    (match.homeClub?.shortName.isNotEmpty == true ? match.homeClub!.shortName : match.homeClub?.name) ?? '',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                                   ),
                                 ],
                               ),
@@ -190,9 +190,9 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                                   ClubBadge(club: match.awayClub, size: 46),
                                   const SizedBox(height: 8),
                                   Text(
-                                    match.awayClub?.name ?? '',
+                                    (match.awayClub?.shortName.isNotEmpty == true ? match.awayClub!.shortName : match.awayClub?.name) ?? '',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                                   ),
                                 ],
                               ),
@@ -468,11 +468,13 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
 
   Widget _teamSquadBlock(String teamName, Map<String, dynamic> squad) {
     final formation = (squad['formation'] ?? '').toString();
+    final captainId = (squad['captain_id'] as num?)?.toInt();
     final starters = (squad['starters'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
     final subs = (squad['substitutes'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
 
     Widget playerRow(Map<String, dynamic> p) {
       final slug = p['slug'] as String?;
+      final isCaptain = captainId != null && (p['id'] as num?)?.toInt() == captainId;
       return InkWell(
         onTap: slug != null
             ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlayerDetailScreen(slug: slug)))
@@ -491,7 +493,23 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${p['name'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text('${p['name'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                        ),
+                        if (isCaptain) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 18,
+                            height: 18,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(color: Color(0xFFFBBF24), shape: BoxShape.circle),
+                            child: const Text('C', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: AppColors.slate900)),
+                          ),
+                        ],
+                      ],
+                    ),
                     if (p['squad_number'] != null)
                       Text('#${p['squad_number']}', style: const TextStyle(fontSize: 11, color: AppColors.red700, fontWeight: FontWeight.w700)),
                   ],

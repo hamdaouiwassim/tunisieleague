@@ -62,9 +62,7 @@
                                         $playerProfile = $scorer->playerProfile();
                                     @endphp
                                     <div class="flex items-center gap-2.5">
-                                        @if ($scorerPhoto)
-                                            <img src="{{ $scorerPhoto }}" alt="{{ $scorer->player_name }}" class="h-8 w-8 shrink-0 rounded-full object-cover object-top border border-slate-200">
-                                        @endif
+                                        <x-player-avatar :photo-url="$scorerPhoto" :name="$scorer->player_name" class="h-8 w-8 rounded-full" icon-class="h-4 w-4" />
                                         @if ($playerProfile)
                                             <a href="{{ route('players.show', $playerProfile) }}" class="font-bold text-slate-900 hover:text-red-700 hover:underline">
                                                 {{ $scorer->player_name }}

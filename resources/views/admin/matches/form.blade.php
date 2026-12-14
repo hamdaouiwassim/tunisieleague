@@ -481,8 +481,12 @@
             $formations = \App\Models\LeagueMatch::FORMATIONS;
             $homeStarters = collect(old('home_squad.starters', $match->home_squad['starters'] ?? []))->map(fn($id) => (int) $id)->all();
             $homeSubs = collect(old('home_squad.substitutes', $match->home_squad['substitutes'] ?? []))->map(fn($id) => (int) $id)->all();
+            $homeCaptainId = old('home_squad.captain_id', $match->home_squad['captain_id'] ?? null);
+            $homeCaptainId = is_numeric($homeCaptainId) ? (int) $homeCaptainId : null;
             $awayStarters = collect(old('away_squad.starters', $match->away_squad['starters'] ?? []))->map(fn($id) => (int) $id)->all();
             $awaySubs = collect(old('away_squad.substitutes', $match->away_squad['substitutes'] ?? []))->map(fn($id) => (int) $id)->all();
+            $awayCaptainId = old('away_squad.captain_id', $match->away_squad['captain_id'] ?? null);
+            $awayCaptainId = is_numeric($awayCaptainId) ? (int) $awayCaptainId : null;
         @endphp
         <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4" id="match-squads-builder">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -514,6 +518,14 @@
                                 @foreach ($formations as $formation)
                                     <option value="{{ $formation }}" @selected($cfg['formation'] === $formation)>{{ $formation }}</option>
                                 @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="mb-1 block text-[11px] font-semibold text-slate-700">قائد الفريق (Captain)</label>
+                            <select name="{{ $side }}_squad[captain_id]" id="{{ $side }}-captain-select"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                                <option value="">— اختر القائد —</option>
                             </select>
                         </div>
 
@@ -724,10 +736,12 @@
                     home: {
                         starters: new Set(@json($homeStarters)),
                         substitutes: new Set(@json($homeSubs)),
+                        captainId: @json($homeCaptainId),
                     },
                     away: {
                         starters: new Set(@json($awayStarters)),
                         substitutes: new Set(@json($awaySubs)),
+                        captainId: @json($awayCaptainId),
                     },
                 };
 
@@ -751,6 +765,17 @@
                     }
 
                     const players = membersByClub[clubId] || [];
+
+                    const captainSelect = document.getElementById(`${side}-captain-select`);
+                    if (captainSelect) {
+                        const selectedCap = state[side].captainId;
+                        captainSelect.innerHTML = '<option value="">— اختر القائد —</option>' + players.map((p) => {
+                            const num = p.squad_number ? `#${escapeHtml(p.squad_number)} ` : '';
+                            const role = p.role ? ` (${escapeHtml(p.role)})` : '';
+                            const sel = selectedCap && Number(selectedCap) === Number(p.id) ? 'selected' : '';
+                            return `<option value="${p.id}" ${sel}>${num}${escapeHtml(p.name)}${role}</option>`;
+                        }).join('');
+                    }
 
                     ['starters', 'substitutes'].forEach((role) => {
                         const container = document.querySelector(`[data-squad-list="${side}"][data-squad-role="${role}"]`);
@@ -806,15 +831,24 @@
                     updateCounter(side);
                 });
 
+                ['home', 'away'].forEach((side) => {
+                    document.getElementById(`${side}-captain-select`)?.addEventListener('change', (e) => {
+                        const val = e.target.value;
+                        state[side].captainId = val ? parseInt(val, 10) : null;
+                    });
+                });
+
                 homeSelect.addEventListener('change', () => {
                     state.home.starters.clear();
                     state.home.substitutes.clear();
+                    state.home.captainId = null;
                     renderSide('home');
                 });
 
                 awaySelect.addEventListener('change', () => {
                     state.away.starters.clear();
                     state.away.substitutes.clear();
+                    state.away.captainId = null;
                     renderSide('away');
                 });
 

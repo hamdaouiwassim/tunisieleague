@@ -60,12 +60,12 @@ class MatchCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          match.homeClub?.name ?? '',
+                          (match.homeClub?.shortName.isNotEmpty == true ? match.homeClub!.shortName : match.homeClub?.name) ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.slate900,
                           ),
@@ -106,11 +106,11 @@ class MatchCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          match.awayClub?.name ?? '',
+                          (match.awayClub?.shortName.isNotEmpty == true ? match.awayClub!.shortName : match.awayClub?.name) ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.slate900,
                           ),

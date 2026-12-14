@@ -345,11 +345,13 @@ class MatchController extends Controller
             'home_formation' => ['nullable', 'string', Rule::in(LeagueMatch::FORMATIONS)],
             'away_formation' => ['nullable', 'string', Rule::in(LeagueMatch::FORMATIONS)],
             'home_squad' => ['nullable', 'array'],
+            'home_squad.captain_id' => ['nullable', 'integer', 'exists:club_members,id'],
             'home_squad.starters' => ['nullable', 'array'],
             'home_squad.starters.*' => ['integer', 'exists:club_members,id'],
             'home_squad.substitutes' => ['nullable', 'array'],
             'home_squad.substitutes.*' => ['integer', 'exists:club_members,id'],
             'away_squad' => ['nullable', 'array'],
+            'away_squad.captain_id' => ['nullable', 'integer', 'exists:club_members,id'],
             'away_squad.starters' => ['nullable', 'array'],
             'away_squad.starters.*' => ['integer', 'exists:club_members,id'],
             'away_squad.substitutes' => ['nullable', 'array'],
@@ -482,7 +484,7 @@ class MatchController extends Controller
     }
 
     /**
-     * @return array{starters: array<int, int>, substitutes: array<int, int>}|null
+     * @return array{starters: array<int, int>, substitutes: array<int, int>, captain_id: int|null}|null
      */
     private function normalizeSquad(?array $squadInput, int $clubId): ?array
     {
@@ -515,13 +517,20 @@ class MatchController extends Controller
             ->values()
             ->all();
 
-        if ($starters === [] && $substitutes === []) {
+        $rawCaptainId = $squadInput['captain_id'] ?? null;
+        $captainId = is_numeric($rawCaptainId) ? (int) $rawCaptainId : null;
+        if ($captainId !== null && ! isset($validLookup[$captainId])) {
+            $captainId = null;
+        }
+
+        if ($starters === [] && $substitutes === [] && $captainId === null) {
             return null;
         }
 
         return [
             'starters' => $starters,
             'substitutes' => $substitutes,
+            'captain_id' => $captainId,
         ];
     }
 

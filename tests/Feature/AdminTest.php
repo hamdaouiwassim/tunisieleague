@@ -1100,11 +1100,13 @@ class AdminTest extends TestCase
             'home_formation' => '4-3-3',
             'away_formation' => '4-2-3-1',
             'home_squad' => [
+                'captain_id' => $homeStarter->id,
                 'starters' => [$homeStarter->id],
                 // Include homeStarter in substitutes too to verify deduplication, plus awayStarter to verify club filtering
                 'substitutes' => [$homeStarter->id, $homeSub->id, $awayStarter->id],
             ],
             'away_squad' => [
+                'captain_id' => $awayStarter->id,
                 'starters' => [$awayStarter->id],
                 'substitutes' => [],
             ],
@@ -1115,7 +1117,9 @@ class AdminTest extends TestCase
         $this->assertEquals('4-2-3-1', $match->away_formation);
         $this->assertEquals([$homeStarter->id], $match->home_squad['starters']);
         $this->assertEquals([$homeSub->id], $match->home_squad['substitutes']);
+        $this->assertEquals($homeStarter->id, $match->home_squad['captain_id']);
         $this->assertEquals([$awayStarter->id], $match->away_squad['starters']);
+        $this->assertEquals($awayStarter->id, $match->away_squad['captain_id']);
 
         $this->get(route('matches.show', $match))
             ->assertOk()
@@ -1124,7 +1128,13 @@ class AdminTest extends TestCase
             ->assertSee('4-2-3-1')
             ->assertSee('أمين الشرميطي')
             ->assertSee('بلال العيفة')
-            ->assertSee('يوسف المساكني');
+            ->assertSee('يوسف المساكني')
+            ->assertSee('title="قائد الفريق"', false);
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.home_squad.captain_id', $homeStarter->id)
+            ->assertJsonPath('match.away_squad.captain_id', $awayStarter->id);
     }
 
     public function test_admin_can_log_substitution_event_with_out_and_in_players(): void

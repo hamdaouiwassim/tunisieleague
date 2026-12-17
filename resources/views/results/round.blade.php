@@ -2,6 +2,7 @@
 
 @section('title', __('messages.results.round_title', ['round' => $round]) . ' — ' . __('messages.site_short'))
 @section('meta_description', __('messages.results.round_subtitle', ['round' => $round]))
+@section('canonical', route('rounds.show', ['round' => $round, 'season' => $season]))
 @section('og_type', 'website')
 
 @php

@@ -3,6 +3,42 @@
 @section('title', $player->name . ' — ' . __('messages.site_short'))
 @section('meta_description', $player->name . ' • ' . ($player->role ?? '') . ($player->club ? ' • ' . $player->club->translate('name') : ''))
 @section('canonical', route('players.show', $player))
+@section('og_type', 'profile')
+@if ($player->photoUrl())
+@section('og_image', $player->photoUrl())
+@endif
+
+@push('meta')
+    @php
+        $playerJsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                array_filter([
+                    '@type' => 'Person',
+                    'name' => $player->name,
+                    'url' => route('players.show', $player),
+                    'image' => $player->photoUrl(),
+                    'jobTitle' => $player->role ?: 'لاعب كرة قدم',
+                    'nationality' => $player->nationality,
+                    'memberOf' => $player->club ? [
+                        '@type' => 'SportsTeam',
+                        'name' => $player->club->translate('name'),
+                        'url' => route('clubs.show', ['slug' => $player->club->slug]),
+                    ] : null,
+                ]),
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => array_values(array_filter([
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => __('messages.nav.home'), 'item' => route('home')],
+                        $player->club ? ['@type' => 'ListItem', 'position' => 2, 'name' => $player->club->translate('name'), 'item' => route('clubs.show', ['slug' => $player->club->slug])] : null,
+                        ['@type' => 'ListItem', 'position' => $player->club ? 3 : 2, 'name' => $player->name, 'item' => route('players.show', $player)],
+                    ])),
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($playerJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
 
 @section('content')
     <div class="mb-4 flex items-center justify-between gap-3">

@@ -480,4 +480,47 @@ class TunisianLeagueTest extends TestCase
         $xml = simplexml_load_string($response->getContent());
         $this->assertNotFalse($xml);
     }
+
+    public function test_seo_best_practices_across_public_pages_and_robots(): void
+    {
+        $robots = file_get_contents(public_path('robots.txt'));
+        $this->assertStringContainsString('Sitemap: https://tunisieleague.tn/sitemap.xml', (string) $robots);
+        $this->assertStringContainsString('Disallow: /admin', (string) $robots);
+
+        // Home has WebSite + SportsOrganization JSON-LD
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('"@type":"WebSite"', false)
+            ->assertSee('"@type":"SportsOrganization"', false);
+
+        // News search results are noindex, follow
+        $this->get('/news?q=test')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+
+        // Match detail page has H1 + SportsEvent + BreadcrumbList JSON-LD
+        $match = \App\Models\LeagueMatch::firstOrFail();
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('<h1 ', false)
+            ->assertSee('"@type":"SportsEvent"', false)
+            ->assertSee('"@type":"BreadcrumbList"', false);
+
+        // Club detail page has SportsTeam JSON-LD
+        $club = \App\Models\Club::firstOrFail();
+        $this->get(route('clubs.show', ['slug' => $club->slug]))
+            ->assertOk()
+            ->assertSee('"@type":"SportsTeam"', false);
+
+        // Player detail page has Person JSON-LD
+        $player = \App\Models\ClubMember::where('member_type', 'player')->firstOrFail();
+        $this->get(route('players.show', $player))
+            ->assertOk()
+            ->assertSee('"@type":"Person"', false);
+
+        // Admin login has noindex, nofollow
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
 }

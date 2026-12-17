@@ -2,8 +2,44 @@
 
 @section('title', $club->translate('name') . ' — ' . __('messages.site_short'))
 @section('meta_description', $club->translate('name') . ' — ' . $club->translate('city') . ' • ' . $club->translate('stadium'))
+@section('canonical', route('clubs.show', ['slug' => $club->slug]))
 @section('og_type', 'profile')
 @section('og_title', $club->translate('name') . ' — ' . __('messages.site_short'))
+@if ($club->logoUrl())
+@section('og_image', $club->logoUrl())
+@endif
+
+@push('meta')
+    @php
+        $clubJsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                array_filter([
+                    '@type' => 'SportsTeam',
+                    'name' => $club->translate('name'),
+                    'alternateName' => $club->short_name,
+                    'url' => route('clubs.show', ['slug' => $club->slug]),
+                    'logo' => $club->logoUrl(),
+                    'sport' => 'Football',
+                    'foundingDate' => $club->founded_year ? (string) $club->founded_year : null,
+                    'location' => [
+                        '@type' => 'Place',
+                        'name' => $club->translate('stadium') ?: $club->translate('city'),
+                    ],
+                ]),
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => __('messages.nav.home'), 'item' => route('home')],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => __('messages.nav.clubs'), 'item' => route('clubs.index')],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => $club->translate('name'), 'item' => route('clubs.show', ['slug' => $club->slug])],
+                    ],
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($clubJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
 
 @section('content')
     <!-- Club Header -->

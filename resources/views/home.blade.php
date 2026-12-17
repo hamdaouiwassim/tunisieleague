@@ -7,6 +7,36 @@
 @section('og_image', $featuredNews->thumbnailUrl())
 @endif
 
+@push('meta')
+    @php
+        $homeJsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'WebSite',
+                    'name' => __('messages.site_short'),
+                    'alternateName' => __('messages.site_name'),
+                    'url' => route('home'),
+                    'inLanguage' => 'ar',
+                    'potentialAction' => [
+                        '@type' => 'SearchAction',
+                        'target' => route('news.index') . '?q={search_term_string}',
+                        'query-input' => 'required name=search_term_string',
+                    ],
+                ],
+                [
+                    '@type' => 'SportsOrganization',
+                    'name' => __('messages.league_name'),
+                    'url' => route('home'),
+                    'logo' => asset('images/logo.png'),
+                    'sport' => 'Football',
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($homeJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
+
 @section('content')
     <!-- Hero Featured News + Mini Standings -->
     <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -74,6 +104,7 @@
                                 @if ($article->thumbnailUrl())
                                     <a href="{{ route('news.show', ['slug' => $article->slug]) }}" class="block">
                                         <img src="{{ $article->thumbnailUrl() }}" alt="{{ $article->translate('title') }}"
+                                            loading="lazy" decoding="async"
                                             class="h-40 w-full object-cover">
                                     </a>
                                 @endif

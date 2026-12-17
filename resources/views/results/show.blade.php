@@ -13,6 +13,52 @@
 @section('og_type', 'article')
 @section('og_title', $matchTitle)
 
+@push('meta')
+    @php
+        $eventStatus = match ($match->status) {
+            'finished' => 'https://schema.org/EventScheduled',
+            'live' => 'https://schema.org/EventScheduled',
+            default => 'https://schema.org/EventScheduled',
+        };
+        $matchJsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'SportsEvent',
+                    'name' => $matchTitle,
+                    'url' => route('matches.show', $match),
+                    'startDate' => $match->kickoff_at->toIso8601String(),
+                    'eventStatus' => $eventStatus,
+                    'sport' => 'Football',
+                    'location' => [
+                        '@type' => 'StadiumOrArena',
+                        'name' => $match->translate('venue') ?: __('messages.league_name'),
+                    ],
+                    'homeTeam' => [
+                        '@type' => 'SportsTeam',
+                        'name' => $homeName,
+                        'url' => route('clubs.show', ['slug' => $match->homeClub->slug]),
+                    ],
+                    'awayTeam' => [
+                        '@type' => 'SportsTeam',
+                        'name' => $awayName,
+                        'url' => route('clubs.show', ['slug' => $match->awayClub->slug]),
+                    ],
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => __('messages.nav.home'), 'item' => route('home')],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => __('messages.nav.results'), 'item' => route('results.index')],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => "{$homeName} × {$awayName}", 'item' => route('matches.show', $match)],
+                    ],
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($matchJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
+
 @section('content')
     <div class="mb-4 flex items-center justify-between gap-3">
         <a href="{{ route('results.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-red-700 hover:underline">
@@ -24,6 +70,7 @@
 
     <!-- Match Header -->
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <h1 class="sr-only">{{ $homeName }} × {{ $awayName }} — {{ __('messages.results.round_label', ['round' => $match->round]) }}</h1>
         <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span class="font-bold text-slate-700">
                 {{ __('messages.league_name') }} •

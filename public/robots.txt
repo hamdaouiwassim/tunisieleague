@@ -1,4 +1,9 @@
 User-agent: *
 Disallow: /admin
+Disallow: /login
+Disallow: /api/
+Disallow: /matches/*/events
+Disallow: /matches/*/motm-vote
+Disallow: /clubs/*/matches
 
-Sitemap: /sitemap.xml
+Sitemap: https://tunisieleague.tn/sitemap.xml

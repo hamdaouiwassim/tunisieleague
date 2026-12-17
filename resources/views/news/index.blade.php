@@ -3,6 +3,22 @@
 @section('title', __('messages.news.title') . ' — ' . __('messages.site_short'))
 @section('meta_description', __('messages.news.subtitle'))
 @section('og_type', 'website')
+@if ($search)
+    @section('robots', 'noindex, follow')
+@endif
+@if ($articles->currentPage() > 1)
+    @section('canonical', $articles->url($articles->currentPage()))
+@elseif ($category && ! $search)
+    @section('canonical', route('news.index', ['category' => $category]))
+@endif
+@push('meta')
+    @if ($articles->previousPageUrl())
+        <link rel="prev" href="{{ $articles->previousPageUrl() }}">
+    @endif
+    @if ($articles->nextPageUrl())
+        <link rel="next" href="{{ $articles->nextPageUrl() }}">
+    @endif
+@endpush
 
 @section('content')
     <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -55,7 +71,7 @@
                     <div>
                         @if ($article->thumbnailUrl())
                             <a href="{{ route('news.show', ['slug' => $article->slug]) }}" class="block">
-                                <img src="{{ $article->thumbnailUrl() }}" alt="{{ $article->translate('title') }}" class="h-44 w-full object-cover">
+                                <img src="{{ $article->thumbnailUrl() }}" alt="{{ $article->translate('title') }}" loading="lazy" decoding="async" class="h-44 w-full object-cover">
                             </a>
                         @endif
                         <div class="p-5 pb-0">

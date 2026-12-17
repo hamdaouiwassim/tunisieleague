@@ -8,6 +8,15 @@
         $pageTitle = trim($__env->yieldContent('title', __('messages.site_name')));
         $metaDescription = trim($__env->yieldContent('meta_description', __('messages.tagline')));
         $canonicalUrl = trim($__env->yieldContent('canonical', url()->current()));
+        if (app()->environment('production')) {
+            $appUrlParts = parse_url((string) config('app.url'));
+            $canonicalParts = parse_url($canonicalUrl);
+            if (! empty($appUrlParts['scheme']) && ! empty($appUrlParts['host']) && ! in_array($appUrlParts['host'], ['localhost', '127.0.0.1'], true)) {
+                $canonicalUrl = $appUrlParts['scheme'] . '://' . $appUrlParts['host']
+                    . ($canonicalParts['path'] ?? '')
+                    . (isset($canonicalParts['query']) ? '?' . $canonicalParts['query'] : '');
+            }
+        }
         $robotsContent = trim($__env->yieldContent('robots', 'index, follow'));
         $ogType = trim($__env->yieldContent('og_type', 'website'));
         $ogTitle = trim($__env->yieldContent('og_title', $pageTitle));

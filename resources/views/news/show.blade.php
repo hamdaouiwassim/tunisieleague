@@ -207,15 +207,26 @@
                 <div class="space-y-4">
                     @forelse ($related as $item)
                         <article class="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
-                            <span class="text-[11px] font-semibold text-red-700">
-                                {{ __('messages.news.categories.' . $item->category) }}
-                            </span>
-                            <h3 class="mt-1 text-sm font-bold leading-snug text-slate-900">
-                                <a href="{{ route('news.show', ['slug' => $item->slug]) }}" class="hover:text-red-700">
-                                    {{ $item->translate('title') }}
-                                </a>
-                            </h3>
-                            <span class="mt-1 block text-xs text-slate-400">{{ $item->published_at->diffForHumans() }}</span>
+                            <a href="{{ route('news.show', ['slug' => $item->slug]) }}" class="group flex items-start gap-3">
+                                @if ($item->thumbnailUrl())
+                                    <img
+                                        src="{{ $item->thumbnailUrl() }}"
+                                        alt="{{ $item->translate('title') }}"
+                                        loading="lazy"
+                                        decoding="async"
+                                        class="h-16 w-20 shrink-0 rounded-lg border border-slate-200 object-cover"
+                                    >
+                                @endif
+                                <div class="min-w-0 flex-1">
+                                    <span class="text-[11px] font-semibold text-red-700">
+                                        {{ __('messages.news.categories.' . $item->category) }}
+                                    </span>
+                                    <h3 class="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-slate-900 group-hover:text-red-700">
+                                        {{ $item->translate('title') }}
+                                    </h3>
+                                    <span class="mt-1 block text-xs text-slate-400">{{ $item->published_at->diffForHumans() }}</span>
+                                </div>
+                            </a>
                         </article>
                     @empty
                         <p class="text-xs text-slate-500">{{ __('messages.news.empty') }}</p>

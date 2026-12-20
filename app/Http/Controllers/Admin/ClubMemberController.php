@@ -132,6 +132,8 @@ class ClubMemberController extends Controller
             'role' => ['required', 'string', 'max:100', Rule::in(ClubMember::allRoles())],
             'squad_number' => ['nullable', 'integer', 'min:1', 'max:99'],
             'nationality' => ['nullable', 'string', 'max:80'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'market_value' => ['nullable', 'string', 'max:80'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
             'photo' => ['nullable', 'image', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],

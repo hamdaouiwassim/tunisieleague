@@ -15,34 +15,61 @@
 
 @push('meta')
     @php
-        $eventStatus = match ($match->status) {
-            'finished' => 'https://schema.org/EventScheduled',
-            'live' => 'https://schema.org/EventScheduled',
-            default => 'https://schema.org/EventScheduled',
-        };
+        $matchUrl = route('matches.show', $match);
+        $matchDescription = $matchTitle . ' • ' . __('messages.results.round_label', ['round' => $match->round]) . ' • ' . ($match->translate('venue') ?: __('messages.league_name'));
+        $homeTeamLd = [
+            '@type' => 'SportsTeam',
+            'name' => $homeName,
+            'url' => route('clubs.show', ['slug' => $match->homeClub->slug]),
+        ];
+        $awayTeamLd = [
+            '@type' => 'SportsTeam',
+            'name' => $awayName,
+            'url' => route('clubs.show', ['slug' => $match->awayClub->slug]),
+        ];
+        $matchImages = array_values(array_unique(array_filter([
+            $match->homeClub->logoUrl(),
+            $match->awayClub->logoUrl(),
+            asset('images/og-default.png'),
+        ])));
         $matchJsonLd = [
             '@context' => 'https://schema.org',
             '@graph' => [
                 [
                     '@type' => 'SportsEvent',
                     'name' => $matchTitle,
-                    'url' => route('matches.show', $match),
+                    'description' => $matchDescription,
+                    'url' => $matchUrl,
+                    'image' => $matchImages,
                     'startDate' => $match->kickoff_at->toIso8601String(),
-                    'eventStatus' => $eventStatus,
+                    'endDate' => $match->kickoff_at->copy()->addMinutes(110)->toIso8601String(),
+                    'eventStatus' => 'https://schema.org/EventScheduled',
+                    'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
                     'sport' => 'Football',
                     'location' => [
                         '@type' => 'StadiumOrArena',
                         'name' => $match->translate('venue') ?: __('messages.league_name'),
+                        'address' => [
+                            '@type' => 'PostalAddress',
+                            'addressLocality' => $match->homeClub->translate('city') ?: 'تونس',
+                            'addressCountry' => 'TN',
+                        ],
                     ],
-                    'homeTeam' => [
-                        '@type' => 'SportsTeam',
-                        'name' => $homeName,
-                        'url' => route('clubs.show', ['slug' => $match->homeClub->slug]),
+                    'organizer' => [
+                        '@type' => 'SportsOrganization',
+                        'name' => __('messages.league_name'),
+                        'url' => route('home'),
                     ],
-                    'awayTeam' => [
-                        '@type' => 'SportsTeam',
-                        'name' => $awayName,
-                        'url' => route('clubs.show', ['slug' => $match->awayClub->slug]),
+                    'performer' => [$homeTeamLd, $awayTeamLd],
+                    'homeTeam' => $homeTeamLd,
+                    'awayTeam' => $awayTeamLd,
+                    'offers' => [
+                        '@type' => 'Offer',
+                        'url' => $matchUrl,
+                        'price' => '0',
+                        'priceCurrency' => 'TND',
+                        'availability' => 'https://schema.org/InStock',
+                        'validFrom' => $match->kickoff_at->copy()->subDays(7)->toIso8601String(),
                     ],
                 ],
                 [
@@ -50,7 +77,7 @@
                     'itemListElement' => [
                         ['@type' => 'ListItem', 'position' => 1, 'name' => __('messages.nav.home'), 'item' => route('home')],
                         ['@type' => 'ListItem', 'position' => 2, 'name' => __('messages.nav.results'), 'item' => route('results.index')],
-                        ['@type' => 'ListItem', 'position' => 3, 'name' => "{$homeName} × {$awayName}", 'item' => route('matches.show', $match)],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => "{$homeName} × {$awayName}", 'item' => $matchUrl],
                     ],
                 ],
             ],

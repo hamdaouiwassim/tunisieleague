@@ -67,6 +67,41 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                           const SizedBox(height: 4),
                           Text('${p['role']} • #${p['squad_number'] ?? '-'}', style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
                           if (club != null) Text(club.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.red700)),
+                          if (p['age'] != null || (p['market_value'] != null && '${p['market_value']}'.isNotEmpty)) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                if (p['age'] != null)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: AppColors.border),
+                                    ),
+                                    child: Text(
+                                      'العمر: ${p['age']} سنة',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate700),
+                                    ),
+                                  ),
+                                if (p['market_value'] != null && '${p['market_value']}'.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.emerald50,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                                    ),
+                                    child: Text(
+                                      'القيمة: ${p['market_value']}',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.emerald700),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),

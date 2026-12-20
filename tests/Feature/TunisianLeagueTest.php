@@ -498,12 +498,17 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertSee('<meta name="robots" content="noindex, follow">', false);
 
-        // Match detail page has H1 + SportsEvent + BreadcrumbList JSON-LD
+        // Match detail page has H1 + complete SportsEvent + BreadcrumbList JSON-LD
         $match = \App\Models\LeagueMatch::firstOrFail();
         $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('<h1 ', false)
             ->assertSee('"@type":"SportsEvent"', false)
+            ->assertSee('"endDate":', false)
+            ->assertSee('"performer":', false)
+            ->assertSee('"offers":', false)
+            ->assertSee('"image":', false)
+            ->assertSee('"description":', false)
             ->assertSee('"@type":"BreadcrumbList"', false);
 
         // Club detail page has SportsTeam JSON-LD

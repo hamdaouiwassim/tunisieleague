@@ -20,6 +20,7 @@
                     'image' => $player->photoUrl(),
                     'jobTitle' => $player->role ?: 'لاعب كرة قدم',
                     'nationality' => $player->nationality,
+                    'birthDate' => $player->birth_date?->format('Y-m-d'),
                     'memberOf' => $player->club ? [
                         '@type' => 'SportsTeam',
                         'name' => $player->club->translate('name'),
@@ -82,6 +83,16 @@
                                     <span class="text-sm leading-none">{{ $player->nationalityFlag() }}</span>
                                 @endif
                                 <span>{{ $player->nationality }}</span>
+                            </span>
+                        @endif
+                        @if ($player->age() !== null)
+                            <span class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                <span>العمر: {{ $player->age() }} سنة</span>
+                            </span>
+                        @endif
+                        @if ($player->market_value)
+                            <span class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                                <span>القيمة التسويقية: {{ $player->market_value }}</span>
                             </span>
                         @endif
                     </div>

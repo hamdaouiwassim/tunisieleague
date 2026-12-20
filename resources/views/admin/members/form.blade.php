@@ -52,7 +52,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">رقم القميص (للاعبين)</label>
                 <input type="number" name="squad_number" value="{{ old('squad_number', $member->squad_number) }}" min="1" max="99" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -60,6 +60,14 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الجنسية</label>
                 <input type="text" name="nationality" value="{{ old('nationality', $member->nationality) }}" placeholder="تونس" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">تاريخ الميلاد (العمر)</label>
+                <input type="date" name="birth_date" value="{{ old('birth_date', $member->birth_date?->format('Y-m-d')) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">القيمة التسويقية</label>
+                <input type="text" name="market_value" value="{{ old('market_value', $member->market_value) }}" placeholder="500 ألف €" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب *</label>

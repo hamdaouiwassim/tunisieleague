@@ -1416,6 +1416,8 @@ class AdminTest extends TestCase
             'role' => 'مهاجم',
             'squad_number' => 11,
             'nationality' => 'تونس',
+            'birth_date' => now()->subYears(26)->format('Y-m-d'),
+            'market_value' => '650 ألف €',
         ]);
 
         // Current season match (starter, 2 goals)
@@ -1469,6 +1471,8 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('طه ياسين الخنيسي')
             ->assertSee('🇹🇳')
+            ->assertSee('العمر: 26 سنة')
+            ->assertSee('القيمة التسويقية: 650 ألف €')
             ->assertSee('2025-2026')
             ->assertSee('2024-2025')
             ->assertSee('سجل المواسم')
@@ -1479,6 +1483,8 @@ class AdminTest extends TestCase
 
         $this->getJson('/api/v1/players/' . rawurlencode($player->slug))
             ->assertOk()
+            ->assertJsonPath('player.age', 26)
+            ->assertJsonPath('player.market_value', '650 ألف €')
             ->assertJsonPath('season_stats.minutes_played', 90)
             ->assertJsonPath('career_stats.minutes_played', 120)
             ->assertJsonPath('appearances.0.minutes', 90)

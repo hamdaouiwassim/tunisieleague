@@ -192,6 +192,8 @@ class ClubMember extends Model
         'role',
         'squad_number',
         'nationality',
+        'birth_date',
+        'market_value',
         'photo_path',
         'sort_order',
     ];
@@ -200,8 +202,14 @@ class ClubMember extends Model
     {
         return [
             'squad_number' => 'integer',
+            'birth_date' => 'date',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function age(): ?int
+    {
+        return $this->birth_date?->age;
     }
 
     protected static function booted(): void

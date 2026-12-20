@@ -1,30 +1,40 @@
 @extends('layouts.app')
 
-@section('title', __('messages.scorers.title') . ' — ' . __('messages.site_short'))
-@section('meta_description', __('messages.scorers.subtitle'))
+@php
+    $pageTitle = $selectedClub
+        ? __('messages.scorers.title') . ' — ' . $selectedClub->translate('name')
+        : __('messages.scorers.title');
+    $canonicalUrl = $selectedClub
+        ? route('scorers.index', ['club' => $selectedClub->slug])
+        : route('scorers.index');
+@endphp
+
+@section('title', $pageTitle . ' — ' . __('messages.site_short'))
+@section('meta_description', $selectedClub ? __('messages.scorers.title') . ' — ' . $selectedClub->translate('name') . ' • ' . __('messages.league_name') : __('messages.scorers.subtitle'))
+@section('canonical', $canonicalUrl)
 @section('og_type', 'website')
 
 @section('content')
     <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ __('messages.scorers.title') }}</h1>
+            <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ $pageTitle }}</h1>
             <p class="mt-1 text-sm text-slate-600">{{ __('messages.scorers.subtitle') }}</p>
         </div>
 
-        <form method="GET" action="{{ route('scorers.index') }}">
+        <div>
             <select
-                name="club"
-                onchange="this.form.submit()"
+                aria-label="{{ __('messages.scorers.club') }}"
+                onchange="if (this.value) window.location = this.value"
                 class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-red-600 focus:outline-none"
             >
-                <option value="">{{ __('messages.scorers.all_clubs') }}</option>
+                <option value="{{ route('scorers.index') }}" @selected(! $selectedClub)>{{ __('messages.scorers.all_clubs') }}</option>
                 @foreach ($clubs as $c)
-                    <option value="{{ $c->slug }}" @selected($clubSlug === $c->slug)>
+                    <option value="{{ route('scorers.index', ['club' => $c->slug]) }}" @selected($clubSlug === $c->slug)>
                         {{ $c->translate('name') }}
                     </option>
                 @endforeach
             </select>
-        </form>
+        </div>
     </div>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">

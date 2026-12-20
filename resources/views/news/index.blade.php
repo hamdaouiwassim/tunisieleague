@@ -1,15 +1,23 @@
 @extends('layouts.app')
 
-@section('title', __('messages.news.title') . ' — ' . __('messages.site_short'))
-@section('meta_description', __('messages.news.subtitle'))
+@php
+    $categoryLabel = ($category && $category !== 'all') ? __('messages.news.categories.' . $category) : null;
+    $newsTitle = $categoryLabel ? __('messages.news.title') . ' — ' . $categoryLabel : __('messages.news.title');
+    $categoryCanonical = $categoryLabel
+        ? route('news.category', ['categorySlug' => str_replace('_', '-', $category)])
+        : route('news.index');
+@endphp
+
+@section('title', $newsTitle . ' — ' . __('messages.site_short'))
+@section('meta_description', $categoryLabel ? $newsTitle . ' • ' . __('messages.league_name') : __('messages.news.subtitle'))
 @section('og_type', 'website')
 @if ($search)
     @section('robots', 'noindex, follow')
 @endif
 @if ($articles->currentPage() > 1)
     @section('canonical', $articles->url($articles->currentPage()))
-@elseif ($category && ! $search)
-    @section('canonical', route('news.index', ['category' => $category]))
+@elseif (! $search)
+    @section('canonical', $categoryCanonical)
 @endif
 @push('meta')
     @if ($articles->previousPageUrl())
@@ -51,8 +59,19 @@
             $activeCategory = $category ?: 'all';
         @endphp
         @foreach ($categories as $cat)
+            @php
+                if ($search) {
+                    $catHref = $cat === 'all'
+                        ? route('news.index', ['q' => $search])
+                        : route('news.category', ['categorySlug' => str_replace('_', '-', $cat), 'q' => $search]);
+                } else {
+                    $catHref = $cat === 'all'
+                        ? route('news.index')
+                        : route('news.category', ['categorySlug' => str_replace('_', '-', $cat)]);
+                }
+            @endphp
             <a
-                href="{{ route('news.index', array_filter(['category' => $cat === 'all' ? null : $cat, 'q' => $search ?: null])) }}"
+                href="{{ $catHref }}"
                 class="rounded-full px-4 py-1.5 text-xs font-semibold transition {{ $activeCategory === $cat ? 'bg-red-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}"
             >
                 {{ $cat === 'all' ? __('messages.news.all_categories') : __('messages.news.categories.' . $cat) }}

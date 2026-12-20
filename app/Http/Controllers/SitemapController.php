@@ -27,6 +27,14 @@ class SitemapController extends Controller
             ['loc' => route('pages.terms'), 'changefreq' => 'monthly', 'priority' => '0.3'],
         ]);
 
+        foreach (NewsController::VALID_CATEGORIES as $cat) {
+            $urls->push([
+                'loc' => route('news.category', ['categorySlug' => str_replace('_', '-', $cat)]),
+                'changefreq' => 'daily',
+                'priority' => '0.8',
+            ]);
+        }
+
         NewsArticle::query()
             ->published()
             ->whereNotNull('slug')
@@ -51,6 +59,12 @@ class SitemapController extends Controller
                     'lastmod' => $club->updated_at?->toAtomString(),
                     'changefreq' => 'weekly',
                     'priority' => '0.8',
+                ]);
+                $urls->push([
+                    'loc' => route('scorers.index', ['club' => $club->slug]),
+                    'lastmod' => $club->updated_at?->toAtomString(),
+                    'changefreq' => 'daily',
+                    'priority' => '0.6',
                 ]);
             });
 

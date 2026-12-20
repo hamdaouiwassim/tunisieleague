@@ -9,11 +9,58 @@ use Illuminate\View\View;
 
 class NewsController extends Controller
 {
-    public function index(Request $request): View
+    public const VALID_CATEGORIES = [
+        'match_report',
+        'club_news',
+        'national_team',
+        'analysis',
+        'international',
+    ];
+
+    public function index(Request $request): View|RedirectResponse
     {
         $category = $request->string('category')->toString();
         $search = trim($request->string('q')->toString());
 
+        if ($category !== '' && $search === '') {
+            if ($category === 'all') {
+                return redirect()->route('news.index', array_filter([
+                    'page' => $request->integer('page') > 1 ? $request->integer('page') : null,
+                ]), 301);
+            }
+
+            $normalized = str_replace('-', '_', strtolower($category));
+            if (in_array($normalized, self::VALID_CATEGORIES, true)) {
+                return redirect()->route('news.category', array_filter([
+                    'categorySlug' => str_replace('_', '-', $normalized),
+                    'page' => $request->integer('page') > 1 ? $request->integer('page') : null,
+                ]), 301);
+            }
+        }
+
+        return $this->renderListing($category, $search);
+    }
+
+    public function category(Request $request, string $categorySlug): View|RedirectResponse
+    {
+        $normalized = str_replace('-', '_', strtolower($categorySlug));
+        abort_if(! in_array($normalized, self::VALID_CATEGORIES, true), 404);
+
+        $canonicalSlug = str_replace('_', '-', $normalized);
+        if ($categorySlug !== $canonicalSlug) {
+            return redirect()->route('news.category', array_filter([
+                'categorySlug' => $canonicalSlug,
+                'page' => $request->integer('page') > 1 ? $request->integer('page') : null,
+            ]), 301);
+        }
+
+        $search = trim($request->string('q')->toString());
+
+        return $this->renderListing($normalized, $search);
+    }
+
+    private function renderListing(string $category, string $search): View
+    {
         $articles = NewsArticle::query()
             ->published()
             ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])

@@ -36,7 +36,7 @@ class TunisianLeagueTest extends TestCase
             ->assertOk()
             ->assertSee('أخبار الرابطة التونسية');
 
-        $this->get('/news?category=international')
+        $this->get('/news/category/international')
             ->assertOk()
             ->assertSee('دوري أبطال أفريقيا: مواجهات نارية مرتقبة');
 
@@ -522,5 +522,38 @@ class TunisianLeagueTest extends TestCase
         $this->get(route('admin.login'))
             ->assertOk()
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_scorers_club_and_news_category_use_clean_seo_urls_with_301_redirects(): void
+    {
+        $club = \App\Models\Club::firstOrFail();
+
+        // Query param ?club=slug and ?club=SHORT_NAME both 301-redirect to clean slug URL
+        $this->get('/tunisian-league-professional-1-scorers?club=' . $club->slug)
+            ->assertRedirect(route('scorers.index', ['club' => $club->slug]))
+            ->assertStatus(301);
+
+        $this->get('/tunisian-league-professional-1-scorers?club=' . strtoupper($club->short_name))
+            ->assertRedirect(route('scorers.index', ['club' => $club->slug]))
+            ->assertStatus(301);
+
+        $this->get(route('scorers.index', ['club' => $club->slug]))
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="' . route('scorers.index', ['club' => $club->slug]) . '">', false);
+
+        // Query param ?category=club_news 301-redirects to /news/category/club-news
+        $this->get('/news?category=club_news')
+            ->assertRedirect(route('news.category', ['categorySlug' => 'club-news']))
+            ->assertStatus(301);
+
+        $this->get(route('news.category', ['categorySlug' => 'club-news']))
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="' . route('news.category', ['categorySlug' => 'club-news']) . '">', false);
+
+        // Sitemap includes clean category & club scorer URLs
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee(route('news.category', ['categorySlug' => 'club-news']), false)
+            ->assertSee(route('scorers.index', ['club' => $club->slug]), false);
     }
 }

@@ -67,6 +67,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
 Route::middleware('set.locale')->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+    Route::get('/news/category/{categorySlug}', [NewsController::class, 'category'])->name('news.category');
     Route::get('/news/{slug}', [NewsController::class, 'show'])->name('news.show');
     Route::get('/results', [ResultController::class, 'index'])->name('results.index');
     Route::get('/tunisia-league-round-{round}-{season}', [ResultController::class, 'round'])
@@ -87,7 +88,7 @@ Route::middleware('set.locale')->group(function () {
     Route::get('/matches/{match}', [ResultController::class, 'show'])->name('matches.show');
     Route::get('/matches/{match}/events', [ResultController::class, 'events'])->name('matches.events');
     Route::post('/matches/{match}/motm-vote', [ResultController::class, 'voteMotm'])->name('matches.motm-vote');
-    Route::get('/tunisian-league-professional-1-scorers', [ScorerController::class, 'index'])->name('scorers.index');
+    Route::get('/tunisian-league-professional-1-scorers/{club?}', [ScorerController::class, 'index'])->name('scorers.index');
     Route::redirect('/scorers', '/tunisian-league-professional-1-scorers', 301);
     Route::get('/tunisian-league-professional-1-transfers', [TransferController::class, 'index'])->name('transfers.index');
     Route::redirect('/transfers', '/tunisian-league-professional-1-transfers', 301);

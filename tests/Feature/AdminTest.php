@@ -148,16 +148,18 @@ class AdminTest extends TestCase
             'slug' => 'wysiwyg-test-article',
             'title' => ['ar' => 'مقال بالمحرر المرئي'],
             'excerpt' => ['ar' => 'ملخص المقال'],
-            'body' => ['ar' => '<p>فقرة <strong>مهمة</strong></p><script>alert(1)</script>'],
+            'body' => ['ar' => '<p>فقرة <strong>مهمة</strong></p><table><thead><tr><th>الفريق</th><th>النقاط</th></tr></thead><tbody><tr><td>الترجي</td><td>30</td></tr></tbody></table><script>alert(1)</script>'],
         ])->assertRedirect('/admin/news');
 
         $article = NewsArticle::where('slug', 'wysiwyg-test-article')->firstOrFail();
         $this->assertStringContainsString('<p>فقرة <strong>مهمة</strong></p>', $article->body['ar']);
+        $this->assertStringContainsString('<table><thead><tr><th>الفريق</th><th>النقاط</th></tr></thead><tbody><tr><td>الترجي</td><td>30</td></tr></tbody></table>', $article->body['ar']);
         $this->assertStringNotContainsString('<script>', $article->body['ar']);
 
         $this->get('/news/wysiwyg-test-article')
             ->assertOk()
             ->assertSee('<p>فقرة <strong>مهمة</strong></p>', false)
+            ->assertSee('<table><thead><tr><th>الفريق</th><th>النقاط</th></tr></thead>', false)
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 

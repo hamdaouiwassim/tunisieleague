@@ -14,16 +14,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 const quill = new Quill(container, {
                     theme: 'snow',
                     modules: {
+                        table: true,
                         toolbar: [
                             [{ header: [2, 3, false] }],
                             ['bold', 'italic', 'underline', 'strike'],
                             [{ list: 'ordered' }, { list: 'bullet' }],
-                            ['blockquote', 'link'],
+                            ['blockquote', 'link', 'table'],
                             [{ direction: 'rtl' }, { align: [] }],
                             ['clean'],
                         ],
                     },
                 });
+
+                const tableModule = quill.getModule('table');
+                if (tableModule) {
+                    const tableBar = document.createElement('div');
+                    tableBar.className = 'mb-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]';
+                    const actions = [
+                        ['+ جدول 3×3', () => tableModule.insertTable(3, 3)],
+                        ['+ صف', () => tableModule.insertRowBelow()],
+                        ['+ عمود', () => tableModule.insertColumnRight()],
+                        ['− صف', () => tableModule.deleteRow()],
+                        ['− عمود', () => tableModule.deleteColumn()],
+                        ['حذف الجدول', () => tableModule.deleteTable()],
+                    ];
+                    actions.forEach(([label, handler]) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = label;
+                        btn.className = 'rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-100';
+                        btn.addEventListener('click', () => {
+                            quill.focus();
+                            handler();
+                        });
+                        tableBar.appendChild(btn);
+                    });
+                    container.parentNode?.insertBefore(tableBar, container.previousElementSibling || container);
+                }
 
                 quill.root.setAttribute('dir', dir);
 

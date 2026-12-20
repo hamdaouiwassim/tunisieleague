@@ -129,7 +129,7 @@
                 $rawBody = str_replace(['&nbsp;', "\xC2\xA0"], ' ', $article->translate('body'));
                 $isHtml = $rawBody !== strip_tags($rawBody);
                 $safeBody = $isHtml
-                    ? strip_tags($rawBody, '<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><a><span>')
+                    ? strip_tags($rawBody, '<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><a><span><table><thead><tbody><tfoot><tr><th><td>')
                     : nl2br(e($rawBody));
             @endphp
             <div class="article-rich-content mt-5 text-base leading-relaxed text-slate-800 break-words">

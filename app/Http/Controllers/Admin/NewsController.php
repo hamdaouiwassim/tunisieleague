@@ -172,7 +172,7 @@ class NewsController extends Controller
 
     private function sanitizeHtml(string $html): string
     {
-        $allowedTags = '<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><a><span>';
+        $allowedTags = '<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><a><span><table><thead><tbody><tfoot><tr><th><td>';
         $clean = strip_tags($html, $allowedTags);
         $clean = str_replace(['&nbsp;', "\xC2\xA0"], ' ', $clean);
         $clean = preg_replace('/\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]*)/iu', '', $clean) ?? $clean;

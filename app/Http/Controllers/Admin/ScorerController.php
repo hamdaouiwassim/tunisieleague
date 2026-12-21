@@ -53,7 +53,14 @@ class ScorerController extends Controller
         $data = $this->validateScorer($request);
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'scorers');
+            $data['photo_path'] = $this->images->storeAsWebp(
+                $request->file('photo'),
+                'scorers',
+                quality: 75,
+                maxWidth: 600,
+                maxHeight: 600,
+                maxBytes: 61440
+            );
         }
 
         LeagueScorer::create($data);
@@ -102,12 +109,47 @@ class ScorerController extends Controller
             if ($scorer->photo_path) {
                 Storage::disk('public')->delete($scorer->photo_path);
             }
-            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'scorers');
+            $data['photo_path'] = $this->images->storeAsWebp(
+                $request->file('photo'),
+                'scorers',
+                quality: 75,
+                maxWidth: 600,
+                maxHeight: 600,
+                maxBytes: 61440
+            );
         }
 
         $scorer->update($data);
 
         return redirect()->route('admin.scorers.index')->with('success', 'تم تحديث بيانات الهداف بنجاح.');
+    }
+
+    public function compressPhotos(): RedirectResponse
+    {
+        $compressed = 0;
+        $scorers = LeagueScorer::query()->whereNotNull('photo_path')->get();
+
+        foreach ($scorers as $scorer) {
+            $newPath = $this->images->recompressStoredAsWebp(
+                $scorer->photo_path,
+                'scorers',
+                quality: 75,
+                maxWidth: 600,
+                maxHeight: 600,
+                maxBytes: 61440
+            );
+
+            if ($newPath !== null) {
+                $scorer->update(['photo_path' => $newPath]);
+                $compressed++;
+            }
+        }
+
+        $message = $compressed > 0
+            ? "تم ضغط وتحسين {$compressed} صورة هداف بنجاح."
+            : 'جميع صور الهدافين مضغوطة ومحسّنة بالفعل.';
+
+        return redirect()->route('admin.scorers.index')->with('success', $message);
     }
 
     public function destroy(LeagueScorer $scorer): RedirectResponse

@@ -437,6 +437,67 @@ class AdminTest extends TestCase
         $this->assertLessThanOrEqual(102400, Storage::disk('public')->size($article->thumbnail_path));
     }
 
+    public function test_admin_can_compress_existing_club_member_and_scorer_images(): void
+    {
+        if (! function_exists('imagewebp')) {
+            $this->markTestSkipped('GD WebP support is not available.');
+        }
+
+        Storage::fake('public');
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $club = Club::firstOrFail();
+        $oldLogo = UploadedFile::fake()->image('club-logo.png', 1200, 1200)->store('clubs', 'public');
+        $club->update(['logo_path' => $oldLogo]);
+
+        $member = ClubMember::create([
+            'club_id' => $club->id,
+            'name' => 'لاعب بصورة قديمة',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'sort_order' => 1,
+            'photo_path' => UploadedFile::fake()->image('member.png', 1400, 1400)->store('members', 'public'),
+        ]);
+        $oldMemberPhoto = $member->photo_path;
+
+        $scorer = LeagueScorer::create([
+            'club_id' => $club->id,
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'player_name' => 'هداف بصورة قديمة',
+            'goals' => 5,
+            'assists' => 1,
+            'matches_played' => 6,
+            'penalties' => 0,
+            'photo_path' => UploadedFile::fake()->image('scorer.png', 1400, 1400)->store('scorers', 'public'),
+        ]);
+        $oldScorerPhoto = $scorer->photo_path;
+
+        $this->get('/admin/clubs')->assertOk()->assertSee(route('admin.clubs.compress-logos'), false);
+        $this->get('/admin/members')->assertOk()->assertSee(route('admin.members.compress-photos'), false);
+        $this->get('/admin/scorers')->assertOk()->assertSee(route('admin.scorers.compress-photos'), false);
+
+        $this->post(route('admin.clubs.compress-logos'))->assertRedirect('/admin/clubs')->assertSessionHas('success');
+        $this->post(route('admin.members.compress-photos'))->assertRedirect()->assertSessionHas('success');
+        $this->post(route('admin.scorers.compress-photos'))->assertRedirect('/admin/scorers')->assertSessionHas('success');
+
+        $club->refresh();
+        $member->refresh();
+        $scorer->refresh();
+
+        $this->assertStringEndsWith('.webp', $club->logo_path);
+        $this->assertStringEndsWith('.webp', $member->photo_path);
+        $this->assertStringEndsWith('.webp', $scorer->photo_path);
+
+        Storage::disk('public')->assertMissing($oldLogo);
+        Storage::disk('public')->assertMissing($oldMemberPhoto);
+        Storage::disk('public')->assertMissing($oldScorerPhoto);
+
+        $this->assertLessThanOrEqual(61440, Storage::disk('public')->size($club->logo_path));
+        $this->assertLessThanOrEqual(61440, Storage::disk('public')->size($member->photo_path));
+        $this->assertLessThanOrEqual(61440, Storage::disk('public')->size($scorer->photo_path));
+    }
+
     public function test_admin_can_manage_club_staff_and_members(): void
     {
         Storage::fake('public');

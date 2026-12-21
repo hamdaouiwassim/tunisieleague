@@ -33,8 +33,10 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::post('/recalculate', [DashboardController::class, 'recalculate'])->name('recalculate');
         Route::post('/regenerate-slugs', [DashboardController::class, 'regenerateSlugs'])->name('regenerate-slugs');
         Route::delete('/clubs/destroy-selected', [AdminClubController::class, 'destroySelected'])->name('clubs.destroy-selected');
+        Route::post('/clubs/compress-logos', [AdminClubController::class, 'compressLogos'])->name('clubs.compress-logos');
         Route::resource('clubs', AdminClubController::class)->except(['show']);
         Route::delete('/members/destroy-selected', [AdminClubMemberController::class, 'destroySelected'])->name('members.destroy-selected');
+        Route::post('/members/compress-photos', [AdminClubMemberController::class, 'compressPhotos'])->name('members.compress-photos');
         Route::resource('members', AdminClubMemberController::class)->except(['show']);
         Route::delete('/news/destroy-selected', [AdminNewsController::class, 'destroySelected'])->name('news.destroy-selected');
         Route::post('/news/compress-thumbnails', [AdminNewsController::class, 'compressThumbnails'])->name('news.compress-thumbnails');
@@ -52,6 +54,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::delete('/matches/{match}/motm/votes', [AdminMatchController::class, 'resetMotmVotes'])->name('matches.motm.reset');
         Route::delete('/scorers/destroy-selected', [AdminScorerController::class, 'destroySelected'])->name('scorers.destroy-selected');
         Route::delete('/scorers/destroy-all', [AdminScorerController::class, 'destroyAll'])->name('scorers.destroy-all');
+        Route::post('/scorers/compress-photos', [AdminScorerController::class, 'compressPhotos'])->name('scorers.compress-photos');
         Route::resource('scorers', AdminScorerController::class)->except(['show']);
         Route::delete('/transfers/destroy-selected', [AdminTransferController::class, 'destroySelected'])->name('transfers.destroy-selected');
         Route::delete('/transfers/destroy-all', [AdminTransferController::class, 'destroyAll'])->name('transfers.destroy-all');

@@ -54,7 +54,14 @@ class ClubMemberController extends Controller
         $data = $this->validateMember($request);
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'members');
+            $data['photo_path'] = $this->images->storeAsWebp(
+                $request->file('photo'),
+                'members',
+                quality: 75,
+                maxWidth: 600,
+                maxHeight: 600,
+                maxBytes: 61440
+            );
         }
 
         ClubMember::create($data);
@@ -83,13 +90,48 @@ class ClubMemberController extends Controller
             if ($member->photo_path) {
                 Storage::disk('public')->delete($member->photo_path);
             }
-            $data['photo_path'] = $this->images->storeAsWebp($request->file('photo'), 'members');
+            $data['photo_path'] = $this->images->storeAsWebp(
+                $request->file('photo'),
+                'members',
+                quality: 75,
+                maxWidth: 600,
+                maxHeight: 600,
+                maxBytes: 61440
+            );
         }
 
         $member->update($data);
 
         return redirect()->route('admin.members.index', ['club_id' => $data['club_id']])
             ->with('success', 'تم تحديث بيانات العضو بنجاح.');
+    }
+
+    public function compressPhotos(): RedirectResponse
+    {
+        $compressed = 0;
+        $members = ClubMember::query()->whereNotNull('photo_path')->get();
+
+        foreach ($members as $member) {
+            $newPath = $this->images->recompressStoredAsWebp(
+                $member->photo_path,
+                'members',
+                quality: 75,
+                maxWidth: 600,
+                maxHeight: 600,
+                maxBytes: 61440
+            );
+
+            if ($newPath !== null) {
+                $member->update(['photo_path' => $newPath]);
+                $compressed++;
+            }
+        }
+
+        $message = $compressed > 0
+            ? "تم ضغط وتحسين {$compressed} صورة لاعب/إداري بنجاح."
+            : 'جميع صور اللاعبين والطاقم مضغوطة ومحسّنة بالفعل.';
+
+        return back()->with('success', $message);
     }
 
     public function destroy(ClubMember $member): RedirectResponse

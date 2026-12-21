@@ -21,7 +21,13 @@
             </select>
         </form>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.members.compress-photos') }}">
+                @csrf
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50">
+                    ضغط الصور
+                </button>
+            </form>
             <form method="POST" action="{{ route('admin.members.destroy-selected') }}" data-bulk-form>
                 @csrf
                 @method('DELETE')

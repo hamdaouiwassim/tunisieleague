@@ -37,6 +37,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::delete('/members/destroy-selected', [AdminClubMemberController::class, 'destroySelected'])->name('members.destroy-selected');
         Route::resource('members', AdminClubMemberController::class)->except(['show']);
         Route::delete('/news/destroy-selected', [AdminNewsController::class, 'destroySelected'])->name('news.destroy-selected');
+        Route::post('/news/compress-thumbnails', [AdminNewsController::class, 'compressThumbnails'])->name('news.compress-thumbnails');
         Route::resource('news', AdminNewsController::class)->except(['show']);
         Route::delete('/matches/destroy-selected', [AdminMatchController::class, 'destroySelected'])->name('matches.destroy-selected');
         Route::delete('/matches/destroy-all', [AdminMatchController::class, 'destroyAll'])->name('matches.destroy-all');

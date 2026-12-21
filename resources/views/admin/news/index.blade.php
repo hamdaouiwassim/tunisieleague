@@ -7,7 +7,13 @@
     <div data-bulk-container>
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-600">نشر وإدارة المقالات والأخبار الرياضية.</p>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.news.compress-thumbnails') }}">
+                @csrf
+                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50">
+                    ضغط الصور المصغرة
+                </button>
+            </form>
             <form method="POST" action="{{ route('admin.news.destroy-selected') }}" data-bulk-form>
                 @csrf
                 @method('DELETE')

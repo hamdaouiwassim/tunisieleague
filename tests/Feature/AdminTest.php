@@ -396,6 +396,47 @@ class AdminTest extends TestCase
         Storage::disk('public')->assertMissing($path);
     }
 
+    public function test_admin_can_compress_existing_news_thumbnails(): void
+    {
+        if (! function_exists('imagewebp')) {
+            $this->markTestSkipped('GD WebP support is not available.');
+        }
+
+        Storage::fake('public');
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $rawFile = UploadedFile::fake()->image('legacy-large.png', 2000, 1400);
+        $oldPath = $rawFile->store('thumbnails', 'public');
+
+        $article = NewsArticle::create([
+            'slug' => 'legacy-thumbnail-article',
+            'category' => 'club_news',
+            'status' => 'published',
+            'author_name' => 'Admin',
+            'reading_minutes' => 2,
+            'published_at' => now(),
+            'title' => ['ar' => 'مقال بصورة قديمة'],
+            'excerpt' => ['ar' => 'ملخص'],
+            'body' => ['ar' => '<p>نص</p>'],
+            'thumbnail_path' => $oldPath,
+        ]);
+
+        $this->get('/admin/news')
+            ->assertOk()
+            ->assertSee(route('admin.news.compress-thumbnails'), false);
+
+        $this->post(route('admin.news.compress-thumbnails'))
+            ->assertRedirect('/admin/news')
+            ->assertSessionHas('success');
+
+        $article->refresh();
+        $this->assertStringEndsWith('.webp', $article->thumbnail_path);
+        Storage::disk('public')->assertMissing($oldPath);
+        Storage::disk('public')->assertExists($article->thumbnail_path);
+        $this->assertLessThanOrEqual(102400, Storage::disk('public')->size($article->thumbnail_path));
+    }
+
     public function test_admin_can_manage_club_staff_and_members(): void
     {
         Storage::fake('public');

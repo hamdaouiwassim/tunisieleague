@@ -30,5 +30,20 @@ class ImageServiceTest extends TestCase
         $this->assertSame(1600, $info[0]);
         $this->assertSame(1200, $info[1]);
         $this->assertSame('image/webp', $info['mime']);
+
+        // Blog thumbnail compression with tight byte cap
+        $thumbPath = app(ImageService::class)->storeAsWebp(
+            $file,
+            'thumbnails',
+            quality: 72,
+            maxWidth: 1200,
+            maxHeight: 900,
+            maxBytes: 102400
+        );
+        $thumbData = Storage::disk('public')->get($thumbPath);
+        $thumbInfo = getimagesizefromstring($thumbData);
+        $this->assertNotFalse($thumbInfo);
+        $this->assertLessThanOrEqual(1200, $thumbInfo[0]);
+        $this->assertLessThanOrEqual(102400, strlen($thumbData));
     }
 }

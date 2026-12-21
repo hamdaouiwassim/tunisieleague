@@ -50,7 +50,14 @@ class NewsController extends Controller
         $data = $this->validateArticle($request);
 
         if ($request->hasFile('thumbnail')) {
-            $data['thumbnail_path'] = $this->images->storeAsWebp($request->file('thumbnail'), 'thumbnails');
+            $data['thumbnail_path'] = $this->images->storeAsWebp(
+                $request->file('thumbnail'),
+                'thumbnails',
+                quality: 72,
+                maxWidth: 1200,
+                maxHeight: 900,
+                maxBytes: 102400
+            );
         }
 
         NewsArticle::create($data);
@@ -83,7 +90,14 @@ class NewsController extends Controller
             if ($news->thumbnail_path) {
                 Storage::disk('public')->delete($news->thumbnail_path);
             }
-            $data['thumbnail_path'] = $this->images->storeAsWebp($request->file('thumbnail'), 'thumbnails');
+            $data['thumbnail_path'] = $this->images->storeAsWebp(
+                $request->file('thumbnail'),
+                'thumbnails',
+                quality: 72,
+                maxWidth: 1200,
+                maxHeight: 900,
+                maxBytes: 102400
+            );
         }
 
         $news->update($data);
@@ -118,6 +132,36 @@ class NewsController extends Controller
         }
 
         return redirect()->route('admin.news.index')->with('success', 'تم حذف المقالات المحددة بنجاح.');
+    }
+
+    public function compressThumbnails(): RedirectResponse
+    {
+        $compressed = 0;
+        $articles = NewsArticle::query()
+            ->whereNotNull('thumbnail_path')
+            ->get();
+
+        foreach ($articles as $article) {
+            $newPath = $this->images->recompressStoredAsWebp(
+                $article->thumbnail_path,
+                'thumbnails',
+                quality: 72,
+                maxWidth: 1200,
+                maxHeight: 900,
+                maxBytes: 102400
+            );
+
+            if ($newPath !== null) {
+                $article->update(['thumbnail_path' => $newPath]);
+                $compressed++;
+            }
+        }
+
+        $message = $compressed > 0
+            ? "تم ضغط وتحسين {$compressed} صورة مصغرة بنجاح."
+            : 'جميع الصور المصغرة مضغوطة ومحسّنة بالفعل.';
+
+        return redirect()->route('admin.news.index')->with('success', $message);
     }
 
     private function recentMatches()

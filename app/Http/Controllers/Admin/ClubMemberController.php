@@ -170,8 +170,10 @@ class ClubMemberController extends Controller
         $validated = $request->validate([
             'club_id' => ['required', 'exists:clubs,id'],
             'name' => ['required', 'string', 'max:150'],
+            'name_en' => ['nullable', 'string', 'max:150'],
             'member_type' => ['required', Rule::in(['staff', 'player'])],
             'role' => ['required', 'string', 'max:100', Rule::in(ClubMember::allRoles())],
+            'role_en' => ['nullable', 'string', 'max:100'],
             'squad_number' => ['nullable', 'integer', 'min:1', 'max:99'],
             'nationality' => ['nullable', 'string', 'max:80'],
             'birth_date' => ['nullable', 'date', 'before:today'],

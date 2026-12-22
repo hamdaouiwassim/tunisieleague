@@ -52,6 +52,22 @@
             </div>
         </div>
 
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم بالإنجليزية (اختياري)</label>
+                <input type="text" name="name_en" value="{{ old('name_en', $member->name_en) }}" dir="ltr" placeholder="e.g. Youssef Msakni" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">المركز بالإنجليزية (اختياري)</label>
+                <input type="text" name="role_en" list="role-en-options" value="{{ old('role_en', $member->role_en) }}" dir="ltr" placeholder="e.g. Forward" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <datalist id="role-en-options">
+                    @foreach (\App\Models\ClubMember::ENGLISH_POSITIONS as $posEn)
+                        <option value="{{ $posEn }}">
+                    @endforeach
+                </datalist>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">رقم القميص (للاعبين)</label>

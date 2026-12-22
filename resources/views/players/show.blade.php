@@ -16,9 +16,10 @@
                 array_filter([
                     '@type' => 'Person',
                     'name' => $player->name,
+                    'alternateName' => $player->name_en,
                     'url' => route('players.show', $player),
                     'image' => $player->photoUrl(),
-                    'jobTitle' => $player->role ?: 'لاعب كرة قدم',
+                    'jobTitle' => $player->role_en ?: ($player->role ?: 'لاعب كرة قدم'),
                     'nationality' => $player->nationality,
                     'birthDate' => $player->birth_date?->format('Y-m-d'),
                     'memberOf' => $player->club ? [
@@ -75,7 +76,11 @@
                             <span class="rounded-lg bg-red-600 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">#{{ $player->squad_number }}</span>
                         @endif
                         @if ($player->role)
-                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">{{ $player->role }}</span>
+                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                                {{ $player->role }}@if ($player->role_en) <span class="text-slate-500 font-semibold">({{ $player->role_en }})</span>@endif
+                            </span>
+                        @elseif ($player->role_en)
+                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700" dir="ltr">{{ $player->role_en }}</span>
                         @endif
                         @if ($player->nationality)
                             <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">
@@ -97,6 +102,9 @@
                         @endif
                     </div>
                     <h1 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{{ $player->name }}</h1>
+                    @if ($player->name_en)
+                        <p class="mt-0.5 text-sm font-semibold text-slate-500" dir="ltr">{{ $player->name_en }}</p>
+                    @endif
                     @if ($player->club)
                         <a href="{{ route('clubs.show', ['slug' => $player->club->slug]) }}" class="mt-2 inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-red-700">
                             <x-club-badge :club="$player->club" size="sm" />

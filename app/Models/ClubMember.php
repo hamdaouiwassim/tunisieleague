@@ -34,6 +34,19 @@ class ClubMember extends Model
         'مهاجم',
     ];
 
+    public const ENGLISH_POSITIONS = [
+        'Goalkeeper',
+        'Defender',
+        'Right Back',
+        'Left Back',
+        'Defensive Midfielder',
+        'Midfielder',
+        'Attacking Midfielder',
+        'Right Winger',
+        'Left Winger',
+        'Forward',
+    ];
+
     public static function allRoles(): array
     {
         return array_merge(self::STAFF_ROLES, self::PLAYER_ROLES);
@@ -187,9 +200,11 @@ class ClubMember extends Model
     protected $fillable = [
         'club_id',
         'name',
+        'name_en',
         'slug',
         'member_type',
         'role',
+        'role_en',
         'squad_number',
         'nationality',
         'birth_date',

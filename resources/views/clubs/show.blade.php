@@ -172,14 +172,29 @@
                 <div class="space-y-4">
                     @forelse ($news as $article)
                         <article class="border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
-                            <h3 class="text-sm font-bold text-slate-900">
-                                <a href="{{ route('news.show', ['slug' => $article->slug]) }}" class="hover:text-red-700">
-                                    {{ $article->translate('title') }}
-                                </a>
-                            </h3>
-                            <div class="mt-1 flex items-center justify-between gap-2">
-                                <p class="text-xs text-slate-500">{{ $article->published_at->diffForHumans() }}</p>
-                                <x-article-edit-link :article="$article" />
+                            <div class="flex items-start gap-3">
+                                @if ($article->thumbnailUrl())
+                                    <a href="{{ route('news.show', ['slug' => $article->slug]) }}" class="shrink-0">
+                                        <img
+                                            src="{{ $article->thumbnailUrl() }}"
+                                            alt="{{ $article->translate('title') }}"
+                                            loading="lazy"
+                                            decoding="async"
+                                            class="h-16 w-20 rounded-lg border border-slate-200 object-cover"
+                                        >
+                                    </a>
+                                @endif
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="text-sm font-bold leading-snug text-slate-900">
+                                        <a href="{{ route('news.show', ['slug' => $article->slug]) }}" class="hover:text-red-700">
+                                            {{ $article->translate('title') }}
+                                        </a>
+                                    </h3>
+                                    <div class="mt-1 flex items-center justify-between gap-2">
+                                        <p class="text-xs text-slate-500">{{ $article->published_at->diffForHumans() }}</p>
+                                        <x-article-edit-link :article="$article" />
+                                    </div>
+                                </div>
                             </div>
                         </article>
                     @empty

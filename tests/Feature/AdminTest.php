@@ -1514,8 +1514,10 @@ class AdminTest extends TestCase
         $player = ClubMember::create([
             'club_id' => $homeClub->id,
             'name' => 'طه ياسين الخنيسي',
+            'name_en' => 'Taha Yassine Khenissi',
             'member_type' => 'player',
             'role' => 'مهاجم',
+            'role_en' => 'Forward',
             'squad_number' => 11,
             'nationality' => 'تونس',
             'birth_date' => now()->subYears(26)->format('Y-m-d'),
@@ -1572,6 +1574,8 @@ class AdminTest extends TestCase
         $this->get(route('players.show', $player))
             ->assertOk()
             ->assertSee('طه ياسين الخنيسي')
+            ->assertSee('Taha Yassine Khenissi')
+            ->assertSee('Forward')
             ->assertSee('🇹🇳')
             ->assertSee('العمر: 26 سنة')
             ->assertSee('القيمة التسويقية: 650 ألف €')
@@ -1585,6 +1589,8 @@ class AdminTest extends TestCase
 
         $this->getJson('/api/v1/players/' . rawurlencode($player->slug))
             ->assertOk()
+            ->assertJsonPath('player.name_en', 'Taha Yassine Khenissi')
+            ->assertJsonPath('player.role_en', 'Forward')
             ->assertJsonPath('player.age', 26)
             ->assertJsonPath('player.market_value', '650 ألف €')
             ->assertJsonPath('season_stats.minutes_played', 90)

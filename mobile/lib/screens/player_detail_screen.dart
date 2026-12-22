@@ -64,8 +64,13 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('${p['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                          if (p['name_en'] != null && '${p['name_en']}'.isNotEmpty)
+                            Text('${p['name_en']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate500)),
                           const SizedBox(height: 4),
-                          Text('${p['role']} • #${p['squad_number'] ?? '-'}', style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
+                          Text(
+                            '${p['role']}${(p['role_en'] != null && '${p['role_en']}'.isNotEmpty) ? ' (${p['role_en']})' : ''} • #${p['squad_number'] ?? '-'}',
+                            style: const TextStyle(fontSize: 12, color: AppColors.slate600),
+                          ),
                           if (club != null) Text(club.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.red700)),
                           if (p['age'] != null || (p['market_value'] != null && '${p['market_value']}'.isNotEmpty)) ...[
                             const SizedBox(height: 6),

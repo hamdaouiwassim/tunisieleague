@@ -456,6 +456,9 @@
             @endif
         </div>
 
+        @php
+            $goalScores = $match->runningScoreAfterGoals();
+        @endphp
         <div id="live-events-feed" class="space-y-3">
             @forelse ($match->events as $event)
                 <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
@@ -463,13 +466,16 @@
                         {{ $event->displayMinute() }}
                     </span>
                     <div>
-                        <p class="text-xs font-bold text-slate-900">
+                        <p class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900">
                             <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
                             @if ($event->club)
                                 <span class="text-slate-500">• {{ $event->club->translate('name') }}</span>
                             @endif
                             @if ($event->player_name)
                                 <span class="text-red-700">({{ $event->player_name }})</span>
+                            @endif
+                            @if (isset($goalScores[$event->id]))
+                                <span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">{{ $goalScores[$event->id] }}</span>
                             @endif
                         </p>
                         <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ $event->description }}</p>
@@ -522,10 +528,11 @@
                                 <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
                                     <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">${escapeHtml(ev.minute)}'</span>
                                     <div>
-                                        <p class="text-xs font-bold text-slate-900">
+                                        <p class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900">
                                             <span>${escapeHtml(ev.icon)} ${escapeHtml(ev.label)}</span>
                                             ${ev.club_name ? `<span class="text-slate-500">• ${escapeHtml(ev.club_name)}</span>` : ''}
                                             ${ev.player_name ? `<span class="text-red-700">(${escapeHtml(ev.player_name)})</span>` : ''}
+                                            ${ev.score_after ? `<span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">${escapeHtml(ev.score_after)}</span>` : ''}
                                         </p>
                                         <p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>
                                     </div>

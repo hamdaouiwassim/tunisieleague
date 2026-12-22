@@ -197,6 +197,43 @@ class LeagueMatch extends Model
             ->orderByDesc('id');
     }
 
+    /**
+     * Compute the running scoreline ("H - A") immediately after each goal event.
+     *
+     * @return array<int, string>
+     */
+    public function runningScoreAfterGoals(): array
+    {
+        $events = $this->relationLoaded('events') ? $this->events : $this->events()->get();
+        $chronological = $events->sortBy(
+            fn ($e) => sprintf('%04d-%03d-%010d', (int) $e->minute, (int) ($e->added_minute ?? 0), (int) $e->id)
+        );
+
+        $home = 0;
+        $away = 0;
+        $scores = [];
+
+        foreach ($chronological as $event) {
+            if (! in_array($event->event_type, ['goal', 'penalty_goal', 'disallowed_goal'], true)) {
+                continue;
+            }
+
+            $isDisallowed = $event->event_type === 'disallowed_goal';
+
+            if ((int) $event->club_id === (int) $this->home_club_id) {
+                $home = $isDisallowed ? max(0, $home - 1) : $home + 1;
+            } elseif ((int) $event->club_id === (int) $this->away_club_id) {
+                $away = $isDisallowed ? max(0, $away - 1) : $away + 1;
+            } else {
+                continue;
+            }
+
+            $scores[$event->id] = "{$home} - {$away}";
+        }
+
+        return $scores;
+    }
+
     public function newsArticles(): HasMany
     {
         return $this->hasMany(NewsArticle::class, 'league_match_id')

@@ -624,9 +624,32 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${e['player_name'] ?? e['label'] ?? ''}',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${e['player_name'] ?? e['label'] ?? ''}',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if ((e['score_after'] ?? '').toString().isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFD1FAE5),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${e['score_after']}',
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF065F46),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     if ((e['description'] ?? '').toString().isNotEmpty)
                       Text(

@@ -209,6 +209,7 @@ class ResultController extends Controller
 
         $match->autoFinishIfElapsed();
         $match->load(['events.club']);
+        $goalScores = $match->runningScoreAfterGoals();
 
         return response()->json([
             'status' => $match->status,
@@ -228,6 +229,7 @@ class ResultController extends Controller
                 'club_name' => $e->club?->translate('name', 'ar'),
                 'player_name' => $e->player_name,
                 'description' => $e->description,
+                'score_after' => $goalScores[$e->id] ?? null,
             ]),
         ]);
     }

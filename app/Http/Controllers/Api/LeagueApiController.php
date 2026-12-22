@@ -251,6 +251,8 @@ class LeagueApiController extends Controller
             ];
         };
 
+        $goalScores = $match->runningScoreAfterGoals();
+
         return response()->json([
             'match' => array_merge($this->serializeMatch($match), [
                 'stats' => $match->stats,
@@ -266,6 +268,7 @@ class LeagueApiController extends Controller
                     'club_name' => $e->club?->translate('name', 'ar'),
                     'player_name' => $e->player_name,
                     'description' => $e->description,
+                    'score_after' => $goalScores[$e->id] ?? null,
                 ])->values(),
                 'motm_votes' => $this->buildMotmVotesPayload($match, $request->string('device_id')->toString()),
             ]),

@@ -404,6 +404,36 @@ class MatchController extends Controller
             }
 
             $match->save();
+        } elseif ($eventType === 'disallowed_goal' && ! empty($validated['club_id'])) {
+            $clubId = (int) $validated['club_id'];
+            $team = null;
+            if ($clubId === $match->home_club_id) {
+                $team = 'home';
+                $match->home_score = max(0, ($match->home_score ?? 0) - 1);
+            } elseif ($clubId === $match->away_club_id) {
+                $team = 'away';
+                $match->away_score = max(0, ($match->away_score ?? 0) - 1);
+            }
+
+            if ($team && ! empty($match->scorers)) {
+                $scorers = $match->scorers;
+                $targetName = trim((string) $playerName);
+                for ($i = count($scorers) - 1; $i >= 0; $i--) {
+                    if (($scorers[$i]['team'] ?? null) !== $team) {
+                        continue;
+                    }
+                    $entryName = is_array($scorers[$i]['player'] ?? null)
+                        ? trim((string) ($scorers[$i]['player']['ar'] ?? $scorers[$i]['player']['en'] ?? ''))
+                        : trim((string) ($scorers[$i]['player'] ?? ''));
+                    if ($targetName === '' || $entryName === $targetName) {
+                        array_splice($scorers, $i, 1);
+                        break;
+                    }
+                }
+                $match->scorers = array_values($scorers);
+            }
+
+            $match->save();
         }
 
         return back()->with('success', 'تمت إضافة الحدث والتعليق المباشر.');

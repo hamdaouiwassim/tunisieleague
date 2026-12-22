@@ -19,6 +19,8 @@ class MatchEvent extends Model
         'injury' => ['label' => 'إصابة', 'icon' => '🩹'],
         'substitution' => ['label' => 'تبديل', 'icon' => '🔄'],
         'var' => ['label' => 'تقنية الفيديو VAR', 'icon' => '📺'],
+        'disallowed_goal' => ['label' => 'هدف ملغى بتقنية الفيديو VAR', 'icon' => '🚫'],
+        'disallowed_penalty' => ['label' => 'ضربة جزاء ملغاة بتقنية الفيديو VAR', 'icon' => '🚫'],
     ];
 
     protected $fillable = [

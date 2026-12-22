@@ -41,6 +41,9 @@ class MatchEventIcon extends StatelessWidget {
         return const Icon(Icons.gps_fixed_rounded, size: 19, color: AppColors.emerald600);
       case 'missed_penalty':
         return const Icon(Icons.cancel_rounded, size: 19, color: AppColors.red600);
+      case 'disallowed_goal':
+      case 'disallowed_penalty':
+        return const Icon(Icons.block_rounded, size: 19, color: AppColors.red600);
       case 'substitution':
         return const Icon(Icons.swap_horiz_rounded, size: 19, color: AppColors.sky800);
       case 'injury':

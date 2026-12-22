@@ -2112,4 +2112,169 @@ class AdminTest extends TestCase
             ->assertJsonPath('competition_stats.2.key', 'caf_champions_league')
             ->assertJsonPath('competition_stats.2.season_stats.goals', 2);
     }
+
+    public function test_goal_commentary_shows_running_score_after_each_goal(): void
+    {
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 4,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 2,
+            'away_score' => 1,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDay(),
+        ]);
+
+        \App\Models\MatchEvent::create([
+            'league_match_id' => $match->id,
+            'club_id' => $home->id,
+            'minute' => 15,
+            'event_type' => 'goal',
+            'player_name' => 'لاعب 1',
+            'description' => 'الهدف الأول',
+        ]);
+
+        \App\Models\MatchEvent::create([
+            'league_match_id' => $match->id,
+            'club_id' => $away->id,
+            'minute' => 40,
+            'event_type' => 'penalty_goal',
+            'player_name' => 'لاعب 2',
+            'description' => 'هدف التعادل',
+        ]);
+
+        \App\Models\MatchEvent::create([
+            'league_match_id' => $match->id,
+            'club_id' => $home->id,
+            'minute' => 82,
+            'event_type' => 'goal',
+            'player_name' => 'لاعب 3',
+            'description' => 'هدف الفوز',
+        ]);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('1 - 0')
+            ->assertSee('1 - 1')
+            ->assertSee('2 - 1');
+
+        $this->getJson(route('matches.events', $match))
+            ->assertOk()
+            ->assertJsonPath('events.0.score_after', '2 - 1')
+            ->assertJsonPath('events.1.score_after', '1 - 1')
+            ->assertJsonPath('events.2.score_after', '1 - 0');
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.events.0.score_after', '2 - 1')
+            ->assertJsonPath('match.events.1.score_after', '1 - 1')
+            ->assertJsonPath('match.events.2.score_after', '1 - 0');
+    }
+
+    public function test_admin_can_log_var_disallowed_goal_without_changing_score(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 6,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(30),
+        ]);
+
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'disallowed_goal',
+            'minute' => 28,
+            'club_id' => $home->id,
+            'player_name' => 'مهاجم الاختبار',
+            'description' => 'إلغاء الهدف بداعي التسلل بعد مراجعة الـ VAR.',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertSame(0, $match->home_score);
+        $this->assertSame(0, $match->away_score);
+        $this->assertEmpty($match->scorers);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('هدف ملغى بتقنية الفيديو VAR')
+            ->assertSee('مهاجم الاختبار');
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.events.0.event_type', 'disallowed_goal')
+            ->assertJsonPath('match.events.0.score_after', '0 - 0');
+
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'disallowed_penalty',
+            'minute' => 35,
+            'club_id' => $away->id,
+            'player_name' => 'مهاجم الضيف',
+            'description' => 'إلغاء ضربة الجزاء بعد مراجعة الـ VAR.',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertSame(0, $match->home_score);
+        $this->assertSame(0, $match->away_score);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('ضربة جزاء ملغاة بتقنية الفيديو VAR');
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.events.0.event_type', 'disallowed_penalty')
+            ->assertJsonPath('match.events.0.score_after', null);
+
+        // Log a goal then disallow it via VAR -> score & scorers are corrected back to 0 - 0
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'goal',
+            'minute' => 40,
+            'club_id' => $home->id,
+            'player_name' => 'مهاجم الاختبار',
+            'description' => 'هدف أول.',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertSame(1, $match->home_score);
+        $this->assertCount(1, $match->scorers);
+
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'disallowed_goal',
+            'minute' => 42,
+            'club_id' => $home->id,
+            'player_name' => 'مهاجم الاختبار',
+            'description' => 'تصحيح النتيجة وإلغاء الهدف بعد الـ VAR.',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertSame(0, $match->home_score);
+        $this->assertSame(0, $match->away_score);
+        $this->assertEmpty($match->scorers);
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.events.0.event_type', 'disallowed_goal')
+            ->assertJsonPath('match.events.0.score_after', '0 - 0')
+            ->assertJsonPath('match.events.1.event_type', 'goal')
+            ->assertJsonPath('match.events.1.score_after', '1 - 0');
+    }
 }

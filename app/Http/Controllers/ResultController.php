@@ -228,6 +228,7 @@ class ResultController extends Controller
                 'label' => $e->typeLabel(),
                 'club_name' => $e->club?->translate('name', 'ar'),
                 'player_name' => $e->player_name,
+                'assist_player_name' => $e->assist_player_name,
                 'description' => $e->description,
                 'score_after' => $goalScores[$e->id] ?? null,
             ]),

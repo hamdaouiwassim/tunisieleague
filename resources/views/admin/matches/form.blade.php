@@ -216,6 +216,27 @@
                     </div>
                 </div>
 
+                <div id="assist-player-wrapper" class="hidden rounded-lg border border-slate-200 bg-white p-3">
+                    <label for="event-assist-select" class="block text-xs font-semibold text-slate-700 mb-1">صاحب التمريرة الحاسمة (Assist - اختياري)</label>
+                    <select id="event-assist-select" name="assist_player_name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                        <option value="">— بدون تمريرة حاسمة —</option>
+                        @if (! empty($homeCommentaryPlayers) && $match->homeClub)
+                            <optgroup label="{{ $match->homeClub->translate('name', 'ar') }}" data-club-id="{{ $match->home_club_id }}">
+                                @foreach ($homeCommentaryPlayers as $playerValue => $playerLabel)
+                                    <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                        @if (! empty($awayCommentaryPlayers) && $match->awayClub)
+                            <optgroup label="{{ $match->awayClub->translate('name', 'ar') }}" data-club-id="{{ $match->away_club_id }}">
+                                @foreach ($awayCommentaryPlayers as $playerValue => $playerLabel)
+                                    <option value="{{ $playerValue }}">{{ $playerLabel }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
                     <textarea id="event-description-input" rows="2" name="description" required
@@ -231,10 +252,13 @@
                         const singleWrapper = document.getElementById('single-player-wrapper');
                         const subWrapper = document.getElementById('substitution-players-wrapper');
                         const penaltyWrapper = document.getElementById('penalty-outcome-wrapper');
+                        const assistWrapper = document.getElementById('assist-player-wrapper');
+                        const assistSelect = document.getElementById('event-assist-select');
                         const playerSelects = [
                             document.getElementById('event-player-select'),
                             document.getElementById('event-player-out-select'),
                             document.getElementById('event-player-in-select'),
+                            assistSelect,
                         ].filter(Boolean);
                         const outSelect = document.getElementById('event-player-out-select');
                         const inSelect = document.getElementById('event-player-in-select');
@@ -245,9 +269,12 @@
                         const syncSubstitutionVisibility = () => {
                             const isSub = typeSelect?.value === 'substitution';
                             const isPen = typeSelect?.value === 'penalty';
+                            const isGoal = typeSelect?.value === 'goal';
                             if (singleWrapper) singleWrapper.classList.toggle('hidden', isSub);
                             if (subWrapper) subWrapper.classList.toggle('hidden', !isSub);
                             if (penaltyWrapper) penaltyWrapper.classList.toggle('hidden', !isPen);
+                            if (assistWrapper) assistWrapper.classList.toggle('hidden', !isGoal);
+                            if (!isGoal && assistSelect) assistSelect.value = '';
                         };
 
                         const syncSubstitutionDescription = () => {

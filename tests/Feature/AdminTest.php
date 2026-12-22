@@ -2277,4 +2277,88 @@ class AdminTest extends TestCase
             ->assertJsonPath('match.events.1.event_type', 'goal')
             ->assertJsonPath('match.events.1.score_after', '1 - 0');
     }
+
+    public function test_goal_supports_assist_player_while_penalty_ignores_assist(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 7,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(50),
+        ]);
+
+        // Open-play goal with assist
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'goal',
+            'minute' => 18,
+            'club_id' => $home->id,
+            'player_name' => 'مهاجم مسجل',
+            'assist_player_name' => 'صانع الألعاب',
+            'description' => 'هدف جميل بعد تمريرة حاسمة.',
+        ])->assertRedirect();
+
+        // Penalty goal -> assist must be ignored
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'penalty',
+            'penalty_outcome' => 'scored',
+            'minute' => 55,
+            'club_id' => $home->id,
+            'player_name' => 'منفذ الركلة',
+            'assist_player_name' => 'صانع الألعاب',
+            'description' => 'هدف من ضربة جزاء.',
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertSame(2, $match->home_score);
+        $this->assertSame('صانع الألعاب', $match->scorers[0]['assist'] ?? null);
+        $this->assertArrayNotHasKey('assist', $match->scorers[1]);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('تمريرة حاسمة: صانع الألعاب');
+
+        $this->getJson(route('matches.events', $match))
+            ->assertOk()
+            ->assertJsonPath('events.0.assist_player_name', null)
+            ->assertJsonPath('events.1.assist_player_name', 'صانع الألعاب');
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.events.0.assist_player_name', null)
+            ->assertJsonPath('match.events.1.assist_player_name', 'صانع الألعاب');
+
+        // Assisting player profile and API include assists count
+        $assistPlayer = ClubMember::create([
+            'club_id' => $home->id,
+            'member_type' => 'player',
+            'name' => 'صانع الألعاب',
+            'role' => 'وسط ميدان',
+            'squad_number' => 8,
+            'sort_order' => 2,
+        ]);
+
+        $this->get(route('players.show', $assistPlayer))
+            ->assertOk()
+            ->assertSee('تمريرات حاسمة')
+            ->assertSee('🎯 1');
+
+        $this->getJson('/api/v1/players/' . rawurlencode($assistPlayer->slug))
+            ->assertOk()
+            ->assertJsonPath('season_stats.assists', 1)
+            ->assertJsonPath('career_stats.assists', 1)
+            ->assertJsonPath('appearances.0.assists', 1);
+    }
 }

@@ -474,6 +474,9 @@
                             @if ($event->player_name)
                                 <span class="text-red-700">({{ $event->player_name }})</span>
                             @endif
+                            @if ($event->assist_player_name)
+                                <span class="text-slate-600">• تمريرة حاسمة: {{ $event->assist_player_name }}</span>
+                            @endif
                             @if (isset($goalScores[$event->id]))
                                 <span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">{{ $goalScores[$event->id] }}</span>
                             @endif
@@ -532,6 +535,7 @@
                                             <span>${escapeHtml(ev.icon)} ${escapeHtml(ev.label)}</span>
                                             ${ev.club_name ? `<span class="text-slate-500">• ${escapeHtml(ev.club_name)}</span>` : ''}
                                             ${ev.player_name ? `<span class="text-red-700">(${escapeHtml(ev.player_name)})</span>` : ''}
+                                            ${ev.assist_player_name ? `<span class="text-slate-600">• تمريرة حاسمة: ${escapeHtml(ev.assist_player_name)}</span>` : ''}
                                             ${ev.score_after ? `<span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">${escapeHtml(ev.score_after)}</span>` : ''}
                                         </p>
                                         <p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>

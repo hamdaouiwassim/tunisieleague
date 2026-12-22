@@ -323,6 +323,7 @@ class MatchController extends Controller
             'added_minute' => ['nullable', 'integer', 'min:0', 'max:30'],
             'club_id' => ['nullable', 'exists:clubs,id'],
             'player_name' => ['nullable', 'string', 'max:120'],
+            'assist_player_name' => ['nullable', 'string', 'max:120'],
             'player_out' => ['nullable', 'string', 'max:120'],
             'player_in' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'max:1000'],
@@ -367,12 +368,17 @@ class MatchController extends Controller
             };
         }
 
+        $assistPlayerName = $eventType === 'goal'
+            ? (trim((string) ($validated['assist_player_name'] ?? '')) ?: null)
+            : null;
+
         $match->events()->create([
             'event_type' => $eventType,
             'minute' => $minute,
             'added_minute' => $addedMinute,
             'club_id' => $validated['club_id'] ?? null,
             'player_name' => $playerName,
+            'assist_player_name' => $assistPlayerName,
             'description' => $validated['description'],
         ]);
 
@@ -397,6 +403,9 @@ class MatchController extends Controller
                 ];
                 if ($addedMinute !== null) {
                     $entry['added_minute'] = $addedMinute;
+                }
+                if ($assistPlayerName !== null) {
+                    $entry['assist'] = $assistPlayerName;
                 }
                 $scorers[] = $entry;
                 usort($scorers, fn (array $a, array $b) => [$a['minute'], $a['added_minute'] ?? 0] <=> [$b['minute'], $b['added_minute'] ?? 0]);

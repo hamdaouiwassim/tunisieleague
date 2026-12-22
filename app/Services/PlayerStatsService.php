@@ -70,12 +70,33 @@ class PlayerStatsService
                 }
             }
 
+            $assistsInMatch = $match->events->filter(function ($ev) use ($playerName, $member, $isStarter, $isInSubList, $subbedIn) {
+                return $ev->event_type === 'goal'
+                    && trim((string) $ev->assist_player_name) === $playerName
+                    && ($ev->club_id === null || $ev->club_id === $member->club_id || $isStarter || $isInSubList || $subbedIn);
+            })->count();
+
+            if ($assistsInMatch === 0) {
+                foreach ($match->scorers ?? [] as $scorer) {
+                    $assistName = trim((string) ($scorer['assist'] ?? ''));
+                    if ($assistName === '') {
+                        continue;
+                    }
+                    $scorerClubId = ($scorer['team'] ?? 'home') === 'away'
+                        ? $match->away_club_id
+                        : $match->home_club_id;
+                    if ($assistName === $playerName && ($scorerClubId === $member->club_id || $isStarter || $isInSubList || $subbedIn)) {
+                        $assistsInMatch++;
+                    }
+                }
+            }
+
             $yellowInMatch = $match->events->filter(fn ($ev) => $ev->event_type === 'yellow_card' && trim((string) $ev->player_name) === $playerName)->count();
             $redInMatch = $match->events->filter(fn ($ev) => $ev->event_type === 'red_card' && trim((string) $ev->player_name) === $playerName)->count();
             $isMotm = trim((string) $match->man_of_the_match) === $playerName
                 && ($match->man_of_the_match_club_id === null || $match->man_of_the_match_club_id === $member->club_id);
 
-            $played = $isStarter || $subbedIn || $goalsInMatch > 0 || $yellowInMatch > 0 || $redInMatch > 0;
+            $played = $isStarter || $subbedIn || $goalsInMatch > 0 || $assistsInMatch > 0 || $yellowInMatch > 0 || $redInMatch > 0;
 
             if (! $played && ! $isInSubList && ! $isMotm) {
                 continue;
@@ -89,12 +110,12 @@ class PlayerStatsService
             $minutesInMatch = $member->matchMinutesPlayed($match, $isStarter, $subbedIn, $played);
             $season = $match->season ?: $currentSeason;
 
-            $this->accumulate($allBucket, $match, $season, $currentSeason, $played, $isStarter, $minutesInMatch, $goalsInMatch, $yellowInMatch, $redInMatch, $isMotm);
+            $this->accumulate($allBucket, $match, $season, $currentSeason, $played, $isStarter, $minutesInMatch, $goalsInMatch, $assistsInMatch, $yellowInMatch, $redInMatch, $isMotm);
 
             if (! isset($byCompetition[$compKey])) {
                 $byCompetition[$compKey] = $this->emptyBucket();
             }
-            $this->accumulate($byCompetition[$compKey], $match, $season, $currentSeason, $played, $isStarter, $minutesInMatch, $goalsInMatch, $yellowInMatch, $redInMatch, $isMotm);
+            $this->accumulate($byCompetition[$compKey], $match, $season, $currentSeason, $played, $isStarter, $minutesInMatch, $goalsInMatch, $assistsInMatch, $yellowInMatch, $redInMatch, $isMotm);
         }
 
         krsort($allBucket['by_season']);
@@ -155,6 +176,7 @@ class PlayerStatsService
             'sub_appearances' => 0,
             'minutes_played' => 0,
             'goals' => 0,
+            'assists' => 0,
             'yellow_cards' => 0,
             'red_cards' => 0,
             'motm' => 0,
@@ -177,6 +199,7 @@ class PlayerStatsService
         bool $isStarter,
         int $minutesInMatch,
         int $goalsInMatch,
+        int $assistsInMatch,
         int $yellowInMatch,
         int $redInMatch,
         bool $isMotm
@@ -189,6 +212,7 @@ class PlayerStatsService
                 'sub_appearances' => 0,
                 'minutes_played' => 0,
                 'goals' => 0,
+                'assists' => 0,
                 'yellow_cards' => 0,
                 'red_cards' => 0,
                 'motm' => 0,
@@ -210,6 +234,7 @@ class PlayerStatsService
         }
 
         $bucket['career_stats']['goals'] += $goalsInMatch;
+        $bucket['career_stats']['assists'] += $assistsInMatch;
         $bucket['career_stats']['yellow_cards'] += $yellowInMatch;
         $bucket['career_stats']['red_cards'] += $redInMatch;
         if ($isMotm) {
@@ -218,6 +243,7 @@ class PlayerStatsService
         }
 
         $bucket['by_season'][$season]['goals'] += $goalsInMatch;
+        $bucket['by_season'][$season]['assists'] += $assistsInMatch;
         $bucket['by_season'][$season]['yellow_cards'] += $yellowInMatch;
         $bucket['by_season'][$season]['red_cards'] += $redInMatch;
 
@@ -232,6 +258,7 @@ class PlayerStatsService
                 }
             }
             $bucket['season_stats']['goals'] += $goalsInMatch;
+            $bucket['season_stats']['assists'] += $assistsInMatch;
             $bucket['season_stats']['yellow_cards'] += $yellowInMatch;
             $bucket['season_stats']['red_cards'] += $redInMatch;
             if ($isMotm) {
@@ -245,6 +272,7 @@ class PlayerStatsService
                 'started' => $isStarter,
                 'minutes' => $minutesInMatch,
                 'goals' => $goalsInMatch,
+                'assists' => $assistsInMatch,
                 'yellow_cards' => $yellowInMatch,
                 'red_cards' => $redInMatch,
                 'motm' => $isMotm,

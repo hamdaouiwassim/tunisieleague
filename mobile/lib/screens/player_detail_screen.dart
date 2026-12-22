@@ -168,6 +168,7 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                 children: [
                   _StatBox('المباريات', '${seasonStats['matches_played'] ?? 0}'),
                   _StatBox('الأهداف', '${seasonStats['goals'] ?? 0}'),
+                  _StatBox('تمريرات حاسمة', '${seasonStats['assists'] ?? 0}'),
                   _StatBox('دقائق اللعب', "${seasonStats['minutes_played'] ?? 0}'"),
                   _StatBox('أساسي', '${seasonStats['starts'] ?? 0}'),
                   _StatBox('رجل المباراة', '${seasonStats['motm'] ?? 0}'),

@@ -651,6 +651,11 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                           ),
                       ],
                     ),
+                    if ((e['assist_player_name'] ?? '').toString().isNotEmpty)
+                      Text(
+                        'تمريرة حاسمة: ${e['assist_player_name']}',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.emerald600),
+                      ),
                     if ((e['description'] ?? '').toString().isNotEmpty)
                       Text(
                         '${e['description']}',

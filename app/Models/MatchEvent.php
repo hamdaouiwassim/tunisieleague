@@ -30,6 +30,7 @@ class MatchEvent extends Model
         'minute',
         'added_minute',
         'player_name',
+        'assist_player_name',
         'description',
     ];
 

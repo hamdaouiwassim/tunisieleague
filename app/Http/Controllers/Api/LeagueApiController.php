@@ -267,6 +267,7 @@ class LeagueApiController extends Controller
                     'label' => $e->typeLabel(),
                     'club_name' => $e->club?->translate('name', 'ar'),
                     'player_name' => $e->player_name,
+                    'assist_player_name' => $e->assist_player_name,
                     'description' => $e->description,
                     'score_after' => $goalScores[$e->id] ?? null,
                 ])->values(),
@@ -485,6 +486,7 @@ class LeagueApiController extends Controller
                 'started' => $item['started'],
                 'minutes' => $item['minutes'],
                 'goals' => $item['goals'],
+                'assists' => $item['assists'] ?? 0,
                 'motm' => $item['motm'],
             ];
         })->values()->all();

@@ -18,7 +18,7 @@ class StandingsService
     public function getTable(?string $season = null): Collection
     {
         $season ??= SiteSetting::currentSeason();
-        $clubs = Club::query()->get()->keyBy('id');
+        $clubs = Club::query()->domestic()->get()->keyBy('id');
 
         $table = $clubs->mapWithKeys(fn (Club $club) => [
             $club->id => [
@@ -38,6 +38,7 @@ class StandingsService
 
         $matches = LeagueMatch::query()
             ->where('season', $season)
+            ->ligue1()
             ->whereIn('status', ['finished', 'live'])
             ->whereNotNull('home_score')
             ->whereNotNull('away_score')

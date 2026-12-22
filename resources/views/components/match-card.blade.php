@@ -7,7 +7,14 @@
 
 <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300">
     <div class="mb-3 flex items-center justify-between gap-2 text-xs text-slate-500">
-        <a href="{{ route('rounds.show', ['round' => $match->round, 'season' => $match->season ?: \App\Models\SiteSetting::currentSeason()]) }}" class="font-medium hover:text-red-700 hover:underline">{{ __('messages.results.round_label', ['round' => $match->round]) }}</a>
+        <div class="flex flex-wrap items-center gap-1.5">
+            @if (! $match->isLigue1())
+                <a href="{{ route('competitions.show', ['competitionSlug' => \App\Models\LeagueMatch::competitionsMap()[$match->competition]['slug'] ?? 'tunisian-ligue-1']) }}" class="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200">
+                    🏆 {{ $match->competitionShortLabel() }}
+                </a>
+            @endif
+            <a href="{{ route('rounds.show', ['round' => $match->round, 'season' => $match->season ?: \App\Models\SiteSetting::currentSeason()]) }}" class="font-medium hover:text-red-700 hover:underline">{{ __('messages.results.round_label', ['round' => $match->round]) }}</a>
+        </div>
         @if ($isLive)
             <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 font-semibold text-red-700">
                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600"></span>

@@ -100,7 +100,7 @@
         <h1 class="sr-only">{{ $homeName }} × {{ $awayName }} — {{ __('messages.results.round_label', ['round' => $match->round]) }}</h1>
         <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span class="font-bold text-slate-700">
-                {{ __('messages.league_name') }} •
+                {{ $match->competitionLabel() }} •
                 <a href="{{ route('rounds.show', ['round' => $match->round, 'season' => $match->season ?: \App\Models\SiteSetting::currentSeason()]) }}" class="text-red-700 hover:underline">
                     {{ __('messages.results.round_label', ['round' => $match->round]) }}
                 </a>
@@ -297,7 +297,32 @@
     @if ($match->hasLineups())
         <!-- Match Squads & Formations -->
         <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-            <h2 class="mb-6 text-xl font-extrabold text-slate-900">تشكيلة الفريقين</h2>
+            <h2 class="mb-4 text-xl font-extrabold text-slate-900 sm:mb-6">تشكيلة الفريقين</h2>
+
+            <!-- Mobile Club Tabs -->
+            <div class="mb-4 grid grid-cols-2 gap-2 lg:hidden" role="tablist" aria-label="تشكيلة الفريقين">
+                <button
+                    type="button"
+                    role="tab"
+                    data-squad-tab="home"
+                    aria-selected="true"
+                    class="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition"
+                >
+                    <x-club-badge :club="$match->homeClub" size="sm" />
+                    <span class="truncate">{{ $homeName }}</span>
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    data-squad-tab="away"
+                    aria-selected="false"
+                    class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+                >
+                    <x-club-badge :club="$match->awayClub" size="sm" />
+                    <span class="truncate">{{ $awayName }}</span>
+                </button>
+            </div>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 @foreach ([
                     'home' => ['club' => $match->homeClub, 'name' => $homeName, 'formation' => $match->home_formation, 'squad' => $match->home_squad ?? []],
@@ -314,7 +339,10 @@
                         $captainId = (int) ($team['squad']['captain_id'] ?? 0);
                         $captain = $captainId ? $squadMembers->get($captainId) : null;
                     @endphp
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+                    <div
+                        data-squad-panel="{{ $side }}"
+                        class="{{ $side === 'away' ? 'hidden lg:block ' : '' }}rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4"
+                    >
                         <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div class="flex items-center gap-2.5">
                                 <x-club-badge :club="$team['club']" size="sm" />
@@ -390,6 +418,33 @@
                 @endforeach
             </div>
         </section>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const squadTabs = document.querySelectorAll('[data-squad-tab]');
+                const squadPanels = document.querySelectorAll('[data-squad-panel]');
+                if (!squadTabs.length || !squadPanels.length) return;
+
+                const activeClass = 'flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition';
+                const inactiveClass = 'flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100';
+
+                squadTabs.forEach((tab) => {
+                    tab.addEventListener('click', () => {
+                        const side = tab.getAttribute('data-squad-tab');
+                        squadTabs.forEach((btn) => {
+                            const active = btn === tab;
+                            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                            btn.className = active ? activeClass : inactiveClass;
+                        });
+                        squadPanels.forEach((panel) => {
+                            const isTarget = panel.getAttribute('data-squad-panel') === side;
+                            panel.classList.toggle('hidden', !isTarget);
+                            panel.classList.toggle('lg:block', !isTarget);
+                        });
+                    });
+                });
+            });
+        </script>
     @endif
 
     <!-- Live Commentary & Match Events Timeline -->

@@ -11,6 +11,29 @@ class LeagueMatch extends Model
 {
     use HasTranslations;
 
+    public const COMPETITIONS = [
+        'ligue_1' => [
+            'label' => 'الرابطة المحترفة الأولى',
+            'short' => 'الرابطة 1',
+            'slug' => 'tunisian-ligue-1',
+        ],
+        'caf_champions_league' => [
+            'label' => 'دوري أبطال أفريقيا',
+            'short' => 'دوري أبطال أفريقيا',
+            'slug' => 'caf-champions-league',
+        ],
+        'caf_confederation_cup' => [
+            'label' => 'كأس الكونفدرالية الأفريقية',
+            'short' => 'كأس الكونفدرالية',
+            'slug' => 'caf-confederation-cup',
+        ],
+        'tunisian_cup' => [
+            'label' => 'كأس تونس',
+            'short' => 'كأس تونس',
+            'slug' => 'tunisian-cup',
+        ],
+    ];
+
     public const FORMATIONS = [
         '4-3-3',
         '4-2-3-1',
@@ -25,6 +48,7 @@ class LeagueMatch extends Model
 
     protected $fillable = [
         'slug',
+        'competition',
         'season',
         'round',
         'home_club_id',
@@ -74,7 +98,7 @@ class LeagueMatch extends Model
     {
         static::saving(function (LeagueMatch $match): void {
             $shouldRegenerate = blank($match->slug)
-                || ($match->isDirty(['home_club_id', 'away_club_id', 'round', 'season']) && ! $match->isDirty('slug'));
+                || ($match->isDirty(['competition', 'home_club_id', 'away_club_id', 'round', 'season']) && ! $match->isDirty('slug'));
 
             if ($shouldRegenerate && $match->home_club_id && $match->away_club_id) {
                 $match->slug = static::generateSlug(
@@ -82,7 +106,8 @@ class LeagueMatch extends Model
                     (int) $match->away_club_id,
                     (int) ($match->round ?? 1),
                     (string) ($match->season ?: SiteSetting::currentSeason()),
-                    $match->id
+                    $match->id,
+                    (string) ($match->competition ?: 'ligue_1')
                 );
             }
         });
@@ -116,7 +141,8 @@ class LeagueMatch extends Model
         int $awayClubId,
         int $round,
         string $season,
-        ?int $ignoreId = null
+        ?int $ignoreId = null,
+        string $competition = 'ligue_1'
     ): string {
         $homeShort = (string) (Club::whereKey($homeClubId)->value('short_name') ?: "club-{$homeClubId}");
         $awayShort = (string) (Club::whereKey($awayClubId)->value('short_name') ?: "club-{$awayClubId}");
@@ -126,8 +152,12 @@ class LeagueMatch extends Model
         $homePart = $cleanPart($homeShort) ?: "club-{$homeClubId}";
         $awayPart = $cleanPart($awayShort) ?: "club-{$awayClubId}";
         $seasonPart = $cleanPart($season) ?: 'season';
+        $competitions = self::competitionsMap();
+        $compPrefix = ($competition !== '' && $competition !== 'ligue_1')
+            ? ($cleanPart($competitions[$competition]['slug'] ?? $competition) . '-')
+            : '';
 
-        $slug = "{$homePart}-vs-{$awayPart}-round-{$round}-{$seasonPart}";
+        $slug = "{$compPrefix}{$homePart}-vs-{$awayPart}-round-{$round}-{$seasonPart}";
         $base = $slug;
         $counter = 2;
 
@@ -485,9 +515,69 @@ class LeagueMatch extends Model
     /**
      * Active or next upcoming round (the lowest round that still has non-finished matches).
      */
+    public static function competitionsMap(bool $onlyActive = false): array
+    {
+        return Competition::catalog($onlyActive);
+    }
+
+    public function competitionModel(): BelongsTo
+    {
+        return $this->belongsTo(Competition::class, 'competition', 'key');
+    }
+
+    public function isLigue1(): bool
+    {
+        return ($this->competition ?: 'ligue_1') === 'ligue_1';
+    }
+
+    public function competitionLabel(): string
+    {
+        $key = $this->competition ?: 'ligue_1';
+        $competitions = self::competitionsMap();
+
+        return $competitions[$key]['label'] ?? $competitions['ligue_1']['label'] ?? self::COMPETITIONS['ligue_1']['label'];
+    }
+
+    public function competitionShortLabel(): string
+    {
+        $key = $this->competition ?: 'ligue_1';
+        $competitions = self::competitionsMap();
+
+        return $competitions[$key]['short'] ?? $competitions['ligue_1']['short'] ?? self::COMPETITIONS['ligue_1']['short'];
+    }
+
+    public static function competitionKeyFromSlug(string $slug): ?string
+    {
+        foreach (self::competitionsMap() as $key => $meta) {
+            if ($meta['slug'] === $slug || $key === $slug) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    public function scopeLigue1($query)
+    {
+        $standingKeys = array_keys(array_filter(
+            self::competitionsMap(),
+            fn (array $meta) => (bool) ($meta['affects_standings'] ?? false)
+        ));
+
+        if ($standingKeys === []) {
+            $standingKeys = ['ligue_1'];
+        }
+
+        return $query->where(function ($q) use ($standingKeys) {
+            $q->whereIn('competition', $standingKeys)
+                ->orWhereNull('competition');
+        });
+    }
+
     public static function currentRound(): ?int
     {
         $round = static::query()
+            ->ligue1()
             ->where('status', '!=', 'finished')
             ->min('round');
 
@@ -507,6 +597,7 @@ class LeagueMatch extends Model
 
         return static::query()
             ->with(['homeClub', 'awayClub'])
+            ->ligue1()
             ->where('round', $round)
             ->orderByUpcomingFirst()
             ->get();
@@ -518,6 +609,7 @@ class LeagueMatch extends Model
     public static function lastFinishedRound(): ?int
     {
         $completedRound = static::query()
+            ->ligue1()
             ->select('round')
             ->groupBy('round')
             ->havingRaw("SUM(CASE WHEN status != 'finished' THEN 1 ELSE 0 END) = 0")
@@ -529,6 +621,7 @@ class LeagueMatch extends Model
         }
 
         $anyFinishedRound = static::query()
+            ->ligue1()
             ->where('status', 'finished')
             ->max('round');
 
@@ -548,6 +641,7 @@ class LeagueMatch extends Model
 
         return static::query()
             ->with(['homeClub', 'awayClub'])
+            ->ligue1()
             ->where('round', $round)
             ->orderByUpcomingFirst()
             ->get();

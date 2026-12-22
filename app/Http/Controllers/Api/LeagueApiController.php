@@ -369,6 +369,7 @@ class LeagueApiController extends Controller
     public function clubsIndex(): JsonResponse
     {
         $clubs = Club::query()
+            ->domestic()
             ->orderByDesc('titles_count')
             ->orderBy('short_name')
             ->get();
@@ -454,107 +455,44 @@ class LeagueApiController extends Controller
     public function playerShow(ClubMember $member): JsonResponse
     {
         abort_if($member->member_type !== 'player', 404);
-        $member->load('club');
+        $member->load([
+            'club',
+            'newsArticles' => fn ($q) => $q->published()->with('club')->limit(6),
+        ]);
 
         $currentSeason = SiteSetting::currentSeason();
-        $playerName = trim($member->name);
 
-        $matches = LeagueMatch::query()
-            ->with(['homeClub', 'awayClub', 'events'])
-            ->whereIn('status', ['live', 'finished'])
-            ->orderByDesc('kickoff_at')
-            ->get();
+        $stats = app(\App\Services\PlayerStatsService::class)->forPlayer($member, $currentSeason);
 
-        $seasonStats = [
-            'matches_played' => 0,
-            'starts' => 0,
-            'sub_appearances' => 0,
-            'minutes_played' => 0,
-            'goals' => 0,
-            'yellow_cards' => 0,
-            'red_cards' => 0,
-            'motm' => 0,
-        ];
-        $careerStats = $seasonStats;
-        $appearances = [];
+        $appearances = $stats['appearances']->take(10)->map(function (array $item) {
+            $match = $item['match'];
 
-        foreach ($matches as $match) {
-            $homeStarters = array_map('intval', $match->home_squad['starters'] ?? []);
-            $awayStarters = array_map('intval', $match->away_squad['starters'] ?? []);
-            $homeSubs = array_map('intval', $match->home_squad['substitutes'] ?? []);
-            $awaySubs = array_map('intval', $match->away_squad['substitutes'] ?? []);
+            return [
+                'match_slug' => $match->slug,
+                'competition' => $match->competition ?: 'ligue_1',
+                'competition_label' => $match->competitionLabel(),
+                'round' => $match->round,
+                'season' => $match->season,
+                'status' => $match->status,
+                'home_name' => $match->homeClub?->short_name ?: ($match->homeClub?->translate('name', 'ar') ?? ''),
+                'away_name' => $match->awayClub?->short_name ?: ($match->awayClub?->translate('name', 'ar') ?? ''),
+                'home_score' => $match->home_score,
+                'away_score' => $match->away_score,
+                'kickoff_label' => $match->kickoff_at?->locale('ar')->translatedFormat('j F Y'),
+                'started' => $item['started'],
+                'minutes' => $item['minutes'],
+                'goals' => $item['goals'],
+                'motm' => $item['motm'],
+            ];
+        })->values()->all();
 
-            $isStarter = in_array($member->id, $homeStarters, true) || in_array($member->id, $awayStarters, true);
-            $isInSubList = in_array($member->id, $homeSubs, true) || in_array($member->id, $awaySubs, true);
-            $subbedIn = $match->events->contains(fn ($ev) => $ev->event_type === 'substitution' && $ev->player_name && str_contains($ev->player_name, "دخول: {$playerName}"));
-
-            $goalsInMatch = 0;
-            foreach ($match->scorers ?? [] as $scorer) {
-                $scorerName = is_array($scorer['player'] ?? null)
-                    ? trim((string) ($scorer['player']['ar'] ?? $scorer['player']['en'] ?? ''))
-                    : trim((string) ($scorer['player'] ?? ''));
-                $scorerClubId = ($scorer['team'] ?? 'home') === 'away' ? $match->away_club_id : $match->home_club_id;
-                if ($scorerName === $playerName && ($scorerClubId === $member->club_id || $isStarter || $isInSubList || $subbedIn)) {
-                    $goalsInMatch++;
-                }
-            }
-
-            $yellowInMatch = $match->events->filter(fn ($ev) => $ev->event_type === 'yellow_card' && trim((string) $ev->player_name) === $playerName)->count();
-            $redInMatch = $match->events->filter(fn ($ev) => $ev->event_type === 'red_card' && trim((string) $ev->player_name) === $playerName)->count();
-            $isMotm = trim((string) $match->man_of_the_match) === $playerName
-                && ($match->man_of_the_match_club_id === null || $match->man_of_the_match_club_id === $member->club_id);
-
-            $played = $isStarter || $subbedIn || $goalsInMatch > 0 || $yellowInMatch > 0 || $redInMatch > 0;
-            if (! $played && ! $isInSubList && ! $isMotm) {
-                continue;
-            }
-
-            $minutesInMatch = $member->matchMinutesPlayed($match, $isStarter, $subbedIn, $played);
-
-            if ($played) {
-                $careerStats['matches_played']++;
-                $careerStats['minutes_played'] += $minutesInMatch;
-                $isStarter ? $careerStats['starts']++ : $careerStats['sub_appearances']++;
-            }
-            $careerStats['goals'] += $goalsInMatch;
-            $careerStats['yellow_cards'] += $yellowInMatch;
-            $careerStats['red_cards'] += $redInMatch;
-            if ($isMotm) {
-                $careerStats['motm']++;
-            }
-
-            if (($match->season ?: $currentSeason) === $currentSeason) {
-                if ($played) {
-                    $seasonStats['matches_played']++;
-                    $seasonStats['minutes_played'] += $minutesInMatch;
-                    $isStarter ? $seasonStats['starts']++ : $seasonStats['sub_appearances']++;
-                }
-                $seasonStats['goals'] += $goalsInMatch;
-                $seasonStats['yellow_cards'] += $yellowInMatch;
-                $seasonStats['red_cards'] += $redInMatch;
-                if ($isMotm) {
-                    $seasonStats['motm']++;
-                }
-            }
-
-            if ($played && count($appearances) < 10) {
-                $appearances[] = [
-                    'match_slug' => $match->slug,
-                    'round' => $match->round,
-                    'season' => $match->season,
-                    'status' => $match->status,
-                    'home_name' => $match->homeClub?->short_name ?: ($match->homeClub?->translate('name', 'ar') ?? ''),
-                    'away_name' => $match->awayClub?->short_name ?: ($match->awayClub?->translate('name', 'ar') ?? ''),
-                    'home_score' => $match->home_score,
-                    'away_score' => $match->away_score,
-                    'kickoff_label' => $match->kickoff_at?->locale('ar')->translatedFormat('j F Y'),
-                    'started' => $isStarter,
-                    'minutes' => $minutesInMatch,
-                    'goals' => $goalsInMatch,
-                    'motm' => $isMotm,
-                ];
-            }
-        }
+        $competitionStats = collect($stats['competition_tabs'])->map(fn (array $tab) => [
+            'key' => $tab['key'],
+            'label' => $tab['label'],
+            'short_label' => $tab['short_label'],
+            'season_stats' => $tab['season_stats'],
+            'career_stats' => $tab['career_stats'],
+        ])->values()->all();
 
         return response()->json([
             'player' => [
@@ -573,9 +511,11 @@ class LeagueApiController extends Controller
                 'club' => $member->club ? $this->serializeClub($member->club) : null,
             ],
             'current_season' => $currentSeason,
-            'season_stats' => $seasonStats,
-            'career_stats' => $careerStats,
+            'season_stats' => $stats['season_stats'],
+            'career_stats' => $stats['career_stats'],
+            'competition_stats' => $competitionStats,
             'appearances' => $appearances,
+            'news' => $member->newsArticles->map(fn (NewsArticle $a) => $this->serializeArticle($a))->values(),
         ]);
     }
 
@@ -755,6 +695,8 @@ class LeagueApiController extends Controller
         return [
             'id' => $match->id,
             'slug' => $match->slug,
+            'competition' => $match->competition ?: 'ligue_1',
+            'competition_label' => $match->competitionLabel(),
             'season' => $match->season,
             'round' => $match->round,
             'status' => $match->status,

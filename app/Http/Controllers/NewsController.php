@@ -63,7 +63,7 @@ class NewsController extends Controller
     {
         $articles = NewsArticle::query()
             ->published()
-            ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
+            ->with(['club', 'player', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
             ->when($category && $category !== 'all', fn ($q) => $q->where('category', $category))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
@@ -84,7 +84,7 @@ class NewsController extends Controller
 
         $article = NewsArticle::query()
             ->when(! $isAdmin, fn ($q) => $q->published())
-            ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
+            ->with(['club', 'player', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
             ->where('slug', $slug)
             ->first();
 

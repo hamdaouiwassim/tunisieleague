@@ -17,11 +17,22 @@ class ClubController extends Controller
     public function __construct(private readonly ImageService $images)
     {
     }
-    public function index(): View
+    public function index(Request $request): View
     {
-        $clubs = Club::query()->orderBy('short_name')->paginate(15);
+        $type = $request->string('type')->toString();
+        if (! in_array($type, ['domestic', 'foreign'], true)) {
+            $type = '';
+        }
 
-        return view('admin.clubs.index', compact('clubs'));
+        $clubs = Club::query()
+            ->when($type === 'domestic', fn ($q) => $q->where('is_foreign', false))
+            ->when($type === 'foreign', fn ($q) => $q->where('is_foreign', true))
+            ->orderBy('is_foreign')
+            ->orderBy('short_name')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.clubs.index', compact('clubs', 'type'));
     }
 
     public function create(): View
@@ -157,9 +168,12 @@ class ClubController extends Controller
             'secondary_color' => ['required', 'string', 'max:20'],
             'founded_year' => ['nullable', 'integer', 'min:1850', 'max:2100'],
             'titles_count' => ['required', 'integer', 'min:0', 'max:200'],
+            'is_foreign' => ['nullable', 'boolean'],
             'logo' => ['nullable', 'image', 'max:4096'],
             'remove_logo' => ['nullable', 'boolean'],
         ]);
+
+        $validated['is_foreign'] = $request->boolean('is_foreign');
 
         if (empty($validated['slug'])) {
             $validated['slug'] = Str::slug($validated['short_name']) . '-' . Str::lower(Str::random(4));

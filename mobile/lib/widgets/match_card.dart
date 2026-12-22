@@ -37,14 +37,20 @@ class MatchCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                GestureDetector(
-                  onTap: onRoundTap,
-                  child: Text(
-                    'الجولة ${match.round}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.slate500,
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onRoundTap,
+                    child: Text(
+                      match.competition != 'ligue_1' && (match.competitionLabel?.isNotEmpty == true)
+                          ? '${match.competitionLabel} • الجولة ${match.round}'
+                          : 'الجولة ${match.round}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slate500,
+                      ),
                     ),
                   ),
                 ),

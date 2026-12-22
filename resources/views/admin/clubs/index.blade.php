@@ -27,6 +27,12 @@
         </div>
     </div>
 
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <a href="{{ route('admin.clubs.index') }}" class="rounded-full px-4 py-1.5 text-xs font-bold {{ ($type ?? '') === '' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}">الكل</a>
+        <a href="{{ route('admin.clubs.index', ['type' => 'domestic']) }}" class="rounded-full px-4 py-1.5 text-xs font-bold {{ ($type ?? '') === 'domestic' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}">أندية تونسية</a>
+        <a href="{{ route('admin.clubs.index', ['type' => 'foreign']) }}" class="rounded-full px-4 py-1.5 text-xs font-bold {{ ($type ?? '') === 'foreign' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}">أندية أجنبية (للمسابقات)</a>
+    </div>
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -52,7 +58,12 @@
                                 <div class="flex items-center gap-2.5">
                                     <x-club-badge :club="$club" size="sm" />
                                     <div>
-                                        <span class="block">{{ $club->translate('name', 'ar') }}</span>
+                                        <span class="flex items-center gap-1.5">
+                                            <span>{{ $club->translate('name', 'ar') }}</span>
+                                            @if ($club->is_foreign)
+                                                <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">أجنبي</span>
+                                            @endif
+                                        </span>
                                         <span class="text-xs text-slate-400">{{ $club->short_name }} • {{ $club->slug }}</span>
                                     </div>
                                 </div>

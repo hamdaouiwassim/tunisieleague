@@ -1599,6 +1599,48 @@ class AdminTest extends TestCase
             ->assertJsonPath('appearances.1.minutes', 30);
     }
 
+    public function test_news_article_can_link_to_player_and_appears_on_player_page(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $club = Club::firstOrFail();
+        $player = ClubMember::create([
+            'club_id' => $club->id,
+            'name' => 'لاعب الخبر الخاص',
+            'member_type' => 'player',
+            'role' => 'مهاجم',
+            'squad_number' => 7,
+        ]);
+
+        $this->post('/admin/news', [
+            'category' => 'club_news',
+            'status' => 'published',
+            'club_id' => $club->id,
+            'club_member_id' => $player->id,
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'slug' => 'حوار-خاص-مع-لاعب-الخبر',
+            'title' => ['ar' => 'حوار خاص مع نجم الفريق'],
+            'excerpt' => ['ar' => 'ملخص الحوار'],
+            'body' => ['ar' => '<p>تفاصيل الحوار</p>'],
+        ])->assertRedirect('/admin/news');
+
+        $this->get(route('players.show', $player))
+            ->assertOk()
+            ->assertSee('أخبار اللاعب')
+            ->assertSee('حوار خاص مع نجم الفريق');
+
+        $this->get('/news/' . rawurlencode('حوار-خاص-مع-لاعب-الخبر'))
+            ->assertOk()
+            ->assertSee('لاعب الخبر الخاص')
+            ->assertSee(route('players.show', $player), false);
+
+        $this->getJson('/api/v1/players/' . rawurlencode($player->slug))
+            ->assertOk()
+            ->assertJsonPath('news.0.title', 'حوار خاص مع نجم الفريق');
+    }
+
     public function test_match_report_article_links_to_match_and_appears_on_both_clubs(): void
     {
         $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
@@ -1778,5 +1820,296 @@ class AdminTest extends TestCase
             'event_type' => 'missed_penalty',
             'player_name' => 'مهاجم الضيف',
         ]);
+    }
+
+    public function test_caf_competitions_do_not_affect_ligue_1_standings_and_filter_cleanly(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $css = Club::where('short_name', 'CSS')->firstOrFail();
+
+        $beforeTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $beforeEstPoints = $beforeTable[$est->id]['points'];
+
+        // Create finished CAF Champions League & CAF Confederation Cup matches
+        $this->post('/admin/matches', [
+            'competition' => 'caf_champions_league',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 1,
+            'home_club_id' => $est->id,
+            'away_club_id' => $css->id,
+            'home_score' => 3,
+            'away_score' => 0,
+            'status' => 'finished',
+            'kickoff_at' => now()->subDay()->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        $this->post('/admin/matches', [
+            'competition' => 'caf_confederation_cup',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 2,
+            'home_club_id' => $css->id,
+            'away_club_id' => $est->id,
+            'home_score' => 2,
+            'away_score' => 1,
+            'status' => 'finished',
+            'kickoff_at' => now()->subHours(12)->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        // Ligue 1 standings must remain unchanged
+        $afterTable = app(\App\Services\StandingsService::class)->getTable()->keyBy(fn ($r) => $r['club']->id);
+        $this->assertEquals($beforeEstPoints, $afterTable[$est->id]['points']);
+
+        $cafMatch = LeagueMatch::where('competition', 'caf_champions_league')->firstOrFail();
+        $this->assertStringStartsWith('caf-champions-league-', $cafMatch->slug);
+
+        $this->get('/results?competition=caf-champions-league')
+            ->assertRedirect(route('competitions.show', ['competitionSlug' => 'caf-champions-league']))
+            ->assertStatus(301);
+
+        $this->get(route('competitions.show', ['competitionSlug' => 'caf-champions-league']))
+            ->assertOk()
+            ->assertSee('دوري أبطال أفريقيا')
+            ->assertSee($cafMatch->slug);
+
+        $this->get(route('competitions.show', ['competitionSlug' => 'caf-confederation-cup']))
+            ->assertOk()
+            ->assertSee('كأس الكونفدرالية الأفريقية');
+
+        $this->getJson("/api/v1/matches/{$cafMatch->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.competition', 'caf_champions_league')
+            ->assertJsonPath('match.competition_label', 'دوري أبطال أفريقيا');
+    }
+
+    public function test_admin_can_manage_leagues_and_competitions(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Index shows seeded competitions and direct "+ إضافة مباراة" links
+        $this->get('/admin/competitions')
+            ->assertOk()
+            ->assertSee('الرابطة المحترفة الأولى')
+            ->assertSee('دوري أبطال أفريقيا')
+            ->assertSee(route('admin.matches.create', ['competition' => 'caf_champions_league']), false);
+
+        // Create a new league/competition
+        $this->post('/admin/competitions', [
+            'name' => 'كأس السوبر التونسي',
+            'short_name' => 'السوبر التونسي',
+            'key' => 'tunisian_super_cup',
+            'slug' => 'tunisian-super-cup',
+            'type' => 'cup',
+            'sort_order' => 5,
+            'affects_standings' => '0',
+            'is_active' => '1',
+        ])->assertRedirect('/admin/competitions');
+
+        $competition = \App\Models\Competition::where('key', 'tunisian_super_cup')->firstOrFail();
+        $this->assertSame('كأس السوبر التونسي', $competition->name);
+        $this->assertFalse($competition->affects_standings);
+        $this->assertTrue($competition->is_active);
+
+        // New competition appears in admin match form and pre-selects via ?competition=
+        $this->get('/admin/matches/create?competition=tunisian_super_cup')
+            ->assertOk()
+            ->assertSee('كأس السوبر التونسي')
+            ->assertSee('value="tunisian_super_cup" selected', false);
+
+        $this->get('/competitions/tunisian-super-cup')
+            ->assertOk()
+            ->assertSee('كأس السوبر التونسي');
+
+        // Create a match using the new competition
+        $clubs = Club::take(2)->get();
+        $this->post('/admin/matches', [
+            'competition' => 'tunisian_super_cup',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 1,
+            'home_club_id' => $clubs[0]->id,
+            'away_club_id' => $clubs[1]->id,
+            'status' => 'scheduled',
+            'kickoff_at' => now()->addDay()->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        // Cannot delete competition while matches exist
+        $this->delete("/admin/competitions/{$competition->id}")
+            ->assertRedirect('/admin/competitions')
+            ->assertSessionHasErrors('competition');
+        $this->assertDatabaseHas('competitions', ['id' => $competition->id]);
+
+        // Update competition key cascades to matches
+        $this->put("/admin/competitions/{$competition->id}", [
+            'name' => 'كأس السوبر التونسي الممتاز',
+            'short_name' => 'السوبر الممتاز',
+            'key' => 'super_cup_tn',
+            'slug' => 'super-cup-tn',
+            'type' => 'cup',
+            'sort_order' => 6,
+            'affects_standings' => '0',
+            'is_active' => '1',
+        ])->assertRedirect('/admin/competitions');
+
+        $this->assertDatabaseHas('league_matches', ['competition' => 'super_cup_tn']);
+        $this->assertDatabaseMissing('league_matches', ['competition' => 'tunisian_super_cup']);
+
+        // Delete match then delete competition succeeds
+        LeagueMatch::where('competition', 'super_cup_tn')->delete();
+        $this->delete("/admin/competitions/{$competition->id}")
+            ->assertRedirect('/admin/competitions');
+        $this->assertDatabaseMissing('competitions', ['id' => $competition->id]);
+    }
+
+    public function test_foreign_clubs_appear_in_competitions_only_and_not_in_ligue_1(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Create a foreign club via admin
+        $this->post('/admin/clubs', [
+            'short_name' => 'AHL',
+            'slug' => 'al-ahly-egypt',
+            'titles_count' => 0,
+            'primary_color' => '#C8102E',
+            'secondary_color' => '#FFFFFF',
+            'name' => ['ar' => 'النادي الأهلي المصري'],
+            'city' => ['ar' => 'القاهرة'],
+            'stadium' => ['ar' => 'ستاد القاهرة الدولي'],
+            'is_foreign' => '1',
+        ])->assertRedirect('/admin/clubs');
+
+        $foreignClub = Club::where('slug', 'al-ahly-egypt')->firstOrFail();
+        $this->assertTrue($foreignClub->is_foreign);
+
+        // Excluded from public Ligue 1 clubs page, standings, scorers, sitemap, and API clubs list
+        $this->get('/tunisian-league-professional-1-clubs')
+            ->assertOk()
+            ->assertDontSee('النادي الأهلي المصري');
+
+        $this->get('/tunisian-league-professional-1-standing')
+            ->assertOk()
+            ->assertDontSee('النادي الأهلي المصري');
+
+        $this->get('/tunisian-league-professional-1-scorers')
+            ->assertOk()
+            ->assertDontSee('النادي الأهلي المصري');
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertDontSee('/clubs/al-ahly-egypt');
+
+        $this->getJson('/api/v1/clubs')
+            ->assertOk()
+            ->assertJsonMissing(['slug' => 'al-ahly-egypt']);
+
+        // Available in admin clubs foreign filter and in match creation dropdown with (أجنبي) label
+        $this->get('/admin/clubs?type=foreign')
+            ->assertOk()
+            ->assertSee('النادي الأهلي المصري');
+
+        $this->get('/admin/matches/create?competition=caf_champions_league')
+            ->assertOk()
+            ->assertSee('النادي الأهلي المصري (أجنبي)');
+
+        // Can create a CAF Champions League match with the foreign club and view it publicly
+        $est = Club::where('short_name', 'EST')->firstOrFail();
+        $this->post('/admin/matches', [
+            'competition' => 'caf_champions_league',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 1,
+            'home_club_id' => $est->id,
+            'away_club_id' => $foreignClub->id,
+            'home_score' => 2,
+            'away_score' => 1,
+            'status' => 'finished',
+            'kickoff_at' => now()->subDay()->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        $this->get('/competitions/caf-champions-league')
+            ->assertOk()
+            ->assertSee('النادي الأهلي المصري');
+    }
+
+    public function test_player_profile_and_api_show_competition_stats_tabs_when_club_participates(): void
+    {
+        $clubs = Club::take(2)->get();
+        $est = $clubs[0];
+        $opponent = $clubs[1];
+
+        $player = ClubMember::create([
+            'club_id' => $est->id,
+            'member_type' => 'player',
+            'name' => 'يوسف البلايلي اختبار',
+            'role' => 'مهاجم',
+            'squad_number' => 10,
+            'sort_order' => 1,
+        ]);
+
+        // Only ligue_1 match so far -> no competition tabs
+        LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 1,
+            'home_club_id' => $est->id,
+            'away_club_id' => $opponent->id,
+            'home_score' => 1,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDays(5),
+            'home_squad' => ['starters' => [$player->id], 'substitutes' => []],
+            'away_squad' => ['starters' => [], 'substitutes' => []],
+            'scorers' => [['team' => 'home', 'player' => 'يوسف البلايلي اختبار', 'minute' => 25]],
+        ]);
+
+        $this->get(route('players.show', $player))
+            ->assertOk()
+            ->assertDontSee('data-player-stats-tab=', false);
+
+        $this->getJson('/api/v1/players/' . rawurlencode($player->slug))
+            ->assertOk()
+            ->assertJsonCount(0, 'competition_stats');
+
+        // Add a CAF Champions League match for the player's club
+        LeagueMatch::create([
+            'competition' => 'caf_champions_league',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 1,
+            'home_club_id' => $est->id,
+            'away_club_id' => $opponent->id,
+            'home_score' => 2,
+            'away_score' => 0,
+            'status' => 'finished',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subDays(2),
+            'home_squad' => ['starters' => [$player->id], 'substitutes' => []],
+            'away_squad' => ['starters' => [], 'substitutes' => []],
+            'scorers' => [
+                ['team' => 'home', 'player' => 'يوسف البلايلي اختبار', 'minute' => 12],
+                ['team' => 'home', 'player' => 'يوسف البلايلي اختبار', 'minute' => 60],
+            ],
+        ]);
+
+        $this->get(route('players.show', $player))
+            ->assertOk()
+            ->assertSee('data-player-stats-tab="all"', false)
+            ->assertSee('data-player-stats-tab="ligue_1"', false)
+            ->assertSee('data-player-stats-tab="caf_champions_league"', false)
+            ->assertSee('كل المسابقات')
+            ->assertSee('دوري أبطال أفريقيا');
+
+        $this->getJson('/api/v1/players/' . rawurlencode($player->slug))
+            ->assertOk()
+            ->assertJsonPath('season_stats.matches_played', 2)
+            ->assertJsonPath('season_stats.goals', 3)
+            ->assertJsonPath('competition_stats.0.key', 'all')
+            ->assertJsonPath('competition_stats.0.season_stats.goals', 3)
+            ->assertJsonPath('competition_stats.1.key', 'ligue_1')
+            ->assertJsonPath('competition_stats.1.season_stats.goals', 1)
+            ->assertJsonPath('competition_stats.2.key', 'caf_champions_league')
+            ->assertJsonPath('competition_stats.2.season_stats.goals', 2);
     }
 }

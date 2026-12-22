@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 class ClubMember extends Model
@@ -297,6 +298,12 @@ class ClubMember extends Model
     public function club(): BelongsTo
     {
         return $this->belongsTo(Club::class);
+    }
+
+    public function newsArticles(): HasMany
+    {
+        return $this->hasMany(NewsArticle::class, 'club_member_id')
+            ->orderByDesc('published_at');
     }
 
     public function photoUrl(): ?string

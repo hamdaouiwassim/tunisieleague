@@ -27,6 +27,14 @@ class SitemapController extends Controller
             ['loc' => route('pages.terms'), 'changefreq' => 'monthly', 'priority' => '0.3'],
         ]);
 
+        foreach (LeagueMatch::competitionsMap(onlyActive: true) as $compMeta) {
+            $urls->push([
+                'loc' => route('competitions.show', ['competitionSlug' => $compMeta['slug']]),
+                'changefreq' => 'daily',
+                'priority' => '0.8',
+            ]);
+        }
+
         foreach (NewsController::VALID_CATEGORIES as $cat) {
             $urls->push([
                 'loc' => route('news.category', ['categorySlug' => str_replace('_', '-', $cat)]),
@@ -50,6 +58,7 @@ class SitemapController extends Controller
             });
 
         Club::query()
+            ->domestic()
             ->whereNotNull('slug')
             ->orderBy('id')
             ->get(['slug', 'updated_at'])

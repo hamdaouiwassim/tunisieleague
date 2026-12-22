@@ -35,7 +35,7 @@
                         </button>
                     </form>
                 @endif
-                <a href="{{ route('admin.matches.create') }}"
+                <a href="{{ route('admin.matches.create', array_filter(['competition' => ($selectedCompetition ?? '') !== '' ? $selectedCompetition : null])) }}"
                     class="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
                     + إضافة مباراة
                 </a>
@@ -43,7 +43,18 @@
         </div>
 
         <form method="GET" action="{{ route('admin.matches.index') }}" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-            <label for="filter-round" class="text-xs font-bold text-slate-700">تصفية حسب الجولة:</label>
+            <label for="filter-competition" class="text-xs font-bold text-slate-700">المسابقة:</label>
+            <select id="filter-competition" name="competition" onchange="this.form.submit()"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800">
+                <option value="">كل المسابقات</option>
+                @foreach (\App\Models\LeagueMatch::competitionsMap() as $compKey => $compMeta)
+                    <option value="{{ $compKey }}" @selected(($selectedCompetition ?? '') === $compKey)>
+                        {{ $compMeta['label'] }}
+                    </option>
+                @endforeach
+            </select>
+
+            <label for="filter-round" class="text-xs font-bold text-slate-700">الجولة:</label>
             <select id="filter-round" name="round" onchange="this.form.submit()"
                 class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800">
                 <option value="">كل الجولات</option>
@@ -53,7 +64,7 @@
                     </option>
                 @endforeach
             </select>
-            @if ($selectedRound !== null)
+            @if ($selectedRound !== null || ($selectedCompetition ?? '') !== '')
                 <a href="{{ route('admin.matches.index') }}"
                     class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
                     عرض الكل
@@ -83,7 +94,14 @@
                             <td class="px-4 py-3 text-center">
                                 <input type="checkbox" value="{{ $match->id }}" data-row-checkbox aria-label="تحديد المباراة" class="rounded border-slate-300 text-red-600">
                             </td>
-                            <td class="px-4 py-3 text-xs font-bold text-slate-700">الجولة {{ $match->round }}</td>
+                            <td class="px-4 py-3 text-xs font-bold text-slate-700">
+                                <span>الجولة {{ $match->round }}</span>
+                                @if (! $match->isLigue1())
+                                    <span class="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                        {{ $match->competitionShortLabel() }}
+                                    </span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 font-semibold text-slate-900">
                                 {{ $match->homeClub->translate('name', 'ar') }} <span class="text-slate-400">ضد</span> {{ $match->awayClub->translate('name', 'ar') }}
                             </td>

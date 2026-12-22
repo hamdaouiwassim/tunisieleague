@@ -105,6 +105,8 @@ class MatchScorerItem {
 class LeagueMatch {
   final int id;
   final String slug;
+  final String competition;
+  final String? competitionLabel;
   final String season;
   final int round;
   final String status;
@@ -126,6 +128,8 @@ class LeagueMatch {
   LeagueMatch({
     required this.id,
     required this.slug,
+    this.competition = 'ligue_1',
+    this.competitionLabel,
     required this.season,
     required this.round,
     required this.status,
@@ -160,6 +164,8 @@ class LeagueMatch {
     return LeagueMatch(
       id: json['id'] ?? 0,
       slug: json['slug'] ?? '',
+      competition: json['competition'] ?? 'ligue_1',
+      competitionLabel: json['competition_label'],
       season: json['season'] ?? '',
       round: json['round'] ?? 1,
       status: json['status'] ?? 'scheduled',

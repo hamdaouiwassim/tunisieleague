@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Models\NewsArticle;
 use App\Services\ImageService;
@@ -33,6 +34,7 @@ class NewsController extends Controller
     {
         $clubs = Club::query()->orderBy('short_name')->get();
         $matches = $this->recentMatches();
+        $players = $this->clubPlayers();
 
         return view('admin.news.form', [
             'article' => new NewsArticle([
@@ -42,6 +44,7 @@ class NewsController extends Controller
             ]),
             'clubs' => $clubs,
             'matches' => $matches,
+            'players' => $players,
         ]);
     }
 
@@ -69,11 +72,13 @@ class NewsController extends Controller
     {
         $clubs = Club::query()->orderBy('short_name')->get();
         $matches = $this->recentMatches();
+        $players = $this->clubPlayers();
 
         return view('admin.news.form', [
             'article' => $news,
             'clubs' => $clubs,
             'matches' => $matches,
+            'players' => $players,
         ]);
     }
 
@@ -173,6 +178,15 @@ class NewsController extends Controller
             ->get();
     }
 
+    private function clubPlayers()
+    {
+        return ClubMember::query()
+            ->with('club')
+            ->where('member_type', 'player')
+            ->orderBy('name')
+            ->get();
+    }
+
     private function validateArticle(Request $request, ?NewsArticle $article = null): array
     {
         $validated = $request->validate([
@@ -181,6 +195,7 @@ class NewsController extends Controller
             'status' => ['nullable', Rule::in(NewsArticle::STATUSES)],
             'club_id' => ['nullable', 'exists:clubs,id'],
             'league_match_id' => ['nullable', 'exists:league_matches,id'],
+            'club_member_id' => ['nullable', 'exists:club_members,id'],
             'thumbnail' => ['nullable', 'image', 'max:4096'],
             'remove_thumbnail' => ['nullable', 'boolean'],
             'author_name' => ['required', 'string', 'max:100'],

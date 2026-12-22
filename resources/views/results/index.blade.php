@@ -1,13 +1,24 @@
 @extends('layouts.app')
 
-@section('title', __('messages.results.title') . ' — ' . __('messages.site_short'))
-@section('meta_description', __('messages.results.subtitle'))
+@php
+    $allCompetitions = \App\Models\LeagueMatch::competitionsMap();
+    $activeCompetitions = \App\Models\LeagueMatch::competitionsMap(onlyActive: true);
+    $compLabel = $competition ? ($allCompetitions[$competition]['label'] ?? null) : null;
+    $canonicalUrl = $competition
+        ? route('competitions.show', ['competitionSlug' => $allCompetitions[$competition]['slug'] ?? 'tunisian-ligue-1'])
+        : route('results.index');
+    $pageTitle = $compLabel ? $compLabel . ' — ' . __('messages.results.title') : __('messages.results.title');
+@endphp
+
+@section('title', $pageTitle . ' — ' . __('messages.site_short'))
+@section('meta_description', $compLabel ? $compLabel . ' • ' . __('messages.results.subtitle') : __('messages.results.subtitle'))
+@section('canonical', $canonicalUrl)
 @section('og_type', 'website')
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ __('messages.results.title') }}</h1>
+            <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ $compLabel ?? __('messages.results.title') }}</h1>
             <p class="mt-1 text-sm text-slate-600">{{ __('messages.results.subtitle') }}</p>
         </div>
         <a href="{{ route('standings.index') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800 shadow-xs transition hover:border-red-600 hover:text-red-700">
@@ -15,8 +26,26 @@
         </a>
     </div>
 
+    <!-- Competition Tabs -->
+    <div class="mb-4 flex flex-wrap gap-2">
+        <a
+            href="{{ route('results.index') }}"
+            class="rounded-full px-4 py-1.5 text-xs font-bold transition {{ empty($competition) ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}"
+        >
+            كل المسابقات
+        </a>
+        @foreach ($activeCompetitions as $compKey => $compMeta)
+            <a
+                href="{{ route('competitions.show', ['competitionSlug' => $compMeta['slug']]) }}"
+                class="rounded-full px-4 py-1.5 text-xs font-bold transition {{ ($competition ?? null) === $compKey ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}"
+            >
+                {{ $compMeta['label'] }}
+            </a>
+        @endforeach
+    </div>
+
     <!-- Filters -->
-    <form method="GET" action="{{ route('results.index') }}" class="mb-6 flex flex-wrap items-center gap-3">
+    <form method="GET" action="{{ $canonicalUrl }}" class="mb-6 flex flex-wrap items-center gap-3">
         <select
             name="round"
             onchange="this.form.submit()"
@@ -34,10 +63,13 @@
             @foreach (['all', 'live', 'finished', 'scheduled'] as $st)
                 @php
                     $activeStatus = $status ?: 'all';
-                    $url = route('results.index', array_filter([
+                    $params = array_filter([
                         'round' => $round,
                         'status' => $st === 'all' ? null : $st,
-                    ]));
+                    ]);
+                    $url = $competition
+                        ? route('competitions.show', array_merge(['competitionSlug' => $allCompetitions[$competition]['slug'] ?? 'tunisian-ligue-1'], $params))
+                        : route('results.index', $params);
                 @endphp
                 <a
                     href="{{ $url }}"

@@ -97,6 +97,13 @@
                             <span>{{ $article->club->translate('name') }}</span>
                         </a>
                     @endif
+                    @if ($article->player)
+                        <a href="{{ route('players.show', $article->player) }}"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 font-semibold text-red-700 hover:bg-red-100">
+                            <x-player-avatar :photo-url="$article->player->photoUrl()" :name="$article->player->name" class="h-5 w-5 rounded-full" icon-class="h-3 w-3" />
+                            <span>{{ $article->player->name }}</span>
+                        </a>
+                    @endif
                 </div>
                 <x-article-edit-link :article="$article" />
             </div>

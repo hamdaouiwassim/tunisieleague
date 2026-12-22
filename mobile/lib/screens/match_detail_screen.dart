@@ -126,9 +126,14 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            'الجولة ${match.round} • ${match.kickoffLabel ?? ''}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                          Flexible(
+                            child: Text(
+                              match.competition != 'ligue_1' && (match.competitionLabel?.isNotEmpty == true)
+                                  ? '${match.competitionLabel} • الجولة ${match.round} • ${match.kickoffLabel ?? ''}'
+                                  : 'الجولة ${match.round} • ${match.kickoffLabel ?? ''}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                            ),
                           ),
                           if (match.status == 'live') ...[
                             const SizedBox(width: 8),

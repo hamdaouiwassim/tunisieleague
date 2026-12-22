@@ -361,7 +361,17 @@
         @csrf
         @if ($isEdit) @method('PUT') @endif
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">المسابقة *</label>
+                <select name="competition" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    @foreach (\App\Models\LeagueMatch::competitionsMap() as $compKey => $compMeta)
+                        <option value="{{ $compKey }}" @selected(old('competition', $match->competition ?? 'ligue_1') === $compKey)>
+                            {{ $compMeta['label'] }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الموسم *</label>
                 <input type="text" name="season" value="{{ old('season', $match->season ?? '2025-2026') }}" required
@@ -386,7 +396,7 @@
                 <select name="home_club_id" id="home-club-select" required
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
-                        <option value="{{ $c->id }}" data-stadium="{{ $c->stadium['ar'] ?? '' }}" @selected(old('home_club_id', $match->home_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}</option>
+                        <option value="{{ $c->id }}" data-stadium="{{ $c->stadium['ar'] ?? '' }}" @selected(old('home_club_id', $match->home_club_id) == $c->id)>{{ $c->translate('name', 'ar') }}{{ $c->is_foreign ? ' (أجنبي)' : '' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -403,7 +413,7 @@
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($clubs as $c)
                         <option value="{{ $c->id }}" @selected(old('away_club_id', $match->away_club_id) == $c->id)>
-                            {{ $c->translate('name', 'ar') }}
+                            {{ $c->translate('name', 'ar') }}{{ $c->is_foreign ? ' (أجنبي)' : '' }}
                         </option>
                     @endforeach
                 </select>

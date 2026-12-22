@@ -24,6 +24,7 @@ class NewsArticle extends Model
         'body',
         'club_id',
         'league_match_id',
+        'club_member_id',
         'thumbnail_path',
         'author_name',
         'is_featured',
@@ -113,6 +114,11 @@ class NewsArticle extends Model
     public function leagueMatch(): BelongsTo
     {
         return $this->belongsTo(LeagueMatch::class, 'league_match_id');
+    }
+
+    public function player(): BelongsTo
+    {
+        return $this->belongsTo(ClubMember::class, 'club_member_id');
     }
 
     public function thumbnailUrl(): ?string

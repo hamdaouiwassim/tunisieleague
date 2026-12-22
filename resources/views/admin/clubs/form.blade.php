@@ -57,6 +57,14 @@
             </div>
         </div>
 
+        <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+            <input type="checkbox" name="is_foreign" value="1" @checked(old('is_foreign', $club->is_foreign)) class="mt-0.5 rounded border-slate-300 text-red-600">
+            <span>
+                <strong class="block text-slate-900">نادي أجنبي (للمسابقات القارية / الخارجية فقط)</strong>
+                <span class="text-slate-500">الأندية الأجنبية تظهر عند إضافة المباريات (مثل دوري أبطال أفريقيا وكأس الكونفدرالية) ولا تظهر في جدول ترتيب أو قائمة أندية الرابطة التونسية.</span>
+            </span>
+        </label>
+
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <label for="club-logo-input" class="block text-xs font-semibold text-slate-700 mb-2">شعار النادي (اختياري، حد أقصى 4 ميغابايت)</label>
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center">

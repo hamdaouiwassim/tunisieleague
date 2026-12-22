@@ -23,6 +23,10 @@ class MatchController extends Controller
         $selectedRound = $request->filled('round') && ctype_digit((string) $request->input('round'))
             ? (int) $request->input('round')
             : null;
+        $selectedCompetition = $request->string('competition')->toString();
+        if ($selectedCompetition !== '' && ! array_key_exists($selectedCompetition, LeagueMatch::competitionsMap())) {
+            $selectedCompetition = '';
+        }
 
         $rounds = LeagueMatch::query()
             ->select('round')
@@ -33,21 +37,28 @@ class MatchController extends Controller
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
             ->when($selectedRound !== null, fn ($q) => $q->where('round', $selectedRound))
+            ->when($selectedCompetition !== '', fn ($q) => $q->where('competition', $selectedCompetition))
             ->orderByDesc('kickoff_at')
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.matches.index', compact('matches', 'rounds', 'selectedRound'));
+        return view('admin.matches.index', compact('matches', 'rounds', 'selectedRound', 'selectedCompetition'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        $clubs = Club::query()->orderBy('short_name')->get();
+        $clubs = Club::query()->orderBy('is_foreign')->orderBy('short_name')->get();
+        $competitions = LeagueMatch::competitionsMap();
+        $selectedCompetition = $request->string('competition')->toString();
+        if ($selectedCompetition === '' || ! array_key_exists($selectedCompetition, $competitions)) {
+            $selectedCompetition = 'ligue_1';
+        }
 
         return view('admin.matches.form', [
             'match' => new LeagueMatch([
+                'competition' => $selectedCompetition,
                 'season' => SiteSetting::currentSeason(),
-                'round' => 15,
+                'round' => $selectedCompetition === 'ligue_1' ? 15 : 1,
                 'status' => 'scheduled',
                 'added_time' => 0,
                 'auto_finish' => true,
@@ -75,7 +86,7 @@ class MatchController extends Controller
     {
         $match->autoFinishIfElapsed();
         $match->load(['homeClub', 'awayClub', 'events.club']);
-        $clubs = Club::query()->orderBy('short_name')->get();
+        $clubs = Club::query()->orderBy('is_foreign')->orderBy('short_name')->get();
 
         $homePlayers = $this->getClubPlayerNames($match->home_club_id);
         $awayPlayers = $this->getClubPlayerNames($match->away_club_id);
@@ -451,6 +462,7 @@ class MatchController extends Controller
         ];
 
         $rules = [
+            'competition' => ['nullable', Rule::in(array_keys(LeagueMatch::competitionsMap()))],
             'season' => ['required', 'string', 'max:20'],
             'round' => ['required', 'integer', 'min:1', 'max:50'],
             'home_club_id' => ['required', 'exists:clubs,id', 'different:away_club_id'],
@@ -495,6 +507,7 @@ class MatchController extends Controller
         }
 
         $validated = $request->validate($rules);
+        $validated['competition'] = $validated['competition'] ?? 'ligue_1';
         $validated['added_time'] = (int) ($validated['added_time'] ?? 0);
         $validated['auto_finish'] = $request->boolean('auto_finish');
 

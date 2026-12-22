@@ -15,6 +15,7 @@ class ClubController extends Controller
     public function index(): View
     {
         $clubs = Club::query()
+            ->domestic()
             ->orderByDesc('titles_count')
             ->orderBy('short_name')
             ->get();

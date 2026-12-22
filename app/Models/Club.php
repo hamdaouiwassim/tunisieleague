@@ -20,6 +20,7 @@ class Club extends Model
         'secondary_color',
         'founded_year',
         'titles_count',
+        'is_foreign',
         'logo_path',
     ];
 
@@ -31,7 +32,13 @@ class Club extends Model
             'stadium' => 'array',
             'founded_year' => 'integer',
             'titles_count' => 'integer',
+            'is_foreign' => 'boolean',
         ];
+    }
+
+    public function scopeDomestic($query)
+    {
+        return $query->where('is_foreign', false);
     }
 
     public function newsArticles(): HasMany

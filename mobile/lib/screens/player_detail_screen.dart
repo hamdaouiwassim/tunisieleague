@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/async_state.dart';
 import '../widgets/player_avatar.dart';
 import 'match_detail_screen.dart';
+import 'news_detail_screen.dart';
 
 class PlayerDetailScreen extends StatefulWidget {
   final String slug;
@@ -17,6 +18,7 @@ class PlayerDetailScreen extends StatefulWidget {
 class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
   final _api = ApiService();
   late Future<Map<String, dynamic>> _future;
+  String _selectedCompetitionKey = 'all';
 
   @override
   void initState() {
@@ -38,8 +40,17 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
           final data = snapshot.data!;
           final p = data['player'] as Map<String, dynamic>;
           final club = p['club'] != null ? Club.fromJson(p['club'] as Map<String, dynamic>) : null;
-          final seasonStats = data['season_stats'] as Map<String, dynamic>;
+          final competitionStats = (data['competition_stats'] as List<dynamic>? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          final selectedTab = competitionStats.firstWhere(
+            (t) => t['key'] == _selectedCompetitionKey,
+            orElse: () => competitionStats.isNotEmpty ? competitionStats.first : <String, dynamic>{},
+          );
+          final seasonStats = (selectedTab['season_stats'] as Map<String, dynamic>?) ??
+              (data['season_stats'] as Map<String, dynamic>);
           final appearances = (data['appearances'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+          final playerNews = (data['news'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -114,6 +125,37 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (competitionStats.isNotEmpty) ...[
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: competitionStats.map((tab) {
+                      final key = tab['key'] as String? ?? 'all';
+                      final label = tab['short_label'] as String? ?? tab['label'] as String? ?? key;
+                      final selected = (selectedTab['key'] ?? 'all') == key;
+                      return Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: ChoiceChip(
+                          label: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected ? Colors.white : AppColors.slate900,
+                            ),
+                          ),
+                          selected: selected,
+                          selectedColor: AppColors.slate900,
+                          backgroundColor: AppColors.surface,
+                          side: BorderSide(color: selected ? AppColors.slate900 : AppColors.border),
+                          onSelected: (_) => setState(() => _selectedCompetitionKey = key),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Text('إحصائيات موسم ${data['current_season']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               GridView.count(
@@ -192,6 +234,69 @@ class _PlayerDetailScreenState extends State<PlayerDetailScreen> {
                           if (goals > 0)
                             Text('⚽ $goals', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.red700)),
                         ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+              if (playerNews.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Text('أخبار اللاعب', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                ...playerNews.map((item) {
+                  final slug = item['slug'] as String?;
+                  final thumb = item['thumbnail_url'] as String?;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: slug != null
+                          ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewsDetailScreen(slug: slug)))
+                          : null,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: [
+                            if (thumb != null && thumb.isNotEmpty) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  thumb,
+                                  width: 72,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                            ],
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${item['title'] ?? ''}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                                  ),
+                                  if (item['published_label'] != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${item['published_label']}',
+                                      style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );

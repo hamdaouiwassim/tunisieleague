@@ -116,128 +116,217 @@
         </div>
     </section>
 
-    <!-- Season & Career Stats -->
-    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        @foreach ([
-            ['title' => "إحصائيات الموسم ({$currentSeason})", 'badge' => 'الموسم الحالي', 'badgeClass' => 'bg-red-50 text-red-700', 'stats' => $seasonStats],
-            ['title' => 'إحصائيات المسيرة في الرابطة', 'badge' => 'المسيرة الكاملة', 'badgeClass' => 'bg-slate-100 text-slate-700', 'stats' => $careerStats],
-        ] as $card)
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <div class="mb-5 flex items-center justify-between gap-2">
-                    <h2 class="text-lg font-extrabold text-slate-900">{{ $card['title'] }}</h2>
-                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $card['badgeClass'] }}">{{ $card['badge'] }}</span>
-                </div>
+    @php
+        $hasCompetitionTabs = ! empty($competitionTabs);
+        $panels = $hasCompetitionTabs ? $competitionTabs : [[
+            'key' => 'all',
+            'label' => 'كل المسابقات',
+            'season_stats' => $seasonStats,
+            'career_stats' => $careerStats,
+            'by_season' => $bySeason,
+            'appearances' => $appearances,
+        ]];
+    @endphp
 
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
-                        <p class="text-2xl font-black text-slate-900">{{ $card['stats']['matches_played'] }}</p>
-                        <p class="mt-1 text-xs font-semibold text-slate-600">مباريات</p>
-                    </div>
-                    <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
-                        <p class="text-2xl font-black text-red-700">{{ $card['stats']['goals'] }}</p>
-                        <p class="mt-1 text-xs font-semibold text-slate-600">أهداف</p>
-                    </div>
-                    <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
-                        <p class="text-2xl font-black text-emerald-700">{{ $card['stats']['starts'] }}</p>
-                        <p class="mt-1 text-xs font-semibold text-slate-600">أساسي</p>
-                    </div>
-                    <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
-                        <p class="text-2xl font-black text-amber-600">{{ $card['stats']['sub_appearances'] }}</p>
-                        <p class="mt-1 text-xs font-semibold text-slate-600">دخول كبديل</p>
-                    </div>
-                </div>
+    @if ($hasCompetitionTabs)
+        <div class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="إحصائيات اللاعب حسب المسابقة">
+            @foreach ($panels as $idx => $panel)
+                <button
+                    type="button"
+                    role="tab"
+                    data-player-stats-tab="{{ $panel['key'] }}"
+                    aria-selected="{{ $idx === 0 ? 'true' : 'false' }}"
+                    class="rounded-full px-4 py-2 text-xs font-bold transition {{ $idx === 0 ? 'bg-slate-900 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}"
+                >
+                    {{ $panel['label'] }}
+                </button>
+            @endforeach
+        </div>
+    @endif
 
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
-                    <span>⏱️ دقائق اللعب: <strong class="text-slate-900">{{ $card['stats']['minutes_played'] }}</strong></span>
-                    <span>🟨 بطاقات صفراء: <strong class="text-slate-900">{{ $card['stats']['yellow_cards'] }}</strong></span>
-                    <span>🟥 بطاقات حمراء: <strong class="text-slate-900">{{ $card['stats']['red_cards'] }}</strong></span>
-                    <span>⭐ رجل المباراة: <strong class="text-slate-900">{{ $card['stats']['motm'] }}</strong></span>
-                </div>
-            </section>
-        @endforeach
-    </div>
+    @foreach ($panels as $idx => $panel)
+        <div data-player-stats-panel="{{ $panel['key'] }}" class="{{ $idx === 0 ? '' : 'hidden' }}">
+            <!-- Season & Career Stats -->
+            <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                @foreach ([
+                    ['title' => "إحصائيات الموسم ({$currentSeason})", 'badge' => $hasCompetitionTabs ? $panel['label'] : 'الموسم الحالي', 'badgeClass' => 'bg-red-50 text-red-700', 'stats' => $panel['season_stats']],
+                    ['title' => $hasCompetitionTabs && $panel['key'] !== 'all' ? 'إحصائيات المسيرة — ' . $panel['label'] : 'إحصائيات المسيرة في الرابطة', 'badge' => 'المسيرة الكاملة', 'badgeClass' => 'bg-slate-100 text-slate-700', 'stats' => $panel['career_stats']],
+                ] as $card)
+                    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                        <div class="mb-5 flex items-center justify-between gap-2">
+                            <h2 class="text-lg font-extrabold text-slate-900">{{ $card['title'] }}</h2>
+                            <span class="rounded-full px-3 py-1 text-xs font-bold {{ $card['badgeClass'] }}">{{ $card['badge'] }}</span>
+                        </div>
 
-    <!-- Season Breakdown -->
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 class="mb-4 text-lg font-extrabold text-slate-900">سجل المواسم</h2>
-        @if ($bySeason->isEmpty())
-            <p class="py-4 text-center text-sm text-slate-500">لا توجد مشاركات مسجلة لهذا اللاعب في المباريات بعد.</p>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-right text-sm">
-                    <thead class="border-b border-slate-200 text-xs font-bold text-slate-600">
-                        <tr>
-                            <th class="py-2.5 px-3">الموسم</th>
-                            <th class="py-2.5 px-3 text-center">لعب</th>
-                            <th class="py-2.5 px-3 text-center">أساسي</th>
-                            <th class="py-2.5 px-3 text-center">بديل</th>
-                            <th class="py-2.5 px-3 text-center">دقائق</th>
-                            <th class="py-2.5 px-3 text-center">أهداف</th>
-                            <th class="py-2.5 px-3 text-center">🟨</th>
-                            <th class="py-2.5 px-3 text-center">🟥</th>
-                            <th class="py-2.5 px-3 text-center">⭐</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach ($bySeason as $row)
-                            <tr class="hover:bg-slate-50">
-                                <td class="py-2.5 px-3 font-mono font-bold text-slate-900" dir="ltr">{{ $row['season'] }}</td>
-                                <td class="py-2.5 px-3 text-center font-bold">{{ $row['matches_played'] }}</td>
-                                <td class="py-2.5 px-3 text-center">{{ $row['starts'] }}</td>
-                                <td class="py-2.5 px-3 text-center">{{ $row['sub_appearances'] }}</td>
-                                <td class="py-2.5 px-3 text-center font-mono text-xs text-slate-700" dir="ltr">{{ $row['minutes_played'] }}'</td>
-                                <td class="py-2.5 px-3 text-center font-bold text-red-700">{{ $row['goals'] }}</td>
-                                <td class="py-2.5 px-3 text-center">{{ $row['yellow_cards'] }}</td>
-                                <td class="py-2.5 px-3 text-center">{{ $row['red_cards'] }}</td>
-                                <td class="py-2.5 px-3 text-center">{{ $row['motm'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </section>
-
-    <!-- Recent Appearances -->
-    @if ($appearances->isNotEmpty())
-        <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 class="mb-4 text-lg font-extrabold text-slate-900">آخر المباريات</h2>
-            <div class="space-y-3">
-                @foreach ($appearances as $item)
-                    @php $m = $item['match']; @endphp
-                    <a href="{{ route('matches.show', $m) }}"
-                        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm transition hover:border-red-200 hover:bg-red-50/30">
-                        <div class="flex items-center gap-3">
-                            <span class="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-white" dir="ltr">
-                                {{ $m->home_score }} - {{ $m->away_score }}
-                            </span>
-                            <div>
-                                <p class="font-bold text-slate-900">
-                                    {{ $m->homeClub->translate('name') }} × {{ $m->awayClub->translate('name') }}
-                                </p>
-                                <p class="text-xs text-slate-500">
-                                    {{ $m->season }} • {{ __('messages.results.round_label', ['round' => $m->round]) }} • {{ $m->kickoff_at->locale('ar')->translatedFormat('j F Y') }}
-                                </p>
+                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
+                                <p class="text-2xl font-black text-slate-900">{{ $card['stats']['matches_played'] }}</p>
+                                <p class="mt-1 text-xs font-semibold text-slate-600">مباريات</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
+                                <p class="text-2xl font-black text-red-700">{{ $card['stats']['goals'] }}</p>
+                                <p class="mt-1 text-xs font-semibold text-slate-600">أهداف</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
+                                <p class="text-2xl font-black text-emerald-700">{{ $card['stats']['starts'] }}</p>
+                                <p class="mt-1 text-xs font-semibold text-slate-600">أساسي</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center">
+                                <p class="text-2xl font-black text-amber-600">{{ $card['stats']['sub_appearances'] }}</p>
+                                <p class="mt-1 text-xs font-semibold text-slate-600">دخول كبديل</p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 text-xs">
-                            <span class="rounded-full px-2.5 py-0.5 font-bold {{ $item['started'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                {{ $item['started'] ? 'أساسي' : 'بديل' }}
-                            </span>
-                            <span class="rounded-full bg-slate-200/80 px-2.5 py-0.5 font-mono font-bold text-slate-800" dir="ltr">
-                                ⏱ {{ $item['minutes'] }}'
-                            </span>
-                            @if ($item['goals'] > 0)
-                                <span class="rounded-full bg-red-100 px-2.5 py-0.5 font-bold text-red-800">
-                                    ⚽ {{ $item['goals'] }}
-                                </span>
-                            @endif
-                            @if ($item['motm'])
-                                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
-                                    ⭐ رجل المباراة
-                                </span>
-                            @endif
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
+                            <span>⏱️ دقائق اللعب: <strong class="text-slate-900">{{ $card['stats']['minutes_played'] }}</strong></span>
+                            <span>🟨 بطاقات صفراء: <strong class="text-slate-900">{{ $card['stats']['yellow_cards'] }}</strong></span>
+                            <span>🟥 بطاقات حمراء: <strong class="text-slate-900">{{ $card['stats']['red_cards'] }}</strong></span>
+                            <span>⭐ رجل المباراة: <strong class="text-slate-900">{{ $card['stats']['motm'] }}</strong></span>
+                        </div>
+                    </section>
+                @endforeach
+            </div>
+
+            <!-- Season Breakdown -->
+            <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                <h2 class="mb-4 text-lg font-extrabold text-slate-900">سجل المواسم</h2>
+                @if ($panel['by_season']->isEmpty())
+                    <p class="py-4 text-center text-sm text-slate-500">لا توجد مشاركات مسجلة لهذا اللاعب في هذه المسابقة بعد.</p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="border-b border-slate-200 text-xs font-bold text-slate-600">
+                                <tr>
+                                    <th class="py-2.5 px-3">الموسم</th>
+                                    <th class="py-2.5 px-3 text-center">لعب</th>
+                                    <th class="py-2.5 px-3 text-center">أساسي</th>
+                                    <th class="py-2.5 px-3 text-center">بديل</th>
+                                    <th class="py-2.5 px-3 text-center">دقائق</th>
+                                    <th class="py-2.5 px-3 text-center">أهداف</th>
+                                    <th class="py-2.5 px-3 text-center">🟨</th>
+                                    <th class="py-2.5 px-3 text-center">🟥</th>
+                                    <th class="py-2.5 px-3 text-center">⭐</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @foreach ($panel['by_season'] as $row)
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-2.5 px-3 font-mono font-bold text-slate-900" dir="ltr">{{ $row['season'] }}</td>
+                                        <td class="py-2.5 px-3 text-center font-bold">{{ $row['matches_played'] }}</td>
+                                        <td class="py-2.5 px-3 text-center">{{ $row['starts'] }}</td>
+                                        <td class="py-2.5 px-3 text-center">{{ $row['sub_appearances'] }}</td>
+                                        <td class="py-2.5 px-3 text-center font-mono text-xs text-slate-700" dir="ltr">{{ $row['minutes_played'] }}'</td>
+                                        <td class="py-2.5 px-3 text-center font-bold text-red-700">{{ $row['goals'] }}</td>
+                                        <td class="py-2.5 px-3 text-center">{{ $row['yellow_cards'] }}</td>
+                                        <td class="py-2.5 px-3 text-center">{{ $row['red_cards'] }}</td>
+                                        <td class="py-2.5 px-3 text-center">{{ $row['motm'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+
+            <!-- Recent Appearances -->
+            @if ($panel['appearances']->isNotEmpty())
+                <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                    <h2 class="mb-4 text-lg font-extrabold text-slate-900">آخر المباريات</h2>
+                    <div class="space-y-3">
+                        @foreach ($panel['appearances']->take(15) as $item)
+                            @php $m = $item['match']; @endphp
+                            <a href="{{ route('matches.show', $m) }}"
+                                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm transition hover:border-red-200 hover:bg-red-50/30">
+                                <div class="flex items-center gap-3">
+                                    <span class="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-white" dir="ltr">
+                                        {{ $m->home_score }} - {{ $m->away_score }}
+                                    </span>
+                                    <div>
+                                        <p class="font-bold text-slate-900">
+                                            {{ $m->homeClub->translate('name') }} × {{ $m->awayClub->translate('name') }}
+                                        </p>
+                                        <p class="text-xs text-slate-500">
+                                            @if (! $m->isLigue1())
+                                                <span class="font-bold text-amber-800">{{ $m->competitionShortLabel() }}</span> •
+                                            @endif
+                                            {{ $m->season }} • {{ __('messages.results.round_label', ['round' => $m->round]) }} • {{ $m->kickoff_at->locale('ar')->translatedFormat('j F Y') }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="rounded-full px-2.5 py-0.5 font-bold {{ $item['started'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ $item['started'] ? 'أساسي' : 'بديل' }}
+                                    </span>
+                                    <span class="rounded-full bg-slate-200/80 px-2.5 py-0.5 font-mono font-bold text-slate-800" dir="ltr">
+                                        ⏱ {{ $item['minutes'] }}'
+                                    </span>
+                                    @if ($item['goals'] > 0)
+                                        <span class="rounded-full bg-red-100 px-2.5 py-0.5 font-bold text-red-800">
+                                            ⚽ {{ $item['goals'] }}
+                                        </span>
+                                    @endif
+                                    @if ($item['motm'])
+                                        <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900">
+                                            ⭐ رجل المباراة
+                                        </span>
+                                    @endif
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+    @endforeach
+
+    @if ($hasCompetitionTabs)
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const tabs = document.querySelectorAll('[data-player-stats-tab]');
+                const panels = document.querySelectorAll('[data-player-stats-panel]');
+                if (!tabs.length || !panels.length) return;
+
+                tabs.forEach((tab) => {
+                    tab.addEventListener('click', () => {
+                        const key = tab.getAttribute('data-player-stats-tab');
+                        tabs.forEach((btn) => {
+                            const active = btn === tab;
+                            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                            btn.className = active
+                                ? 'rounded-full px-4 py-2 text-xs font-bold transition bg-slate-900 text-white shadow-xs'
+                                : 'rounded-full px-4 py-2 text-xs font-bold transition border border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
+                        });
+                        panels.forEach((panel) => {
+                            panel.classList.toggle('hidden', panel.getAttribute('data-player-stats-panel') !== key);
+                        });
+                    });
+                });
+            });
+        </script>
+    @endif
+
+    @if ($player->newsArticles->isNotEmpty())
+        <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 class="mb-4 text-lg font-extrabold text-slate-900">أخبار اللاعب</h2>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                @foreach ($player->newsArticles as $article)
+                    <a href="{{ route('news.show', ['slug' => $article->slug]) }}"
+                        class="group flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 transition hover:border-red-200 hover:bg-red-50/30">
+                        @if ($article->thumbnailUrl())
+                            <img
+                                src="{{ $article->thumbnailUrl() }}"
+                                alt="{{ $article->translate('title') }}"
+                                loading="lazy"
+                                decoding="async"
+                                class="h-16 w-20 shrink-0 rounded-lg border border-slate-200 object-cover"
+                            >
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <h3 class="line-clamp-2 text-sm font-bold leading-snug text-slate-900 group-hover:text-red-700">
+                                {{ $article->translate('title') }}
+                            </h3>
+                            <p class="mt-1 text-xs text-slate-500">{{ $article->published_at->locale('ar')->translatedFormat('j F Y') }}</p>
                         </div>
                     </a>
                 @endforeach

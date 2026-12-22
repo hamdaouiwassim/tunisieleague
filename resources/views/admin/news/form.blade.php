@@ -62,6 +62,17 @@
                 </select>
             </div>
             <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">اللاعب المرتبط (اختياري)</label>
+                <select name="club_member_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">— بدون لاعب —</option>
+                    @foreach ($players ?? [] as $p)
+                        <option value="{{ $p->id }}" @selected(old('club_member_id', $article->club_member_id) == $p->id)>
+                            {{ $p->name }}@if ($p->club) ({{ $p->club->short_name }})@endif
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الكاتب *</label>
                 <input type="text" name="author_name" value="{{ old('author_name', $article->author_name ?? 'هيئة تحرير TunisieLeague') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>

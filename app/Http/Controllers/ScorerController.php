@@ -38,7 +38,7 @@ class ScorerController extends Controller
         }
 
         $clubSlug = $selectedClub?->slug ?? '';
-        $clubs = Club::query()->orderBy('short_name')->get();
+        $clubs = Club::query()->domestic()->orderBy('short_name')->get();
 
         $scorers = LeagueScorer::query()
             ->with('club')

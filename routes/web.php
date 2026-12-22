@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ClubController as AdminClubController;
 use App\Http\Controllers\Admin\ClubMemberController as AdminClubMemberController;
+use App\Http\Controllers\Admin\CompetitionController as AdminCompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MatchController as AdminMatchController;
 use App\Http\Controllers\Admin\NewsController as AdminNewsController;
@@ -35,6 +36,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::delete('/clubs/destroy-selected', [AdminClubController::class, 'destroySelected'])->name('clubs.destroy-selected');
         Route::post('/clubs/compress-logos', [AdminClubController::class, 'compressLogos'])->name('clubs.compress-logos');
         Route::resource('clubs', AdminClubController::class)->except(['show']);
+        Route::resource('competitions', AdminCompetitionController::class)->except(['show']);
         Route::delete('/members/destroy-selected', [AdminClubMemberController::class, 'destroySelected'])->name('members.destroy-selected');
         Route::post('/members/compress-photos', [AdminClubMemberController::class, 'compressPhotos'])->name('members.compress-photos');
         Route::resource('members', AdminClubMemberController::class)->except(['show']);
@@ -74,6 +76,7 @@ Route::middleware('set.locale')->group(function () {
     Route::get('/news/category/{categorySlug}', [NewsController::class, 'category'])->name('news.category');
     Route::get('/news/{slug}', [NewsController::class, 'show'])->name('news.show');
     Route::get('/results', [ResultController::class, 'index'])->name('results.index');
+    Route::get('/competitions/{competitionSlug}', [ResultController::class, 'competition'])->name('competitions.show');
     Route::get('/tunisia-league-round-{round}-{season}', [ResultController::class, 'round'])
         ->where([
             'round' => '[0-9]+',

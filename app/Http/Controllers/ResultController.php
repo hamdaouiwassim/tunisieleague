@@ -14,15 +14,50 @@ use Illuminate\View\View;
 
 class ResultController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         LeagueMatch::autoFinishElapsedMatches();
 
+        $competitionParam = $request->string('competition')->toString();
+        if ($competitionParam !== '' && ! $request->filled('round') && ! $request->filled('status')) {
+            if ($competitionParam === 'all') {
+                return redirect()->route('results.index', [], 301);
+            }
+            $compKey = LeagueMatch::competitionKeyFromSlug($competitionParam);
+            if ($compKey !== null) {
+                $competitions = LeagueMatch::competitionsMap();
+
+                return redirect()->route('competitions.show', ['competitionSlug' => $competitions[$compKey]['slug']], 301);
+            }
+        }
+
+        return $this->renderResults($request, null);
+    }
+
+    public function competition(Request $request, string $competitionSlug): View|RedirectResponse
+    {
+        LeagueMatch::autoFinishElapsedMatches();
+
+        $compKey = LeagueMatch::competitionKeyFromSlug($competitionSlug);
+        abort_if($compKey === null, 404);
+
+        $competitions = LeagueMatch::competitionsMap();
+        $canonicalSlug = $competitions[$compKey]['slug'];
+        if ($competitionSlug !== $canonicalSlug) {
+            return redirect()->route('competitions.show', ['competitionSlug' => $canonicalSlug], 301);
+        }
+
+        return $this->renderResults($request, $compKey);
+    }
+
+    private function renderResults(Request $request, ?string $competition): View
+    {
         $round = $request->integer('round') ?: null;
         $status = $request->string('status')->toString();
-        $isFiltered = $round !== null || ($status !== '' && $status !== 'all');
+        $isFiltered = $competition !== null || $round !== null || ($status !== '' && $status !== 'all');
 
         $rounds = LeagueMatch::query()
+            ->when($competition, fn ($q) => $q->where('competition', $competition))
             ->select('round')
             ->distinct()
             ->orderByDesc('round')
@@ -31,6 +66,7 @@ class ResultController extends Controller
         $matches = $isFiltered
             ? LeagueMatch::query()
                 ->with(['homeClub', 'awayClub'])
+                ->when($competition, fn ($q) => $q->where('competition', $competition))
                 ->when($round, fn ($q) => $q->where('round', $round))
                 ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
                 ->orderByUpcomingFirst()
@@ -49,6 +85,7 @@ class ResultController extends Controller
             'rounds',
             'round',
             'status',
+            'competition',
             'isFiltered',
             'todayMatches',
             'currentRound',

@@ -2361,4 +2361,63 @@ class AdminTest extends TestCase
             ->assertJsonPath('career_stats.assists', 1)
             ->assertJsonPath('appearances.0.assists', 1);
     }
+
+    public function test_admin_can_update_commentary_event_player_and_assist(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 8,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(40),
+        ]);
+
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'goal',
+            'minute' => 20,
+            'club_id' => $home->id,
+            'player_name' => 'لاعب قديم',
+            'description' => 'هدف أول.',
+        ])->assertRedirect();
+
+        $event = \App\Models\MatchEvent::where('league_match_id', $match->id)->firstOrFail();
+
+        $this->get(route('admin.matches.edit', $match))
+            ->assertOk()
+            ->assertSee(route('admin.matches.events.update', [$match, $event]), false);
+
+        $this->put(route('admin.matches.events.update', [$match, $event]), [
+            'event_type' => 'goal',
+            'minute' => 21,
+            'added_minute' => 0,
+            'club_id' => $home->id,
+            'player_name' => 'لاعب جديد',
+            'assist_player_name' => 'ممرر جديد',
+            'description' => 'هدف معدل مع تمريرة حاسمة.',
+        ])->assertRedirect();
+
+        $event->refresh();
+        $match->refresh();
+
+        $this->assertSame(21, $event->minute);
+        $this->assertSame('لاعب جديد', $event->player_name);
+        $this->assertSame('ممرر جديد', $event->assist_player_name);
+        $this->assertSame('هدف معدل مع تمريرة حاسمة.', $event->description);
+        $this->assertSame(1, $match->home_score);
+        $this->assertSame('لاعب جديد', $match->scorers[0]['player']['ar'] ?? null);
+        $this->assertSame('ممرر جديد', $match->scorers[0]['assist'] ?? null);
+        $this->assertSame(21, $match->scorers[0]['minute'] ?? null);
+    }
 }

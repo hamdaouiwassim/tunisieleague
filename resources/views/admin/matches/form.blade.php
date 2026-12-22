@@ -352,33 +352,158 @@
             @if ($match->events->isNotEmpty())
                 <div class="divide-y divide-slate-100">
                     @foreach ($match->events as $event)
-                        <div class="flex items-start justify-between gap-3 py-3 text-xs">
-                            <div class="flex items-start gap-2.5">
-                                <span dir="ltr"
-                                    class="inline-flex h-7 min-w-[2.5rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-1.5 font-mono font-bold text-white">{{ $event->displayMinute() }}</span>
-                                <div>
-                                    <p class="font-bold text-slate-900">
-                                        <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
-                                        @if ($event->club)
-                                            <span class="text-slate-500">• {{ $event->club->translate('name', 'ar') }}</span>
-                                        @endif
-                                        @if ($event->player_name)
-                                            <span class="text-red-700">({{ $event->player_name }})</span>
-                                        @endif
-                                    </p>
-                                    <p class="mt-0.5 text-slate-700">{{ $event->description }}</p>
+                        <div class="py-3 text-xs space-y-3" data-event-row>
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-2.5">
+                                    <span dir="ltr"
+                                        class="inline-flex h-7 min-w-[2.5rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-1.5 font-mono font-bold text-white">{{ $event->displayMinute() }}</span>
+                                    <div>
+                                        <p class="font-bold text-slate-900">
+                                            <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
+                                            @if ($event->club)
+                                                <span class="text-slate-500">• {{ $event->club->translate('name', 'ar') }}</span>
+                                            @endif
+                                            @if ($event->player_name)
+                                                <span class="text-red-700">({{ $event->player_name }})</span>
+                                            @endif
+                                            @if ($event->assist_player_name)
+                                                <span class="text-emerald-700">• تمريرة حاسمة: {{ $event->assist_player_name }}</span>
+                                            @endif
+                                        </p>
+                                        <p class="mt-0.5 text-slate-700">{{ $event->description }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex shrink-0 items-center gap-1.5">
+                                    <button type="button" data-toggle-edit-event
+                                        class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">تعديل</button>
+                                    <form method="POST" action="{{ route('admin.matches.events.destroy', [$match, $event]) }}"
+                                        onsubmit="return confirm('حذف هذا الحدث؟')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                            class="rounded border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                                    </form>
                                 </div>
                             </div>
-                            <form method="POST" action="{{ route('admin.matches.events.destroy', [$match, $event]) }}"
-                                onsubmit="return confirm('حذف هذا الحدث؟')">
+
+                            <form method="POST" action="{{ route('admin.matches.events.update', [$match, $event]) }}"
+                                data-edit-event-form class="hidden rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
                                 @csrf
-                                @method('DELETE')
-                                <button type="submit"
-                                    class="rounded border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                                @method('PUT')
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">نوع الحدث *</label>
+                                        <select name="event_type" data-edit-event-type required class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                            @foreach (\App\Models\MatchEvent::EVENT_TYPES as $type => $meta)
+                                                <option value="{{ $type }}" @selected($event->event_type === $type)>{{ $meta['icon'] }} {{ $meta['label'] }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">الدقيقة *</label>
+                                        <div class="flex items-center gap-1.5" dir="ltr">
+                                            <input type="number" name="minute" value="{{ $event->minute }}" min="1" max="130" required
+                                                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
+                                            <span class="font-bold text-slate-400">+</span>
+                                            <input type="number" name="added_minute" value="{{ $event->added_minute }}" min="0" max="30" placeholder="0"
+                                                class="w-16 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-mono">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">الفريق</label>
+                                        <select name="club_id" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                            <option value="">— عام —</option>
+                                            @if ($match->homeClub)
+                                                <option value="{{ $match->home_club_id }}" @selected((int) $event->club_id === (int) $match->home_club_id)>{{ $match->homeClub->translate('name', 'ar') }} (مضيف)</option>
+                                            @endif
+                                            @if ($match->awayClub)
+                                                <option value="{{ $match->away_club_id }}" @selected((int) $event->club_id === (int) $match->away_club_id)>{{ $match->awayClub->translate('name', 'ar') }} (ضيف)</option>
+                                            @endif
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">اسم اللاعب</label>
+                                        @php
+                                            $allPlayerOptions = ($homeCommentaryPlayers ?? []) + ($awayCommentaryPlayers ?? []);
+                                        @endphp
+                                        <select name="player_name" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                            <option value="">— اختر اللاعب —</option>
+                                            @if ($event->player_name && ! array_key_exists($event->player_name, $allPlayerOptions))
+                                                <option value="{{ $event->player_name }}" selected>{{ $event->player_name }}</option>
+                                            @endif
+                                            @if (! empty($homeCommentaryPlayers) && $match->homeClub)
+                                                <optgroup label="{{ $match->homeClub->translate('name', 'ar') }}">
+                                                    @foreach ($homeCommentaryPlayers as $playerValue => $playerLabel)
+                                                        <option value="{{ $playerValue }}" @selected($event->player_name === $playerValue)>{{ $playerLabel }}</option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endif
+                                            @if (! empty($awayCommentaryPlayers) && $match->awayClub)
+                                                <optgroup label="{{ $match->awayClub->translate('name', 'ar') }}">
+                                                    @foreach ($awayCommentaryPlayers as $playerValue => $playerLabel)
+                                                        <option value="{{ $playerValue }}" @selected($event->player_name === $playerValue)>{{ $playerLabel }}</option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endif
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div data-edit-assist-wrapper class="{{ $event->event_type === 'goal' ? '' : 'hidden' }}">
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">صاحب التمريرة الحاسمة (Assist - اختياري)</label>
+                                    <select name="assist_player_name" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                        <option value="">— بدون تمريرة حاسمة —</option>
+                                        @if ($event->assist_player_name && ! array_key_exists($event->assist_player_name, $allPlayerOptions))
+                                            <option value="{{ $event->assist_player_name }}" selected>{{ $event->assist_player_name }}</option>
+                                        @endif
+                                        @if (! empty($homeCommentaryPlayers) && $match->homeClub)
+                                            <optgroup label="{{ $match->homeClub->translate('name', 'ar') }}">
+                                                @foreach ($homeCommentaryPlayers as $playerValue => $playerLabel)
+                                                    <option value="{{ $playerValue }}" @selected($event->assist_player_name === $playerValue)>{{ $playerLabel }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
+                                        @if (! empty($awayCommentaryPlayers) && $match->awayClub)
+                                            <optgroup label="{{ $match->awayClub->translate('name', 'ar') }}">
+                                                @foreach ($awayCommentaryPlayers as $playerValue => $playerLabel)
+                                                    <option value="{{ $playerValue }}" @selected($event->assist_player_name === $playerValue)>{{ $playerLabel }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
+                                    <textarea name="description" rows="2" required class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">{{ $event->description }}</textarea>
+                                </div>
+
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" data-cancel-edit-event class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">إلغاء</button>
+                                    <button type="submit" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800">حفظ التعديل</button>
+                                </div>
                             </form>
                         </div>
                     @endforeach
                 </div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        document.querySelectorAll('[data-event-row]').forEach((row) => {
+                            const form = row.querySelector('[data-edit-event-form]');
+                            const toggleBtn = row.querySelector('[data-toggle-edit-event]');
+                            const cancelBtn = row.querySelector('[data-cancel-edit-event]');
+                            const typeSel = row.querySelector('[data-edit-event-type]');
+                            const assistWrap = row.querySelector('[data-edit-assist-wrapper]');
+
+                            toggleBtn?.addEventListener('click', () => form?.classList.toggle('hidden'));
+                            cancelBtn?.addEventListener('click', () => form?.classList.add('hidden'));
+                            typeSel?.addEventListener('change', () => {
+                                const isGoal = typeSel.value === 'goal';
+                                assistWrap?.classList.toggle('hidden', !isGoal);
+                            });
+                        });
+                    });
+                </script>
             @endif
         </div>
     @endif

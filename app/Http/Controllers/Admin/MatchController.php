@@ -448,6 +448,117 @@ class MatchController extends Controller
         return back()->with('success', 'تمت إضافة الحدث والتعليق المباشر.');
     }
 
+    public function updateEvent(Request $request, LeagueMatch $match, MatchEvent $event): RedirectResponse
+    {
+        if ($event->league_match_id !== $match->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'event_type' => ['required', Rule::in(array_keys(MatchEvent::EVENT_TYPES))],
+            'minute' => ['required', 'integer', 'min:1', 'max:130'],
+            'added_minute' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'club_id' => ['nullable', 'exists:clubs,id'],
+            'player_name' => ['nullable', 'string', 'max:120'],
+            'assist_player_name' => ['nullable', 'string', 'max:120'],
+            'description' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $newType = $validated['event_type'];
+        $newMinute = (int) $validated['minute'];
+        $newAdded = isset($validated['added_minute']) && (int) $validated['added_minute'] > 0
+            ? (int) $validated['added_minute']
+            : null;
+        $newClubId = ! empty($validated['club_id']) ? (int) $validated['club_id'] : null;
+        $newPlayer = trim((string) ($validated['player_name'] ?? '')) ?: null;
+        $newAssist = $newType === 'goal'
+            ? (trim((string) ($validated['assist_player_name'] ?? '')) ?: null)
+            : null;
+
+        $oldType = $event->event_type;
+        $oldClubId = $event->club_id ? (int) $event->club_id : null;
+        $oldPlayer = trim((string) ($event->player_name ?? ''));
+        $oldMinute = (int) $event->minute;
+
+        $event->update([
+            'event_type' => $newType,
+            'minute' => $newMinute,
+            'added_minute' => $newAdded,
+            'club_id' => $newClubId,
+            'player_name' => $newPlayer,
+            'assist_player_name' => $newAssist,
+            'description' => $validated['description'],
+        ]);
+
+        $wasGoal = in_array($oldType, ['goal', 'penalty_goal'], true);
+        $isGoal = in_array($newType, ['goal', 'penalty_goal'], true);
+
+        if ($wasGoal || $isGoal) {
+            $teamForClub = fn (?int $cid): ?string => match ($cid) {
+                $match->home_club_id => 'home',
+                $match->away_club_id => 'away',
+                default => null,
+            };
+
+            $oldTeam = $teamForClub($oldClubId);
+            $newTeam = $teamForClub($newClubId);
+
+            // Adjust score if goal status or scoring club changed
+            if ($wasGoal && (! $isGoal || $oldClubId !== $newClubId)) {
+                if ($oldTeam === 'home') {
+                    $match->home_score = max(0, ($match->home_score ?? 0) - 1);
+                } elseif ($oldTeam === 'away') {
+                    $match->away_score = max(0, ($match->away_score ?? 0) - 1);
+                }
+            }
+            if ($isGoal && (! $wasGoal || $oldClubId !== $newClubId)) {
+                if ($newTeam === 'home') {
+                    $match->home_score = ($match->home_score ?? 0) + 1;
+                } elseif ($newTeam === 'away') {
+                    $match->away_score = ($match->away_score ?? 0) + 1;
+                }
+            }
+
+            // Sync matching entry in $match->scorers
+            $scorers = $match->scorers ?? [];
+            if ($wasGoal && $oldTeam !== null) {
+                for ($i = count($scorers) - 1; $i >= 0; $i--) {
+                    if (($scorers[$i]['team'] ?? null) !== $oldTeam || (int) ($scorers[$i]['minute'] ?? 0) !== $oldMinute) {
+                        continue;
+                    }
+                    $entryName = is_array($scorers[$i]['player'] ?? null)
+                        ? trim((string) ($scorers[$i]['player']['ar'] ?? $scorers[$i]['player']['en'] ?? ''))
+                        : trim((string) ($scorers[$i]['player'] ?? ''));
+                    if ($oldPlayer === '' || $entryName === $oldPlayer) {
+                        array_splice($scorers, $i, 1);
+                        break;
+                    }
+                }
+            }
+
+            if ($isGoal && $newTeam !== null && $newPlayer !== null) {
+                $entry = [
+                    'player' => ['ar' => $newPlayer],
+                    'minute' => $newMinute,
+                    'team' => $newTeam,
+                ];
+                if ($newAdded !== null) {
+                    $entry['added_minute'] = $newAdded;
+                }
+                if ($newAssist !== null) {
+                    $entry['assist'] = $newAssist;
+                }
+                $scorers[] = $entry;
+            }
+
+            usort($scorers, fn (array $a, array $b) => [$a['minute'], $a['added_minute'] ?? 0] <=> [$b['minute'], $b['added_minute'] ?? 0]);
+            $match->scorers = array_values($scorers);
+            $match->save();
+        }
+
+        return back()->with('success', 'تم تحديث الحدث والتعليق المباشر.');
+    }
+
     public function destroyEvent(LeagueMatch $match, MatchEvent $event): RedirectResponse
     {
         if ($event->league_match_id !== $match->id) {

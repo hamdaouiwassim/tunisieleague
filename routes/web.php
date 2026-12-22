@@ -51,6 +51,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::post('/matches/{match}/second-half', [AdminMatchController::class, 'secondHalf'])->name('matches.second-half');
         Route::post('/matches/{match}/finish', [AdminMatchController::class, 'finish'])->name('matches.finish');
         Route::post('/matches/{match}/events', [AdminMatchController::class, 'storeEvent'])->name('matches.events.store');
+        Route::put('/matches/{match}/events/{event}', [AdminMatchController::class, 'updateEvent'])->name('matches.events.update');
         Route::delete('/matches/{match}/events/{event}', [AdminMatchController::class, 'destroyEvent'])->name('matches.events.destroy');
         Route::post('/matches/{match}/motm/adopt', [AdminMatchController::class, 'adoptMotmWinner'])->name('matches.motm.adopt');
         Route::delete('/matches/{match}/motm/votes', [AdminMatchController::class, 'resetMotmVotes'])->name('matches.motm.reset');

@@ -676,6 +676,8 @@ class LeagueApiController extends Controller
             'id' => $article->id,
             'slug' => $article->slug,
             'category' => $article->category,
+            'competition' => $article->competition,
+            'competition_label' => $article->competitionLabel(),
             'title' => $article->translate('title', 'ar'),
             'excerpt' => $article->translate('excerpt', 'ar'),
             'author_name' => $article->author_name,

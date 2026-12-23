@@ -15,12 +15,27 @@ class Competition extends Model
         'continental' => 'مسابقة قارية',
     ];
 
+    public const FORMATS = [
+        'league' => 'دوري (نقاط)',
+        'groups' => 'نظام المجموعات',
+        'knockout' => 'خروج المغلوب (نظام المنتصر)',
+        'groups_knockout' => 'مجموعات + خروج المغلوب',
+    ];
+
     protected $fillable = [
         'key',
         'slug',
         'name',
         'short_name',
         'type',
+        'format',
+        'teams_count',
+        'groups_count',
+        'qualifiers_per_group',
+        'rounds_count',
+        'home_and_away',
+        'points_win',
+        'points_draw',
         'logo_path',
         'affects_standings',
         'is_active',
@@ -30,6 +45,13 @@ class Competition extends Model
     protected function casts(): array
     {
         return [
+            'teams_count' => 'integer',
+            'groups_count' => 'integer',
+            'qualifiers_per_group' => 'integer',
+            'rounds_count' => 'integer',
+            'home_and_away' => 'boolean',
+            'points_win' => 'integer',
+            'points_draw' => 'integer',
             'affects_standings' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
@@ -57,6 +79,11 @@ class Competition extends Model
     public function typeLabel(): string
     {
         return self::TYPES[$this->type] ?? $this->type;
+    }
+
+    public function formatLabel(): string
+    {
+        return self::FORMATS[$this->format ?? 'league'] ?? ($this->format ?? 'league');
     }
 
     public function logoUrl(): ?string
@@ -99,6 +126,13 @@ class Competition extends Model
                                 'short' => $row->short_name,
                                 'slug' => $row->slug,
                                 'type' => $row->type,
+                                'format' => $row->format ?? 'league',
+                                'format_label' => $row->formatLabel(),
+                                'teams_count' => $row->teams_count,
+                                'groups_count' => $row->groups_count,
+                                'qualifiers_per_group' => $row->qualifiers_per_group,
+                                'rounds_count' => $row->rounds_count,
+                                'home_and_away' => (bool) $row->home_and_away,
                                 'affects_standings' => (bool) $row->affects_standings,
                                 'is_active' => (bool) $row->is_active,
                             ];

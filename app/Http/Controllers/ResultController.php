@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ClubMember;
 use App\Models\LeagueMatch;
 use App\Models\MatchMotmVote;
+use App\Models\NewsArticle;
 use App\Services\StandingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -79,6 +80,17 @@ class ResultController extends Controller
         $thisWeekMatches = $isFiltered ? collect() : LeagueMatch::thisWeekMatches();
         $lastRound = $isFiltered ? null : LeagueMatch::lastFinishedRound();
         $lastRoundMatches = $isFiltered ? collect() : LeagueMatch::lastRoundMatches($lastRound);
+        $competitionNews = $competition !== null
+            ? NewsArticle::query()
+                ->published()
+                ->where(function ($q) use ($competition) {
+                    $q->where('competition', $competition)
+                        ->orWhereHas('leagueMatch', fn ($mq) => $mq->where('competition', $competition));
+                })
+                ->latest('published_at')
+                ->limit(6)
+                ->get()
+            : collect();
 
         return view('results.index', compact(
             'matches',
@@ -92,7 +104,8 @@ class ResultController extends Controller
             'currentRoundMatches',
             'thisWeekMatches',
             'lastRound',
-            'lastRoundMatches'
+            'lastRoundMatches',
+            'competitionNews'
         ));
     }
 

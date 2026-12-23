@@ -36,6 +36,10 @@ class CompetitionController extends Controller
         return view('admin.competitions.form', [
             'competition' => new Competition([
                 'type' => 'league',
+                'format' => 'league',
+                'home_and_away' => true,
+                'points_win' => 3,
+                'points_draw' => 1,
                 'affects_standings' => false,
                 'is_active' => true,
                 'sort_order' => (int) Competition::query()->max('sort_order') + 1,
@@ -167,11 +171,21 @@ class CompetitionController extends Controller
                 Rule::unique('competitions', 'slug')->ignore($competition?->id),
             ],
             'type' => ['required', Rule::in(array_keys(Competition::TYPES))],
+            'format' => ['required', Rule::in(array_keys(Competition::FORMATS))],
+            'teams_count' => ['nullable', 'integer', 'min:2', 'max:256'],
+            'groups_count' => ['nullable', 'integer', 'min:1', 'max:32'],
+            'qualifiers_per_group' => ['nullable', 'integer', 'min:1', 'max:16'],
+            'rounds_count' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'points_win' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'points_draw' => ['nullable', 'integer', 'min:0', 'max:5'],
+            'home_and_away' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'affects_standings' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
             'logo' => ['nullable', 'image', 'max:4096'],
         ]);
+
+        $usesGroups = in_array($validated['format'], ['groups', 'groups_knockout'], true);
 
         return [
             'name' => trim($validated['name']),
@@ -179,6 +193,14 @@ class CompetitionController extends Controller
             'key' => $validated['key'],
             'slug' => $validated['slug'],
             'type' => $validated['type'],
+            'format' => $validated['format'],
+            'teams_count' => isset($validated['teams_count']) ? (int) $validated['teams_count'] : null,
+            'groups_count' => $usesGroups && isset($validated['groups_count']) ? (int) $validated['groups_count'] : null,
+            'qualifiers_per_group' => $usesGroups && isset($validated['qualifiers_per_group']) ? (int) $validated['qualifiers_per_group'] : null,
+            'rounds_count' => isset($validated['rounds_count']) ? (int) $validated['rounds_count'] : null,
+            'home_and_away' => $request->boolean('home_and_away'),
+            'points_win' => (int) ($validated['points_win'] ?? 3),
+            'points_draw' => (int) ($validated['points_draw'] ?? 1),
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'affects_standings' => $request->boolean('affects_standings'),
             'is_active' => $request->boolean('is_active'),

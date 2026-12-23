@@ -19,6 +19,7 @@
                         <th class="px-4 py-3 text-center w-14">الترتيب</th>
                         <th class="px-4 py-3 text-start">البطولة / المسابقة</th>
                         <th class="px-4 py-3 text-center">النوع</th>
+                        <th class="px-4 py-3 text-start">نظام المسابقة</th>
                         <th class="px-4 py-3 text-center">الترتيب العام</th>
                         <th class="px-4 py-3 text-center">المباريات</th>
                         <th class="px-4 py-3 text-center">الحالة</th>
@@ -45,6 +46,21 @@
                             <td class="px-4 py-3 text-center">
                                 <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                                     {{ $competition->typeLabel() }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-700">
+                                <span class="block font-bold text-slate-900">{{ $competition->formatLabel() }}</span>
+                                <span class="text-[11px] text-slate-500">
+                                    @php
+                                        $details = array_filter([
+                                            $competition->teams_count ? "{$competition->teams_count} فريق" : null,
+                                            $competition->groups_count ? "{$competition->groups_count} مجموعات" : null,
+                                            $competition->qualifiers_per_group ? "يتأهل {$competition->qualifiers_per_group}" : null,
+                                            $competition->rounds_count ? "{$competition->rounds_count} جولة" : null,
+                                            $competition->home_and_away ? 'ذهاب وإياب' : 'مباراة واحدة',
+                                        ]);
+                                    @endphp
+                                    {{ implode(' • ', $details) }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-center">
@@ -80,7 +96,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">لا توجد بطولات أو مسابقات مضافة بعد.</td>
+                            <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">لا توجد بطولات أو مسابقات مضافة بعد.</td>
                         </tr>
                     @endforelse
                 </tbody>

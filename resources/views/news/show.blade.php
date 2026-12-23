@@ -104,6 +104,12 @@
                             <span>{{ $article->player->name }}</span>
                         </a>
                     @endif
+                    @if ($article->competitionLabel() && $article->competitionSlug())
+                        <a href="{{ route('competitions.show', ['competitionSlug' => $article->competitionSlug()]) }}"
+                            class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 font-bold text-amber-900 hover:bg-amber-200">
+                            <span>🏆 {{ $article->competitionLabel() }}</span>
+                        </a>
+                    @endif
                 </div>
                 <x-article-edit-link :article="$article" />
             </div>

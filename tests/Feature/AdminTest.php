@@ -1896,13 +1896,21 @@ class AdminTest extends TestCase
             ->assertSee('دوري أبطال أفريقيا')
             ->assertSee(route('admin.matches.create', ['competition' => 'caf_champions_league']), false);
 
-        // Create a new league/competition
+        // Create a new league/competition with groups + knockout format settings
         $this->post('/admin/competitions', [
             'name' => 'كأس السوبر التونسي',
             'short_name' => 'السوبر التونسي',
             'key' => 'tunisian_super_cup',
             'slug' => 'tunisian-super-cup',
             'type' => 'cup',
+            'format' => 'groups_knockout',
+            'teams_count' => 8,
+            'groups_count' => 2,
+            'qualifiers_per_group' => 2,
+            'rounds_count' => 5,
+            'points_win' => 3,
+            'points_draw' => 1,
+            'home_and_away' => '0',
             'sort_order' => 5,
             'affects_standings' => '0',
             'is_active' => '1',
@@ -1910,6 +1918,11 @@ class AdminTest extends TestCase
 
         $competition = \App\Models\Competition::where('key', 'tunisian_super_cup')->firstOrFail();
         $this->assertSame('كأس السوبر التونسي', $competition->name);
+        $this->assertSame('groups_knockout', $competition->format);
+        $this->assertSame(8, $competition->teams_count);
+        $this->assertSame(2, $competition->groups_count);
+        $this->assertSame(2, $competition->qualifiers_per_group);
+        $this->assertFalse($competition->home_and_away);
         $this->assertFalse($competition->affects_standings);
         $this->assertTrue($competition->is_active);
 
@@ -1921,7 +1934,10 @@ class AdminTest extends TestCase
 
         $this->get('/competitions/tunisian-super-cup')
             ->assertOk()
-            ->assertSee('كأس السوبر التونسي');
+            ->assertSee('كأس السوبر التونسي')
+            ->assertSee('مجموعات + خروج المغلوب')
+            ->assertSee('8 فريق')
+            ->assertSee('2 مجموعات');
 
         // Create a match using the new competition
         $clubs = Club::take(2)->get();
@@ -1941,17 +1957,24 @@ class AdminTest extends TestCase
             ->assertSessionHasErrors('competition');
         $this->assertDatabaseHas('competitions', ['id' => $competition->id]);
 
-        // Update competition key cascades to matches
+        // Update competition key cascades to matches and switching to knockout clears groups
         $this->put("/admin/competitions/{$competition->id}", [
             'name' => 'كأس السوبر التونسي الممتاز',
             'short_name' => 'السوبر الممتاز',
             'key' => 'super_cup_tn',
             'slug' => 'super-cup-tn',
             'type' => 'cup',
+            'format' => 'knockout',
+            'teams_count' => 4,
+            'groups_count' => 2,
             'sort_order' => 6,
             'affects_standings' => '0',
             'is_active' => '1',
         ])->assertRedirect('/admin/competitions');
+
+        $competition->refresh();
+        $this->assertSame('knockout', $competition->format);
+        $this->assertNull($competition->groups_count);
 
         $this->assertDatabaseHas('league_matches', ['competition' => 'super_cup_tn']);
         $this->assertDatabaseMissing('league_matches', ['competition' => 'tunisian_super_cup']);
@@ -2419,5 +2442,43 @@ class AdminTest extends TestCase
         $this->assertSame('لاعب جديد', $match->scorers[0]['player']['ar'] ?? null);
         $this->assertSame('ممرر جديد', $match->scorers[0]['assist'] ?? null);
         $this->assertSame(21, $match->scorers[0]['minute'] ?? null);
+    }
+
+    public function test_news_article_can_link_to_competition_and_appears_on_competition_page(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get('/admin/news/create')
+            ->assertOk()
+            ->assertSee('المسابقة المرتبطة (اختياري)');
+
+        $this->post('/admin/news', [
+            'category' => 'international',
+            'status' => 'published',
+            'competition' => 'caf_champions_league',
+            'author_name' => 'Admin',
+            'published_at' => now()->format('Y-m-d\TH:i'),
+            'title' => ['ar' => 'خبر قرعة دوري أبطال أفريقيا'],
+            'excerpt' => ['ar' => 'تفاصيل قرعة دوري أبطال أفريقيا للأندية التونسية.'],
+            'body' => ['ar' => '<p>محتوى خبر دوري الأبطال</p>'],
+        ])->assertRedirect('/admin/news');
+
+        $article = NewsArticle::where('competition', 'caf_champions_league')->firstOrFail();
+
+        $this->get(route('news.show', ['slug' => $article->slug]))
+            ->assertOk()
+            ->assertSee('🏆 دوري أبطال أفريقيا')
+            ->assertSee(route('competitions.show', ['competitionSlug' => 'caf-champions-league']), false);
+
+        $this->get(route('competitions.show', ['competitionSlug' => 'caf-champions-league']))
+            ->assertOk()
+            ->assertSee('أخبار دوري أبطال أفريقيا')
+            ->assertSee('خبر قرعة دوري أبطال أفريقيا');
+
+        $this->getJson('/api/v1/news/' . rawurlencode($article->slug))
+            ->assertOk()
+            ->assertJsonPath('article.competition', 'caf_champions_league')
+            ->assertJsonPath('article.competition_label', 'دوري أبطال أفريقيا');
     }
 }

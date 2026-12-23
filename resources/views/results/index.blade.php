@@ -20,6 +20,25 @@
         <div>
             <h1 class="text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ $compLabel ?? __('messages.results.title') }}</h1>
             <p class="mt-1 text-sm text-slate-600">{{ __('messages.results.subtitle') }}</p>
+            @if ($competition && isset($allCompetitions[$competition]))
+                @php
+                    $compInfo = $allCompetitions[$competition];
+                    $infoBadges = array_filter([
+                        $compInfo['format_label'] ?? null,
+                        ! empty($compInfo['teams_count']) ? $compInfo['teams_count'] . ' فريق' : null,
+                        ! empty($compInfo['groups_count']) ? $compInfo['groups_count'] . ' مجموعات' : null,
+                        ! empty($compInfo['qualifiers_per_group']) ? 'يتأهل ' . $compInfo['qualifiers_per_group'] . ' من كل مجموعة' : null,
+                        isset($compInfo['home_and_away']) ? ($compInfo['home_and_away'] ? 'ذهاب وإياب' : 'مباراة واحدة') : null,
+                    ]);
+                @endphp
+                @if (! empty($infoBadges))
+                    <div class="mt-2.5 flex flex-wrap gap-1.5">
+                        @foreach ($infoBadges as $badge)
+                            <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">{{ $badge }}</span>
+                        @endforeach
+                    </div>
+                @endif
+            @endif
         </div>
         <a href="{{ route('standings.index') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-800 shadow-xs transition hover:border-red-600 hover:text-red-700">
             {{ __('messages.home.standings_title') }}
@@ -129,5 +148,33 @@
                 :empty-message="__('messages.results.empty_last_round')"
             />
         </div>
+    @endif
+
+    @if (! empty($competitionNews) && $competitionNews->isNotEmpty())
+        <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 class="mb-4 text-lg font-extrabold text-slate-900">أخبار {{ $compLabel }}</h2>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($competitionNews as $article)
+                    <a href="{{ route('news.show', ['slug' => $article->slug]) }}"
+                        class="group flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 transition hover:border-red-200 hover:bg-red-50/30">
+                        @if ($article->thumbnailUrl())
+                            <img
+                                src="{{ $article->thumbnailUrl() }}"
+                                alt="{{ $article->translate('title') }}"
+                                loading="lazy"
+                                decoding="async"
+                                class="h-16 w-20 shrink-0 rounded-lg border border-slate-200 object-cover"
+                            >
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <h3 class="line-clamp-2 text-sm font-bold leading-snug text-slate-900 group-hover:text-red-700">
+                                {{ $article->translate('title') }}
+                            </h3>
+                            <p class="mt-1 text-xs text-slate-500">{{ $article->published_at->locale('ar')->translatedFormat('j F Y') }}</p>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </section>
     @endif
 @endsection

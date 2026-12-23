@@ -73,6 +73,17 @@
                 </select>
             </div>
             <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">المسابقة المرتبطة (اختياري)</label>
+                <select name="competition" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">— بدون مسابقة —</option>
+                    @foreach (\App\Models\LeagueMatch::competitionsMap() as $compKey => $compMeta)
+                        <option value="{{ $compKey }}" @selected(old('competition', $article->competition) === $compKey)>
+                            {{ $compMeta['label'] }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الكاتب *</label>
                 <input type="text" name="author_name" value="{{ old('author_name', $article->author_name ?? 'هيئة تحرير TunisieLeague') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>

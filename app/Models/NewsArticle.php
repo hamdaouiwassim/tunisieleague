@@ -25,6 +25,7 @@ class NewsArticle extends Model
         'club_id',
         'league_match_id',
         'club_member_id',
+        'competition',
         'thumbnail_path',
         'author_name',
         'is_featured',
@@ -119,6 +120,33 @@ class NewsArticle extends Model
     public function player(): BelongsTo
     {
         return $this->belongsTo(ClubMember::class, 'club_member_id');
+    }
+
+    public function competitionModel(): BelongsTo
+    {
+        return $this->belongsTo(Competition::class, 'competition', 'key');
+    }
+
+    public function competitionLabel(): ?string
+    {
+        if (! $this->competition) {
+            return null;
+        }
+
+        $catalog = LeagueMatch::competitionsMap();
+
+        return $catalog[$this->competition]['label'] ?? null;
+    }
+
+    public function competitionSlug(): ?string
+    {
+        if (! $this->competition) {
+            return null;
+        }
+
+        $catalog = LeagueMatch::competitionsMap();
+
+        return $catalog[$this->competition]['slug'] ?? null;
     }
 
     public function thumbnailUrl(): ?string

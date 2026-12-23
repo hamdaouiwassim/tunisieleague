@@ -196,6 +196,7 @@ class NewsController extends Controller
             'club_id' => ['nullable', 'exists:clubs,id'],
             'league_match_id' => ['nullable', 'exists:league_matches,id'],
             'club_member_id' => ['nullable', 'exists:club_members,id'],
+            'competition' => ['nullable', Rule::in(array_keys(LeagueMatch::competitionsMap()))],
             'thumbnail' => ['nullable', 'image', 'max:4096'],
             'remove_thumbnail' => ['nullable', 'boolean'],
             'author_name' => ['required', 'string', 'max:100'],

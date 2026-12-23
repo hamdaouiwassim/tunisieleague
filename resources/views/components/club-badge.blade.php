@@ -15,10 +15,13 @@
 @endphp
 
 @if ($logoUrl)
+    @php
+        $padClass = in_array($size, ['lg', 'xl'], true) ? 'p-1' : 'p-0.5';
+    @endphp
     <img
         src="{{ $logoUrl }}"
         alt="{{ $club->translate('name') }}"
-        class="{{ $sizeClass }} inline-block shrink-0 rounded-full bg-white object-cover shadow-xs ring-2 ring-white"
+        class="{{ $sizeClass }} {{ $padClass }} inline-block shrink-0 rounded-full bg-white object-contain shadow-xs ring-2 ring-slate-100"
     >
 @else
     <span

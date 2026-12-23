@@ -76,6 +76,13 @@ class Club extends Model
         return $this->members()->where('member_type', 'staff');
     }
 
+    public function coachChanges(): HasMany
+    {
+        return $this->hasMany(ClubCoachChange::class)
+            ->orderByDesc('changed_at')
+            ->orderByDesc('id');
+    }
+
     public function players(): HasMany
     {
         return $this->members()

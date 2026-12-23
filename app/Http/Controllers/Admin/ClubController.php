@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubCoachChange;
+use App\Models\ClubMember;
+use App\Models\SiteSetting;
 use App\Services\ImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,7 +76,62 @@ class ClubController extends Controller
 
     public function edit(Club $club): View
     {
-        return view('admin.clubs.form', compact('club'));
+        $club->load('coachChanges');
+        $currentCoach = $club->staff()->whereIn('role', ['مدرب أول', 'مدير فني'])->first();
+        $currentSeason = SiteSetting::currentSeason();
+
+        return view('admin.clubs.form', compact('club', 'currentCoach', 'currentSeason'));
+    }
+
+    public function storeCoachChange(Request $request, Club $club): RedirectResponse
+    {
+        $validated = $request->validate([
+            'season' => ['required', 'string', 'max:20'],
+            'outgoing_coach_name' => ['nullable', 'string', 'max:150'],
+            'incoming_coach_name' => ['required', 'string', 'max:150'],
+            'changed_at' => ['required', 'date'],
+            'reason' => ['nullable', 'string', 'max:255'],
+            'update_staff' => ['nullable', 'boolean'],
+        ]);
+
+        $club->coachChanges()->create([
+            'season' => trim($validated['season']),
+            'outgoing_coach_name' => trim((string) ($validated['outgoing_coach_name'] ?? '')) ?: null,
+            'incoming_coach_name' => trim($validated['incoming_coach_name']),
+            'changed_at' => $validated['changed_at'],
+            'reason' => trim((string) ($validated['reason'] ?? '')) ?: null,
+        ]);
+
+        if ($request->boolean('update_staff')) {
+            $existingCoach = $club->staff()->where('role', 'مدرب أول')->first()
+                ?? $club->staff()->where('role', 'مدير فني')->first();
+
+            if ($existingCoach) {
+                $existingCoach->update(['name' => trim($validated['incoming_coach_name'])]);
+            } else {
+                $club->members()->create([
+                    'member_type' => 'staff',
+                    'name' => trim($validated['incoming_coach_name']),
+                    'role' => 'مدرب أول',
+                    'sort_order' => 1,
+                ]);
+            }
+        }
+
+        return redirect()->to(route('admin.clubs.edit', $club) . '#coach-changes')
+            ->with('success', 'تم تسجيل تغيير المدرب بنجاح.');
+    }
+
+    public function destroyCoachChange(Club $club, ClubCoachChange $coachChange): RedirectResponse
+    {
+        if ($coachChange->club_id !== $club->id) {
+            abort(404);
+        }
+
+        $coachChange->delete();
+
+        return redirect()->to(route('admin.clubs.edit', $club) . '#coach-changes')
+            ->with('success', 'تم حذف سجل تغيير المدرب.');
     }
 
     public function update(Request $request, Club $club): RedirectResponse

@@ -28,7 +28,7 @@ class ClubController extends Controller
         LeagueMatch::autoFinishElapsedMatches();
 
         $club = Club::query()
-            ->with(['staff', 'players'])
+            ->with(['staff', 'players', 'coachChanges'])
             ->where('slug', $slug)
             ->first();
 

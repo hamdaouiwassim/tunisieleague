@@ -24,6 +24,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
   final _favs = FavoritesService.instance;
   Club? _club;
   List<ClubMemberItem> _players = [];
+  List<Map<String, dynamic>> _coachChanges = [];
   List<LeagueMatch> _matches = [];
   bool _hasMoreMatches = false;
   int _nextPage = 2;
@@ -49,6 +50,9 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
         _club = Club.fromJson(clubRaw);
         _players = (clubRaw['players'] as List<dynamic>? ?? [])
             .map((e) => ClubMemberItem.fromJson(e as Map<String, dynamic>))
+            .toList();
+        _coachChanges = (clubRaw['coach_changes'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
             .toList();
         _matches = (data['matches'] as List<dynamic>? ?? [])
             .map((e) => LeagueMatch.fromJson(e as Map<String, dynamic>))
@@ -137,6 +141,43 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                         ],
                       ),
                     ),
+                    if (_coachChanges.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      const Text('تغييرات المدربين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 10),
+                      ..._coachChanges.map((c) => Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('${c['season'] ?? ''}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.red700)),
+                                    Text('${c['changed_label'] ?? c['changed_at'] ?? ''}', style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  (c['outgoing_coach_name'] ?? '').toString().isNotEmpty
+                                      ? '${c['outgoing_coach_name']} ← ${c['incoming_coach_name']}'
+                                      : '${c['incoming_coach_name'] ?? ''}',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                                ),
+                                if ((c['reason'] ?? '').toString().isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text('${c['reason']}', style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+                                ],
+                              ],
+                            ),
+                          )),
+                    ],
                     if (_players.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       const Text('قائمة اللاعبين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),

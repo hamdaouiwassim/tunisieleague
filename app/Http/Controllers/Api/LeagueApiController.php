@@ -393,12 +393,12 @@ class LeagueApiController extends Controller
         LeagueMatch::autoFinishElapsedMatches();
 
         $club = Club::query()
-            ->with(['staff', 'players'])
+            ->with(['staff', 'players', 'coachChanges'])
             ->where('slug', $slug)
             ->first();
 
         if (! $club && ctype_digit($slug)) {
-            $club = Club::query()->with(['staff', 'players'])->where('id', (int) $slug)->first();
+            $club = Club::query()->with(['staff', 'players', 'coachChanges'])->where('id', (int) $slug)->first();
         }
 
         abort_if(! $club, 404);
@@ -451,6 +451,15 @@ class LeagueApiController extends Controller
                     'squad_number' => $m->squad_number,
                     'nationality' => $m->nationality,
                     'photo_url' => $m->photoUrl(),
+                ])->values(),
+                'coach_changes' => $club->coachChanges->map(fn (\App\Models\ClubCoachChange $c) => [
+                    'id' => $c->id,
+                    'season' => $c->season,
+                    'outgoing_coach_name' => $c->outgoing_coach_name,
+                    'incoming_coach_name' => $c->incoming_coach_name,
+                    'changed_at' => $c->changed_at?->format('Y-m-d'),
+                    'changed_label' => $c->changed_at?->locale('ar')->translatedFormat('j F Y'),
+                    'reason' => $c->reason,
                 ])->values(),
             ]),
             'matches' => $matches->getCollection()->map(fn (LeagueMatch $m) => $this->serializeMatch($m))->values(),

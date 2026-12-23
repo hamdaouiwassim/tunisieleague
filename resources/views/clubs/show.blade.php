@@ -92,6 +92,32 @@
                     <p class="text-xs text-slate-500">{{ __('messages.clubs.no_staff') }}</p>
                 @endforelse
             </div>
+
+            @if ($club->coachChanges->isNotEmpty())
+                <div class="mt-6 border-t border-slate-100 pt-5">
+                    <h3 class="mb-3 text-sm font-extrabold text-slate-900">تغييرات المدربين في الموسم</h3>
+                    <div class="space-y-2.5">
+                        @foreach ($club->coachChanges as $change)
+                            <div class="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3 text-xs">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                    <span class="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-900" dir="ltr">{{ $change->season }}</span>
+                                    <span class="text-[11px] font-semibold text-slate-500">{{ $change->changed_at->locale('ar')->translatedFormat('j F Y') }}</span>
+                                </div>
+                                <p class="font-bold text-slate-900">
+                                    @if ($change->outgoing_coach_name)
+                                        <span class="text-slate-500 line-through">{{ $change->outgoing_coach_name }}</span>
+                                        <span class="mx-1 text-red-700">←</span>
+                                    @endif
+                                    <span>{{ $change->incoming_coach_name }}</span>
+                                </p>
+                                @if ($change->reason)
+                                    <p class="mt-1 text-[11px] text-slate-600">{{ $change->reason }}</p>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </section>
 
         <!-- Squad Members -->

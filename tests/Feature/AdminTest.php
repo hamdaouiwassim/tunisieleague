@@ -2811,4 +2811,66 @@ class AdminTest extends TestCase
             ->assertSee('خروج: مهاجم 1 | دخول: بديل 3')
             ->assertSee('مهاجم 4');
     }
+
+    public function test_admin_can_record_club_coach_replacement_with_date_and_season(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $club = Club::firstOrFail();
+        ClubMember::create([
+            'club_id' => $club->id,
+            'member_type' => 'staff',
+            'name' => 'المدرب القديم',
+            'role' => 'مدرب أول',
+            'sort_order' => 1,
+        ]);
+
+        $season = \App\Models\SiteSetting::currentSeason();
+
+        $this->get('/admin/clubs')
+            ->assertOk()
+            ->assertSee('تغيير المدرب');
+
+        $this->post(route('admin.clubs.coach-changes.store', $club), [
+            'season' => $season,
+            'outgoing_coach_name' => 'المدرب القديم',
+            'incoming_coach_name' => 'المدرب الجديد',
+            'changed_at' => '2026-12-23',
+            'reason' => 'فك ارتباط بالتراضي',
+            'update_staff' => '1',
+        ])->assertRedirect(route('admin.clubs.edit', $club) . '#coach-changes');
+
+        $change = \App\Models\ClubCoachChange::where('club_id', $club->id)->firstOrFail();
+        $this->assertSame('المدرب القديم', $change->outgoing_coach_name);
+        $this->assertSame('المدرب الجديد', $change->incoming_coach_name);
+        $this->assertSame('2026-12-23', $change->changed_at->format('Y-m-d'));
+
+        // Staff head coach was automatically updated
+        $this->assertDatabaseHas('club_members', [
+            'club_id' => $club->id,
+            'member_type' => 'staff',
+            'role' => 'مدرب أول',
+            'name' => 'المدرب الجديد',
+        ]);
+
+        // Visible on public club page & API
+        $this->get(route('clubs.show', ['slug' => $club->slug]))
+            ->assertOk()
+            ->assertSee('تغييرات المدربين في الموسم')
+            ->assertSee('المدرب القديم')
+            ->assertSee('المدرب الجديد')
+            ->assertSee('فك ارتباط بالتراضي');
+
+        $this->getJson("/api/v1/clubs/{$club->slug}")
+            ->assertOk()
+            ->assertJsonPath('club.coach_changes.0.incoming_coach_name', 'المدرب الجديد')
+            ->assertJsonPath('club.coach_changes.0.outgoing_coach_name', 'المدرب القديم')
+            ->assertJsonPath('club.coach_changes.0.changed_at', '2026-12-23');
+
+        // Delete coach change record
+        $this->delete(route('admin.clubs.coach-changes.destroy', [$club, $change]))
+            ->assertRedirect(route('admin.clubs.edit', $club) . '#coach-changes');
+        $this->assertDatabaseMissing('club_coach_changes', ['id' => $change->id]);
+    }
 }

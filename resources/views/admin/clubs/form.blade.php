@@ -90,4 +90,89 @@
             <a href="{{ route('admin.clubs.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
         </div>
     </form>
+
+    @if ($isEdit)
+        <section id="coach-changes" class="mt-6 max-w-4xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">تغييرات المدرب في الموسم</h2>
+                <p class="mt-1 text-xs text-slate-500">توثيق استبدال المدرب بالتاريخ والموسم مع إمكانية تحديث المدرب الأول في الطاقم تلقائياً.</p>
+            </div>
+
+            <form method="POST" action="{{ route('admin.clubs.coach-changes.store', $club) }}" class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                @csrf
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <label for="coach-season" class="block text-xs font-semibold text-slate-700 mb-1">الموسم *</label>
+                        <input id="coach-season" type="text" name="season" value="{{ old('season', $currentSeason ?? \App\Models\SiteSetting::currentSeason()) }}" required dir="ltr" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-start">
+                    </div>
+                    <div>
+                        <label for="coach-changed-at" class="block text-xs font-semibold text-slate-700 mb-1">تاريخ التغيير *</label>
+                        <input id="coach-changed-at" type="date" name="changed_at" value="{{ old('changed_at', now()->format('Y-m-d')) }}" required dir="ltr" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label for="coach-outgoing" class="block text-xs font-semibold text-slate-700 mb-1">المدرب المغادر</label>
+                        <input id="coach-outgoing" type="text" name="outgoing_coach_name" value="{{ old('outgoing_coach_name', $currentCoach?->name ?? '') }}" placeholder="اسم المدرب السابق" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label for="coach-incoming" class="block text-xs font-semibold text-slate-700 mb-1">المدرب الجديد *</label>
+                        <input id="coach-incoming" type="text" name="incoming_coach_name" value="{{ old('incoming_coach_name') }}" required placeholder="اسم المدرب الجديد" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-center">
+                    <div>
+                        <label for="coach-reason" class="block text-xs font-semibold text-slate-700 mb-1">السبب / ملاحظة (اختياري)</label>
+                        <input id="coach-reason" type="text" name="reason" value="{{ old('reason') }}" placeholder="مثال: إقالة، استقالة، فك ارتباط بالتراضي" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <label class="inline-flex items-center gap-2 pt-4 text-xs font-semibold text-slate-700">
+                        <input type="checkbox" name="update_staff" value="1" checked class="rounded border-slate-300 text-red-600">
+                        <span>تحديث المدرب الأول في الطاقم تلقائياً</span>
+                    </label>
+                </div>
+
+                <div class="text-end">
+                    <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
+                        + تسجيل تغيير المدرب
+                    </button>
+                </div>
+            </form>
+
+            @if ($club->coachChanges->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead class="border-b border-slate-200 bg-slate-50 text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2 text-start">الموسم</th>
+                                <th class="px-3 py-2 text-start">التاريخ</th>
+                                <th class="px-3 py-2 text-start">المدرب المغادر</th>
+                                <th class="px-3 py-2 text-start">المدرب الجديد</th>
+                                <th class="px-3 py-2 text-start">السبب</th>
+                                <th class="px-3 py-2 text-end">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($club->coachChanges as $change)
+                                <tr>
+                                    <td class="px-3 py-2 font-mono font-bold text-slate-700" dir="ltr">{{ $change->season }}</td>
+                                    <td class="px-3 py-2 text-slate-600" dir="ltr">{{ $change->changed_at->format('Y-m-d') }}</td>
+                                    <td class="px-3 py-2 text-slate-600">{{ $change->outgoing_coach_name ?: '—' }}</td>
+                                    <td class="px-3 py-2 font-bold text-slate-900">{{ $change->incoming_coach_name }}</td>
+                                    <td class="px-3 py-2 text-slate-500">{{ $change->reason ?: '—' }}</td>
+                                    <td class="px-3 py-2 text-end">
+                                        <form method="POST" action="{{ route('admin.clubs.coach-changes.destroy', [$club, $change]) }}" onsubmit="return confirm('حذف هذا السجل؟')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="rounded border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50">حذف</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="text-xs text-slate-500">لا توجد تغييرات مدربين مسجلة لهذا النادي بعد.</p>
+            @endif
+        </section>
+    @endif
 @endsection

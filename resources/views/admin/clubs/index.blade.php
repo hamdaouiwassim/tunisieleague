@@ -85,6 +85,7 @@
                             <td class="px-4 py-3 text-end">
                                 <div class="inline-flex items-center gap-2">
                                     <a href="{{ route('admin.members.index', ['club_id' => $club->id]) }}" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">الطاقم واللاعبون</a>
+                                    <a href="{{ route('admin.clubs.edit', $club) }}#coach-changes" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100">تغيير المدرب</a>
                                     <a href="{{ route('admin.clubs.edit', $club) }}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">تعديل</a>
                                     <form method="POST" action="{{ route('admin.clubs.destroy', $club) }}" onsubmit="return confirm('هل أنت متأكد من حذف هذا النادي؟')">
                                         @csrf

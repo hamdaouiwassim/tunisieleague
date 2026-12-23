@@ -113,6 +113,7 @@ class LeagueMatch {
   final String? matchPhase;
   final int? currentMinute;
   final DateTime? periodStartedAt;
+  final int firstHalfAddedTime;
   final int addedTime;
   final bool autoFinish;
   final Duration serverOffset;
@@ -136,6 +137,7 @@ class LeagueMatch {
     this.matchPhase,
     this.currentMinute,
     this.periodStartedAt,
+    this.firstHalfAddedTime = 0,
     this.addedTime = 0,
     this.autoFinish = false,
     this.serverOffset = Duration.zero,
@@ -172,6 +174,7 @@ class LeagueMatch {
       matchPhase: json['match_phase'],
       currentMinute: json['current_minute'],
       periodStartedAt: parsedStartedAt,
+      firstHalfAddedTime: (json['first_half_added_time'] as num?)?.toInt() ?? 0,
       addedTime: (json['added_time'] as num?)?.toInt() ?? 0,
       autoFinish: json['auto_finish'] == true,
       serverOffset: offset,
@@ -203,9 +206,12 @@ class LeagueMatch {
         return 'انتهت';
       }
 
-      final minuteDisplay = (matchPhase == 'second_half' && minute > 90 && addedTime > 0)
-          ? "90+${minute - 90}'"
-          : "$minute'";
+      String minuteDisplay = "$minute'";
+      if (matchPhase != 'second_half' && minute > 45 && firstHalfAddedTime > 0) {
+        minuteDisplay = "45+${minute - 45}'";
+      } else if (matchPhase == 'second_half' && minute > 90 && addedTime > 0) {
+        minuteDisplay = "90+${minute - 90}'";
+      }
 
       if (showSeconds) {
         return "$minuteDisplay (${(minute - 1).toString().padLeft(2, '0')}:$sec)";

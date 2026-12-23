@@ -24,6 +24,7 @@
                     data-phase="{{ $match->match_phase }}"
                     data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
                     data-server-now="{{ now()->toIso8601String() }}"
+                    data-first-half-added-time="{{ $match->first_half_added_time ?? 0 }}"
                     data-added-time="{{ $match->added_time ?? 0 }}"
                     data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                 >

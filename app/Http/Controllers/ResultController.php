@@ -229,6 +229,7 @@ class ResultController extends Controller
             'status' => $match->status,
             'match_phase' => $match->match_phase,
             'period_started_at' => $match->period_started_at?->toIso8601String(),
+            'first_half_added_time' => $match->first_half_added_time ?? 0,
             'added_time' => $match->added_time ?? 0,
             'auto_finish' => (bool) $match->auto_finish,
             'current_minute' => $match->currentMinute(),

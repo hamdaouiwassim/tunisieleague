@@ -16,6 +16,7 @@
                         <span class="h-2 w-2 animate-pulse rounded-full bg-red-600"></span>
                         <span data-live-clock data-phase="{{ $match->match_phase }}"
                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                            data-first-half-added-time="{{ $match->first_half_added_time ?? 0 }}"
                             data-added-time="{{ $match->added_time ?? 0 }}"
                             data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}" data-show-seconds="true">
                             {{ $match->match_phase === 'halftime' ? "استراحة (45')" : $match->currentMinute() . "'" }}
@@ -238,9 +239,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
-                    <textarea id="event-description-input" rows="2" name="description" required
-                        placeholder="اكتب التعليق المباشر أو تفاصيل الحدث..."
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث (اختياري)</label>
+                    <textarea id="event-description-input" rows="2" name="description"
+                        placeholder="اكتب التعليق المباشر أو تفاصيل الحدث (اختياري)..."
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"></textarea>
                 </div>
 
@@ -370,7 +371,9 @@
                                                 <span class="text-emerald-700">• تمريرة حاسمة: {{ $event->assist_player_name }}</span>
                                             @endif
                                         </p>
-                                        <p class="mt-0.5 text-slate-700">{{ $event->description }}</p>
+                                        @if (filled($event->description))
+                                            <p class="mt-0.5 text-slate-700">{{ $event->description }}</p>
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1.5">
@@ -474,8 +477,8 @@
                                 </div>
 
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث *</label>
-                                    <textarea name="description" rows="2" required class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">{{ $event->description }}</textarea>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">التعليق / تفاصيل الحدث (اختياري)</label>
+                                    <textarea name="description" rows="2" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">{{ $event->description }}</textarea>
                                 </div>
 
                                 <div class="flex items-center justify-end gap-2">
@@ -595,7 +598,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الدقيقة (للمباشر)</label>
                 <input type="number" name="minute"
@@ -603,7 +606,12 @@
                     min="1" max="130" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">الوقت بدل الضائع (دقائق)</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">بدل الضائع — الشوط الأول (دقائق)</label>
+                <input type="number" name="first_half_added_time" value="{{ old('first_half_added_time', $match->first_half_added_time ?? 0) }}" min="0"
+                    max="30" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">بدل الضائع — الشوط الثاني (دقائق)</label>
                 <input type="number" name="added_time" value="{{ old('added_time', $match->added_time ?? 0) }}" min="0"
                     max="30" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>

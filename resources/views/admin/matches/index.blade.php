@@ -128,6 +128,7 @@
                                             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600"></span>
                                             <span data-live-clock data-phase="{{ $match->match_phase }}"
                                                 data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
+                                                data-first-half-added-time="{{ $match->first_half_added_time ?? 0 }}"
                                                 data-added-time="{{ $match->added_time ?? 0 }}"
                                                 data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                                                 data-show-seconds="true">

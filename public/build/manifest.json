@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-CGO67Pm6.css",
+    "file": "assets/app-B5EVagp7.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -63,7 +63,7 @@
     "src": "resources/fonts/cairo/cairo-12.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-O_1T98FR.js",
+    "file": "assets/app-WntUDZPG.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

@@ -643,7 +643,7 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${e['player_name'] ?? e['label'] ?? ''}',
+                          '${e['label'] ?? ''}${(e['player_name'] ?? '').toString().isNotEmpty ? ' • ${e['player_name']}' : ''}',
                           textAlign: isAway ? TextAlign.end : TextAlign.start,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                         ),

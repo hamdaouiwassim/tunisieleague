@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const phase = el.getAttribute('data-phase') || '';
                 const startedAt = el.getAttribute('data-started-at');
                 const showSeconds = el.getAttribute('data-show-seconds') === 'true';
+                const firstHalfAddedTime = parseInt(el.getAttribute('data-first-half-added-time') || '0', 10) || 0;
                 const addedTime = parseInt(el.getAttribute('data-added-time') || '0', 10) || 0;
                 const autoFinish = el.getAttribute('data-auto-finish') === 'true';
 
@@ -186,9 +187,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                const minuteDisplay = (phase === 'second_half' && minute > 90 && addedTime > 0)
-                    ? `90+${minute - 90}'`
-                    : `${minute}'`;
+                let minuteDisplay = `${minute}'`;
+                if (phase === 'first_half' && minute > 45 && firstHalfAddedTime > 0) {
+                    minuteDisplay = `45+${minute - 45}'`;
+                } else if (phase === 'second_half' && minute > 90 && addedTime > 0) {
+                    minuteDisplay = `90+${minute - 90}'`;
+                }
 
                 el.textContent = showSeconds
                     ? `${minuteDisplay} (${String(minute - 1).padStart(2, '0')}:${sec})`

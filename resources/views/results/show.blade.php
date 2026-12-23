@@ -116,6 +116,7 @@
                             data-phase="{{ $match->match_phase }}"
                             data-started-at="{{ $match->period_started_at?->toIso8601String() }}"
                             data-server-now="{{ now()->toIso8601String() }}"
+                            data-first-half-added-time="{{ $match->first_half_added_time ?? 0 }}"
                             data-added-time="{{ $match->added_time ?? 0 }}"
                             data-auto-finish="{{ $match->auto_finish ? 'true' : 'false' }}"
                             data-show-seconds="true"
@@ -497,7 +498,9 @@
                                     <span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">{{ $goalScores[$event->id] }}</span>
                                 @endif
                             </p>
-                            <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ $event->description }}</p>
+                            @if (filled($event->description))
+                                <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ $event->description }}</p>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -532,6 +535,7 @@
                             clockEl.setAttribute('data-status', data.status || 'live');
                             clockEl.setAttribute('data-phase', data.match_phase || '');
                             clockEl.setAttribute('data-started-at', data.period_started_at || '');
+                            clockEl.setAttribute('data-first-half-added-time', String(data.first_half_added_time ?? 0));
                             clockEl.setAttribute('data-added-time', String(data.added_time ?? 0));
                             clockEl.setAttribute('data-auto-finish', data.auto_finish ? 'true' : 'false');
                             if (typeof window.__updateLiveClocks === 'function') {
@@ -565,7 +569,7 @@
                                                 ${ev.assist_player_name ? `<span class="text-slate-600">• تمريرة حاسمة: ${escapeHtml(ev.assist_player_name)}</span>` : ''}
                                                 ${ev.score_after ? `<span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">${escapeHtml(ev.score_after)}</span>` : ''}
                                             </p>
-                                            <p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>
+                                            ${ev.description ? `<p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>` : ''}
                                         </div>
                                     </div>
                                 </div>`;

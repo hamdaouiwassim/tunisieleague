@@ -71,6 +71,7 @@ class MatchController extends Controller
                 'season' => SiteSetting::currentSeason(),
                 'round' => $selectedCompetition === 'ligue_1' ? 15 : 1,
                 'status' => 'scheduled',
+                'first_half_added_time' => 0,
                 'added_time' => 0,
                 'auto_finish' => true,
                 'kickoff_at' => now()->addDays(3)->setTime(14, 30),
@@ -162,7 +163,7 @@ class MatchController extends Controller
         $onPitch = [];
         foreach ($starterIds as $id) {
             $m = $members->get($id);
-            if ($m && ! isset($subbedOutNames[$m->name])) {
+            if ($m) {
                 $onPitch[$m->name] = $format($m);
             }
         }
@@ -174,9 +175,7 @@ class MatchController extends Controller
                 continue;
             }
             if (isset($subbedInNames[$m->name])) {
-                if (! isset($subbedOutNames[$m->name])) {
-                    $onPitch[$m->name] = $format($m);
-                }
+                $onPitch[$m->name] = $format($m);
             } else {
                 $bench[$m->name] = $format($m);
             }
@@ -357,7 +356,7 @@ class MatchController extends Controller
             'assist_player_name' => ['nullable', 'string', 'max:120'],
             'player_out' => ['nullable', 'string', 'max:120'],
             'player_in' => ['nullable', 'string', 'max:120'],
-            'description' => ['required', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $rawMinute = isset($validated['minute']) ? trim((string) $validated['minute']) : '';
@@ -410,8 +409,34 @@ class MatchController extends Controller
             'club_id' => $validated['club_id'] ?? null,
             'player_name' => $playerName,
             'assist_player_name' => $assistPlayerName,
-            'description' => $validated['description'],
+            'description' => trim((string) ($validated['description'] ?? '')),
         ]);
+
+        // Auto-generate a red card commentary if a player receives a second yellow card
+        if ($eventType === 'yellow_card' && filled($playerName)) {
+            $yellowCount = $match->events()
+                ->where('event_type', 'yellow_card')
+                ->where('player_name', $playerName)
+                ->when(! empty($validated['club_id']), fn ($q) => $q->where('club_id', (int) $validated['club_id']))
+                ->count();
+
+            $hasRedCard = $match->events()
+                ->where('event_type', 'red_card')
+                ->where('player_name', $playerName)
+                ->when(! empty($validated['club_id']), fn ($q) => $q->where('club_id', (int) $validated['club_id']))
+                ->exists();
+
+            if ($yellowCount >= 2 && ! $hasRedCard) {
+                $match->events()->create([
+                    'event_type' => 'red_card',
+                    'minute' => $minute,
+                    'added_minute' => $addedMinute,
+                    'club_id' => $validated['club_id'] ?? null,
+                    'player_name' => $playerName,
+                    'description' => "بطاقة حمراء لـ {$playerName} بعد حصوله على الإنذار الثاني.",
+                ]);
+            }
+        }
 
         // Auto-increment score and scorers list when a goal (or penalty goal) is logged for home or away club
         if (in_array($eventType, ['goal', 'penalty_goal'], true) && ! empty($validated['club_id'])) {
@@ -492,7 +517,7 @@ class MatchController extends Controller
             'club_id' => ['nullable', 'exists:clubs,id'],
             'player_name' => ['nullable', 'string', 'max:120'],
             'assist_player_name' => ['nullable', 'string', 'max:120'],
-            'description' => ['required', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $newType = $validated['event_type'];
@@ -518,7 +543,7 @@ class MatchController extends Controller
             'club_id' => $newClubId,
             'player_name' => $newPlayer,
             'assist_player_name' => $newAssist,
-            'description' => $validated['description'],
+            'description' => trim((string) ($validated['description'] ?? '')),
         ]);
 
         $wasGoal = in_array($oldType, ['goal', 'penalty_goal'], true);
@@ -652,6 +677,7 @@ class MatchController extends Controller
             'away_score' => ['nullable', 'integer', 'min:0', 'max:30'],
             'status' => ['required', Rule::in(['scheduled', 'live', 'finished'])],
             'minute' => ['nullable', 'integer', 'min:1', 'max:130'],
+            'first_half_added_time' => ['nullable', 'integer', 'min:0', 'max:30'],
             'added_time' => ['nullable', 'integer', 'min:0', 'max:30'],
             'auto_finish' => ['nullable', 'boolean'],
             'kickoff_at' => ['required', 'date'],
@@ -689,6 +715,7 @@ class MatchController extends Controller
 
         $validated = $request->validate($rules);
         $validated['competition'] = $validated['competition'] ?? 'ligue_1';
+        $validated['first_half_added_time'] = (int) ($validated['first_half_added_time'] ?? 0);
         $validated['added_time'] = (int) ($validated['added_time'] ?? 0);
         $validated['auto_finish'] = $request->boolean('auto_finish');
 

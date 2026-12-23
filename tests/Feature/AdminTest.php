@@ -1390,12 +1390,12 @@ class AdminTest extends TestCase
             'description' => 'تبديل',
         ])->assertRedirect();
 
-        // After substitution: enteredSub is in #event-player-select; unusedSub & subbed-out starter are not
+        // After substitution: enteredSub and replaced starter are both in #event-player-select; unusedSub is not
         $resAfter = $this->get(route('admin.matches.edit', $match))->assertOk()->getContent();
         preg_match('/<select id="event-player-select".*?<\/select>/s', $resAfter, $selectAfter);
         $this->assertStringContainsString('بديل دخل', $selectAfter[0]);
+        $this->assertStringContainsString('أساسي أول', $selectAfter[0]);
         $this->assertStringNotContainsString('بديل لم يدخل', $selectAfter[0]);
-        $this->assertStringNotContainsString('أساسي أول', $selectAfter[0]);
     }
 
     public function test_admin_can_log_commentary_with_added_time_minutes(): void
@@ -2647,5 +2647,168 @@ class AdminTest extends TestCase
         $this->get('/admin/members?q=' . urlencode('ZZZ_NO_MATCH'))
             ->assertOk()
             ->assertSee('name="q"', false);
+    }
+
+    public function test_second_yellow_card_automatically_generates_red_card_commentary(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 11,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(60),
+        ]);
+
+        // First yellow card -> no red card yet
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'yellow_card',
+            'minute' => 22,
+            'club_id' => $home->id,
+            'player_name' => 'لاعب الإنذارات',
+            'description' => 'إنذار أول للتدخل القوي.',
+        ])->assertRedirect();
+
+        $this->assertSame(1, $match->events()->where('event_type', 'yellow_card')->count());
+        $this->assertSame(0, $match->events()->where('event_type', 'red_card')->count());
+
+        // Second yellow card -> red card commentary is automatically added
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'yellow_card',
+            'minute' => 68,
+            'club_id' => $home->id,
+            'player_name' => 'لاعب الإنذارات',
+            'description' => 'إنذار ثانٍ للاعب.',
+        ])->assertRedirect();
+
+        $this->assertSame(2, $match->events()->where('event_type', 'yellow_card')->count());
+        $redCard = $match->events()->where('event_type', 'red_card')->first();
+        $this->assertNotNull($redCard);
+        $this->assertSame(68, $redCard->minute);
+        $this->assertSame('لاعب الإنذارات', $redCard->player_name);
+        $this->assertStringContainsString('الإنذار الثاني', $redCard->description);
+    }
+
+    public function test_admin_can_set_first_and_second_half_extra_time(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $this->post('/admin/matches', [
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 12,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'minute' => 46,
+            'first_half_added_time' => 3,
+            'added_time' => 5,
+            'kickoff_at' => now()->subMinutes(47)->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        $match = LeagueMatch::where('round', 12)->latest('id')->firstOrFail();
+        $this->assertSame(3, $match->first_half_added_time);
+        $this->assertSame(5, $match->added_time);
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('data-first-half-added-time="3"', false)
+            ->assertSee('data-added-time="5"', false);
+
+        $this->getJson(route('matches.events', $match))
+            ->assertOk()
+            ->assertJsonPath('first_half_added_time', 3)
+            ->assertJsonPath('added_time', 5);
+
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.first_half_added_time', 3)
+            ->assertJsonPath('match.added_time', 5);
+    }
+
+    public function test_commentary_events_can_be_logged_and_updated_without_extra_description(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 13,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(50),
+        ]);
+
+        // Goal + assist with no description
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'goal',
+            'minute' => 14,
+            'club_id' => $home->id,
+            'player_name' => 'مهاجم 1',
+            'assist_player_name' => 'صانع 1',
+        ])->assertRedirect();
+
+        // Yellow card with no description
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'yellow_card',
+            'minute' => 25,
+            'club_id' => $away->id,
+            'player_name' => 'مدافع 2',
+        ])->assertRedirect();
+
+        // Substitution with no description
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'substitution',
+            'minute' => 60,
+            'club_id' => $home->id,
+            'player_out' => 'مهاجم 1',
+            'player_in' => 'بديل 3',
+        ])->assertRedirect();
+
+        // Missed penalty with no description
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'penalty',
+            'penalty_outcome' => 'missed',
+            'minute' => 75,
+            'club_id' => $away->id,
+            'player_name' => 'مهاجم 4',
+        ])->assertRedirect();
+
+        $this->assertSame(4, $match->events()->count());
+
+        $this->get(route('matches.show', $match))
+            ->assertOk()
+            ->assertSee('مهاجم 1')
+            ->assertSee('تمريرة حاسمة: صانع 1')
+            ->assertSee('مدافع 2')
+            ->assertSee('خروج: مهاجم 1 | دخول: بديل 3')
+            ->assertSee('مهاجم 4');
     }
 }

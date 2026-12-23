@@ -174,7 +174,7 @@ class NewsController extends Controller
         return LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
             ->orderByDesc('kickoff_at')
-            ->limit(100)
+            ->limit(300)
             ->get();
     }
 

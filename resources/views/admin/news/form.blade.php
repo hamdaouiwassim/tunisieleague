@@ -51,12 +51,25 @@
                 </select>
             </div>
             <div id="news-match-field" @class(['hidden' => $selectedCategory !== 'match_report'])>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">المباراة (فريقان)</label>
-                <select name="league_match_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label for="news-match-search" class="block text-xs font-semibold text-slate-700 mb-1">المباراة (فريقان)</label>
+                <input
+                    id="news-match-search"
+                    type="search"
+                    placeholder="ابحث باسم الفريق، الجولة، أو المسابقة..."
+                    autocomplete="off"
+                    class="mb-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 focus:border-red-600 focus:bg-white focus:outline-none"
+                >
+                <select id="news-match-select" name="league_match_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">— اختر المباراة —</option>
                     @foreach ($matches as $m)
-                        <option value="{{ $m->id }}" @selected(old('league_match_id', $article->league_match_id) == $m->id)>
-                            {{ $m->homeClub?->translate('name', 'ar') }} ضد {{ $m->awayClub?->translate('name', 'ar') }} — ج{{ $m->round }} ({{ $m->season }})
+                        @php
+                            $homeAr = $m->homeClub?->translate('name', 'ar') ?? '';
+                            $awayAr = $m->awayClub?->translate('name', 'ar') ?? '';
+                            $compLbl = $m->competitionLabel();
+                            $searchTokens = mb_strtolower(trim("{$homeAr} {$m->homeClub?->short_name} {$awayAr} {$m->awayClub?->short_name} ج{$m->round} {$m->season} {$compLbl}"));
+                        @endphp
+                        <option value="{{ $m->id }}" data-search="{{ $searchTokens }}" @selected(old('league_match_id', $article->league_match_id) == $m->id)>
+                            {{ $homeAr }} ضد {{ $awayAr }} — ج{{ $m->round }} ({{ $m->season }})@if (! $m->isLigue1()) • {{ $m->competitionShortLabel() }}@endif
                         </option>
                     @endforeach
                 </select>
@@ -189,6 +202,21 @@
 
             categorySelect.addEventListener('change', syncTargetFields);
             syncTargetFields();
+
+            const matchSearch = document.getElementById('news-match-search');
+            const matchSelect = document.getElementById('news-match-select');
+            if (matchSearch && matchSelect) {
+                matchSearch.addEventListener('input', () => {
+                    const query = matchSearch.value.trim().toLowerCase();
+                    Array.from(matchSelect.options).forEach((opt) => {
+                        if (!opt.value) return;
+                        const haystack = (opt.getAttribute('data-search') || opt.textContent || '').toLowerCase();
+                        const visible = query === '' || haystack.includes(query);
+                        opt.hidden = !visible;
+                        opt.disabled = !visible;
+                    });
+                });
+            }
         })();
     </script>
 @endsection

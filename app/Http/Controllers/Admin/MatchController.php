@@ -94,6 +94,7 @@ class MatchController extends Controller
         [$awayCommentaryPlayers, $awaySubInPlayers] = $this->getMatchCommentaryPlayerLists($match, $match->away_squad, $awayPlayers);
         $clubMembersByClub = $this->getClubMembersGrouped();
         $motmVotes = $match->motmVotesSummary();
+        $participatingMotmIds = $match->participatingPlayerIds();
 
         return view('admin.matches.form', compact(
             'match',
@@ -105,7 +106,8 @@ class MatchController extends Controller
             'homeSubInPlayers',
             'awaySubInPlayers',
             'clubMembersByClub',
-            'motmVotes'
+            'motmVotes',
+            'participatingMotmIds'
         ));
     }
 
@@ -223,7 +225,25 @@ class MatchController extends Controller
     {
         $data = $this->validateMatch($request, $match);
         $data = $this->syncLiveTiming($data, $match);
-        $match->update($data);
+
+        $match->fill($data);
+        $participatingIds = $match->participatingPlayerIds();
+        $motmName = trim((string) ($data['man_of_the_match'] ?? ''));
+        if ($motmName !== '' && $participatingIds !== []) {
+            $participatingNames = ClubMember::query()
+                ->whereIn('id', $participatingIds)
+                ->pluck('name')
+                ->map(fn ($n) => trim((string) $n))
+                ->all();
+
+            if (! in_array($motmName, $participatingNames, true)) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['man_of_the_match' => 'رجل المباراة يجب أن يكون من اللاعبين المشاركين في دقائق المباراة.']);
+            }
+        }
+
+        $match->save();
 
         if ($match->status === 'finished') {
             $match->syncScorersToLeaderboard();

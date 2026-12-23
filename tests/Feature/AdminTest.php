@@ -2481,4 +2481,123 @@ class AdminTest extends TestCase
             ->assertJsonPath('article.competition', 'caf_champions_league')
             ->assertJsonPath('article.competition_label', 'دوري أبطال أفريقيا');
     }
+
+    public function test_motm_candidates_and_selection_only_include_players_who_participated(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $starter = ClubMember::create([
+            'club_id' => $home->id,
+            'member_type' => 'player',
+            'name' => 'لاعب أساسي مشارك',
+            'role' => 'مهاجم',
+            'squad_number' => 9,
+            'sort_order' => 1,
+        ]);
+        $subUsed = ClubMember::create([
+            'club_id' => $home->id,
+            'member_type' => 'player',
+            'name' => 'بديل شارك في اللعب',
+            'role' => 'وسط ميدان',
+            'squad_number' => 14,
+            'sort_order' => 2,
+        ]);
+        $subUnused = ClubMember::create([
+            'club_id' => $home->id,
+            'member_type' => 'player',
+            'name' => 'بديل لم يشارك',
+            'role' => 'مدافع',
+            'squad_number' => 22,
+            'sort_order' => 3,
+        ]);
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 10,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 1,
+            'away_score' => 0,
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'minute' => 75,
+            'period_started_at' => now()->subMinutes(30),
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(80),
+            'home_squad' => [
+                'starters' => [$starter->id],
+                'substitutes' => [$subUsed->id, $subUnused->id],
+            ],
+            'away_squad' => ['starters' => [], 'substitutes' => []],
+        ]);
+
+        \App\Models\MatchEvent::create([
+            'league_match_id' => $match->id,
+            'club_id' => $home->id,
+            'minute' => 65,
+            'event_type' => 'substitution',
+            'player_name' => "خروج: {$starter->name} | دخول: {$subUsed->name}",
+            'description' => 'تبديل',
+        ]);
+
+        $summary = $match->motmVotesSummary();
+        $candidateIds = collect($summary['candidates'])->pluck('id')->all();
+        $this->assertContains($starter->id, $candidateIds);
+        $this->assertContains($subUsed->id, $candidateIds);
+        $this->assertNotContains($subUnused->id, $candidateIds);
+
+        // Public web vote rejects unused bench player, accepts subbed-in player
+        $this->post(route('matches.motm-vote', $match), ['club_member_id' => $subUnused->id])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->post(route('matches.motm-vote', $match), ['club_member_id' => $subUsed->id])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        // API vote rejects unused bench player with 422
+        $this->postJson("/api/v1/matches/{$match->slug}/motm-vote", [
+            'club_member_id' => $subUnused->id,
+            'device_id' => 'device-unused-test',
+        ])->assertStatus(422);
+
+        // Admin update rejects unused bench player, accepts starter
+        $this->put(route('admin.matches.update', $match), [
+            'competition' => 'ligue_1',
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 1,
+            'away_score' => 0,
+            'status' => 'finished',
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+            'home_squad' => $match->home_squad,
+            'man_of_the_match' => $subUnused->name,
+            'man_of_the_match_club_id' => $home->id,
+        ])->assertSessionHasErrors('man_of_the_match');
+
+        $this->put(route('admin.matches.update', $match), [
+            'competition' => 'ligue_1',
+            'season' => $match->season,
+            'round' => $match->round,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 1,
+            'away_score' => 0,
+            'status' => 'finished',
+            'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
+            'home_squad' => $match->home_squad,
+            'man_of_the_match' => $subUsed->name,
+            'man_of_the_match_club_id' => $home->id,
+        ])->assertRedirect('/admin/matches');
+
+        $this->assertSame($subUsed->name, $match->fresh()->man_of_the_match);
+    }
 }

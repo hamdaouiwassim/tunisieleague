@@ -631,6 +631,7 @@
             $homeClubIdForMotm = old('home_club_id', $match->home_club_id ?? $clubs->first()?->id);
             $awayClubIdForMotm = old('away_club_id', $match->away_club_id ?? $clubs->skip(1)->first()?->id);
             $motmCandidates = collect();
+            $participatingMotmIds = $participatingMotmIds ?? [];
             if ($motmClubId) {
                 $motmCandidates = collect($clubMembersByClub[$motmClubId] ?? [])->map(fn ($p) => array_merge($p, ['club_id' => $motmClubId]));
             } else {
@@ -640,6 +641,9 @@
                         collect($clubMembersByClub[$awayClubIdForMotm] ?? [])
                             ->map(fn ($p) => array_merge($p, ['club_id' => $awayClubIdForMotm]))
                     );
+            }
+            if (! empty($participatingMotmIds)) {
+                $motmCandidates = $motmCandidates->filter(fn ($p) => in_array((int) $p['id'], $participatingMotmIds, true))->values();
             }
         @endphp
         <div class="space-y-4 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
@@ -1152,6 +1156,7 @@
                 const motmClubSelect = document.getElementById('motm-club-select');
                 const homeSelect = document.getElementById('home-club-select');
                 const awaySelect = document.getElementById('away-club-select');
+                const participatingMotmIds = new Set(@json($participatingMotmIds ?? []));
                 if (!motmPlayerSelect || !motmClubSelect) return;
 
                 const renderMotmPlayers = (preserveCurrent = true) => {
@@ -1166,7 +1171,7 @@
                     const seen = new Set();
                     clubIds.forEach((cid) => {
                         (membersByClub[cid] || [])
-                            .filter((m) => (m.member_type || 'player') === 'player')
+                            .filter((m) => (m.member_type || 'player') === 'player' && (participatingMotmIds.size === 0 || participatingMotmIds.has(Number(m.id))))
                             .forEach((m) => {
                                 if (seen.has(m.name)) return;
                                 seen.add(m.name);

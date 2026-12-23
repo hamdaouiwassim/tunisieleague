@@ -286,11 +286,12 @@ class LeagueApiController extends Controller
         ]);
 
         $member = ClubMember::query()->findOrFail($validated['club_member_id']);
-        $squadIds = $match->squadMemberIds();
-        $belongsToMatch = in_array($member->club_id, [$match->home_club_id, $match->away_club_id], true)
-            || in_array($member->id, $squadIds, true);
+        $participatingIds = $match->participatingPlayerIds();
+        $belongsToMatch = $participatingIds !== []
+            ? in_array($member->id, $participatingIds, true)
+            : in_array($member->club_id, [$match->home_club_id, $match->away_club_id], true);
 
-        abort_if(! $belongsToMatch || $member->member_type !== 'player', 422, 'اللاعب غير مرتبط بهذه المباراة.');
+        abort_if(! $belongsToMatch || $member->member_type !== 'player', 422, 'رجل المباراة يجب أن يكون من اللاعبين المشاركين في دقائق المباراة.');
 
         $existingVote = MatchMotmVote::query()
             ->where('league_match_id', $match->id)

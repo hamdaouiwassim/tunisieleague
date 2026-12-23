@@ -268,13 +268,13 @@ class LeagueMatch extends Model
      */
     public function motmVotesSummary(?string $deviceId = null): array
     {
-        $squadIds = $this->squadMemberIds();
+        $participatingIds = $this->participatingPlayerIds();
         $candidatesQuery = ClubMember::query()
             ->with('club')
             ->where('member_type', 'player');
 
-        if ($squadIds !== []) {
-            $candidatesQuery->whereIn('id', $squadIds);
+        if ($participatingIds !== []) {
+            $candidatesQuery->whereIn('id', $participatingIds);
         } else {
             $candidatesQuery->whereIn('club_id', [$this->home_club_id, $this->away_club_id]);
         }
@@ -326,6 +326,80 @@ class LeagueMatch extends Model
             || ! empty($this->away_squad['starters'])
             || ! empty($this->away_squad['substitutes'])
             || ! empty($this->away_squad['captain_id']);
+    }
+
+    /**
+     * IDs of players who actually participated in match minutes (starters + subbed-in players).
+     * Returns empty array if no lineups have been set yet.
+     *
+     * @return array<int, int>
+     */
+    public function participatingPlayerIds(): array
+    {
+        $starterIds = collect([
+            $this->home_squad['starters'] ?? [],
+            $this->home_squad['captain_id'] ?? null,
+            $this->away_squad['starters'] ?? [],
+            $this->away_squad['captain_id'] ?? null,
+        ])
+            ->flatten()
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($starterIds === []) {
+            return [];
+        }
+
+        $subIds = collect([
+            $this->home_squad['substitutes'] ?? [],
+            $this->away_squad['substitutes'] ?? [],
+        ])
+            ->flatten()
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($subIds === []) {
+            return $starterIds;
+        }
+
+        $events = $this->relationLoaded('events') ? $this->events : $this->events()->get();
+        $activeNames = [];
+        foreach ($events as $event) {
+            if ($event->event_type === 'substitution') {
+                $raw = (string) ($event->player_name ?? '');
+                if (preg_match('/دخول:\s*([^|]+)/u', $raw, $m)) {
+                    $activeNames[trim($m[1])] = true;
+                }
+            } else {
+                $pName = trim((string) ($event->player_name ?? ''));
+                if ($pName !== '') {
+                    $activeNames[$pName] = true;
+                }
+                $aName = trim((string) ($event->assist_player_name ?? ''));
+                if ($aName !== '') {
+                    $activeNames[$aName] = true;
+                }
+            }
+        }
+
+        if ($activeNames === []) {
+            return $starterIds;
+        }
+
+        $subbedInIds = ClubMember::query()
+            ->whereIn('id', $subIds)
+            ->whereIn('name', array_keys($activeNames))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_values(array_unique(array_merge($starterIds, $subbedInIds)));
     }
 
     /**

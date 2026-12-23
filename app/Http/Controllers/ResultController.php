@@ -179,12 +179,13 @@ class ResultController extends Controller
         ]);
 
         $member = ClubMember::query()->findOrFail($validated['club_member_id']);
-        $squadIds = $match->squadMemberIds();
-        $belongsToMatch = in_array($member->club_id, [$match->home_club_id, $match->away_club_id], true)
-            || in_array($member->id, $squadIds, true);
+        $participatingIds = $match->participatingPlayerIds();
+        $belongsToMatch = $participatingIds !== []
+            ? in_array($member->id, $participatingIds, true)
+            : in_array($member->club_id, [$match->home_club_id, $match->away_club_id], true);
 
         if (! $belongsToMatch || $member->member_type !== 'player') {
-            return back()->with('error', 'اللاعب المختار غير مرتبط بهذه المباراة.');
+            return back()->with('error', 'رجل المباراة يجب أن يكون من اللاعبين المشاركين في دقائق المباراة.');
         }
 
         $voterKey = (string) ($request->cookie('tl_motm_voter') ?: $request->session()->get('motm_voter_key') ?: $request->session()->getId());

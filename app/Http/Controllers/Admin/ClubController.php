@@ -89,37 +89,54 @@ class ClubController extends Controller
             'season' => ['required', 'string', 'max:20'],
             'outgoing_coach_name' => ['nullable', 'string', 'max:150'],
             'incoming_coach_name' => ['required', 'string', 'max:150'],
+            'incoming_coach_nationality' => ['nullable', 'string', 'max:80'],
+            'incoming_coach_photo' => ['nullable', 'image', 'max:4096'],
             'changed_at' => ['required', 'date'],
             'reason' => ['nullable', 'string', 'max:255'],
             'update_staff' => ['nullable', 'boolean'],
         ]);
 
+        $incomingName = trim($validated['incoming_coach_name']);
+
         $club->coachChanges()->create([
             'season' => trim($validated['season']),
             'outgoing_coach_name' => trim((string) ($validated['outgoing_coach_name'] ?? '')) ?: null,
-            'incoming_coach_name' => trim($validated['incoming_coach_name']),
+            'incoming_coach_name' => $incomingName,
             'changed_at' => $validated['changed_at'],
             'reason' => trim((string) ($validated['reason'] ?? '')) ?: null,
         ]);
 
         if ($request->boolean('update_staff')) {
-            $existingCoach = $club->staff()->where('role', 'مدرب أول')->first()
-                ?? $club->staff()->where('role', 'مدير فني')->first();
+            // Archive previous head coach profile(s) without overwriting their record
+            $club->staff()
+                ->whereIn('role', ['مدرب أول', 'مدير فني'])
+                ->update(['member_type' => 'former_staff']);
 
-            if ($existingCoach) {
-                $existingCoach->update(['name' => trim($validated['incoming_coach_name'])]);
-            } else {
-                $club->members()->create([
-                    'member_type' => 'staff',
-                    'name' => trim($validated['incoming_coach_name']),
-                    'role' => 'مدرب أول',
-                    'sort_order' => 1,
-                ]);
+            $photoPath = null;
+            if ($request->hasFile('incoming_coach_photo')) {
+                $photoPath = $this->images->storeAsWebp(
+                    $request->file('incoming_coach_photo'),
+                    'members',
+                    quality: 75,
+                    maxWidth: 640,
+                    maxHeight: 640,
+                    maxBytes: 71680
+                );
             }
+
+            // Create a brand-new profile for the incoming coach and assign as head coach
+            $club->members()->create([
+                'member_type' => 'staff',
+                'name' => $incomingName,
+                'role' => 'مدرب أول',
+                'nationality' => trim((string) ($validated['incoming_coach_nationality'] ?? '')) ?: null,
+                'photo_path' => $photoPath,
+                'sort_order' => 1,
+            ]);
         }
 
         return redirect()->to(route('admin.clubs.edit', $club) . '#coach-changes')
-            ->with('success', 'تم تسجيل تغيير المدرب بنجاح.');
+            ->with('success', 'تم تسجيل تغيير المدرب وإنشاء ملف المدرب الجديد بنجاح.');
     }
 
     public function destroyCoachChange(Club $club, ClubCoachChange $coachChange): RedirectResponse

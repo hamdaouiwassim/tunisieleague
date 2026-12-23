@@ -98,7 +98,7 @@
                 <p class="mt-1 text-xs text-slate-500">توثيق استبدال المدرب بالتاريخ والموسم مع إمكانية تحديث المدرب الأول في الطاقم تلقائياً.</p>
             </div>
 
-            <form method="POST" action="{{ route('admin.clubs.coach-changes.store', $club) }}" class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <form method="POST" action="{{ route('admin.clubs.coach-changes.store', $club) }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 @csrf
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
@@ -119,18 +119,26 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-center">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-center">
+                    <div>
+                        <label for="coach-nationality" class="block text-xs font-semibold text-slate-700 mb-1">جنسية المدرب الجديد (اختياري)</label>
+                        <input id="coach-nationality" type="text" name="incoming_coach_nationality" value="{{ old('incoming_coach_nationality') }}" placeholder="مثال: تونسي" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label for="coach-photo" class="block text-xs font-semibold text-slate-700 mb-1">صورة المدرب الجديد (اختياري)</label>
+                        <input id="coach-photo" type="file" name="incoming_coach_photo" accept="image/*" class="block w-full text-xs text-slate-600 file:me-2 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800">
+                    </div>
                     <div>
                         <label for="coach-reason" class="block text-xs font-semibold text-slate-700 mb-1">السبب / ملاحظة (اختياري)</label>
                         <input id="coach-reason" type="text" name="reason" value="{{ old('reason') }}" placeholder="مثال: إقالة، استقالة، فك ارتباط بالتراضي" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                     </div>
-                    <label class="inline-flex items-center gap-2 pt-4 text-xs font-semibold text-slate-700">
-                        <input type="checkbox" name="update_staff" value="1" checked class="rounded border-slate-300 text-red-600">
-                        <span>تحديث المدرب الأول في الطاقم تلقائياً</span>
-                    </label>
                 </div>
 
-                <div class="text-end">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                        <input type="checkbox" name="update_staff" value="1" checked class="rounded border-slate-300 text-red-600">
+                        <span>إنشاء ملف جديد للمدرب وتعيينه مدرباً أولاً في الطاقم</span>
+                    </label>
                     <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
                         + تسجيل تغيير المدرب
                     </button>

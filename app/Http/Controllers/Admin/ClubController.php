@@ -19,20 +19,31 @@ class ClubController extends Controller
     }
     public function index(Request $request): View
     {
+        $q = trim($request->string('q')->toString());
         $type = $request->string('type')->toString();
         if (! in_array($type, ['domestic', 'foreign'], true)) {
             $type = '';
         }
 
         $clubs = Club::query()
-            ->when($type === 'domestic', fn ($q) => $q->where('is_foreign', false))
-            ->when($type === 'foreign', fn ($q) => $q->where('is_foreign', true))
+            ->when($type === 'domestic', fn ($query) => $query->where('is_foreign', false))
+            ->when($type === 'foreign', fn ($query) => $query->where('is_foreign', true))
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('name', 'like', $like)
+                        ->orWhere('short_name', 'like', $like)
+                        ->orWhere('slug', 'like', $like)
+                        ->orWhere('city', 'like', $like)
+                        ->orWhere('stadium', 'like', $like);
+                });
+            })
             ->orderBy('is_foreign')
             ->orderBy('short_name')
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.clubs.index', compact('clubs', 'type'));
+        return view('admin.clubs.index', compact('clubs', 'type', 'q'));
     }
 
     public function create(): View

@@ -30,6 +30,12 @@
         </div>
     </div>
 
+    <x-admin-search-bar
+        :action="route('admin.transfers.index')"
+        :value="$q ?? ''"
+        placeholder="ابحث باسم اللاعب أو النادي..."
+    />
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

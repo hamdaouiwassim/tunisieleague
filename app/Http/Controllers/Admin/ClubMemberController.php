@@ -19,6 +19,7 @@ class ClubMemberController extends Controller
     }
     public function index(Request $request): View
     {
+        $q = trim($request->string('q')->toString());
         $clubId = $request->integer('club_id') ?: null;
         $memberType = $request->string('member_type')->toString();
 
@@ -26,15 +27,26 @@ class ClubMemberController extends Controller
 
         $members = ClubMember::query()
             ->with('club')
-            ->when($clubId, fn ($q) => $q->where('club_id', $clubId))
-            ->when($memberType && $memberType !== 'all', fn ($q) => $q->where('member_type', $memberType))
+            ->when($clubId, fn ($query) => $query->where('club_id', $clubId))
+            ->when($memberType && $memberType !== 'all', fn ($query) => $query->where('member_type', $memberType))
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('name', 'like', $like)
+                        ->orWhere('name_en', 'like', $like)
+                        ->orWhere('role', 'like', $like)
+                        ->orWhere('role_en', 'like', $like)
+                        ->orWhere('nationality', 'like', $like)
+                        ->orWhereHas('club', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like));
+                });
+            })
             ->orderBy('club_id')
             ->orderBy('member_type')
             ->orderBy('sort_order')
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.members.index', compact('members', 'clubs', 'clubId', 'memberType'));
+        return view('admin.members.index', compact('members', 'clubs', 'clubId', 'memberType', 'q'));
     }
 
     public function create(Request $request): View

@@ -20,15 +20,27 @@ class CompetitionController extends Controller
     {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $q = trim($request->string('q')->toString());
+
         $competitions = Competition::query()
             ->withCount('matches')
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('name', 'like', $like)
+                        ->orWhere('short_name', 'like', $like)
+                        ->orWhere('key', 'like', $like)
+                        ->orWhere('slug', 'like', $like);
+                });
+            })
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('admin.competitions.index', compact('competitions'));
+        return view('admin.competitions.index', compact('competitions', 'q'));
     }
 
     public function create(): View

@@ -33,6 +33,17 @@
         <a href="{{ route('admin.clubs.index', ['type' => 'foreign']) }}" class="rounded-full px-4 py-1.5 text-xs font-bold {{ ($type ?? '') === 'foreign' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}">أندية أجنبية (للمسابقات)</a>
     </div>
 
+    <x-admin-search-bar
+        :action="route('admin.clubs.index')"
+        :value="$q ?? ''"
+        :clear-url="route('admin.clubs.index', array_filter(['type' => ($type ?? '') !== '' ? $type : null]))"
+        placeholder="ابحث باسم النادي، الرمز، المدينة، أو الملعب..."
+    >
+        @if (($type ?? '') !== '')
+            <input type="hidden" name="type" value="{{ $type }}">
+        @endif
+    </x-admin-search-bar>
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

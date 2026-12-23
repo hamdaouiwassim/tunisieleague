@@ -28,6 +28,8 @@ class MatchController extends Controller
             $selectedCompetition = '';
         }
 
+        $q = trim($request->string('q')->toString());
+
         $rounds = LeagueMatch::query()
             ->select('round')
             ->distinct()
@@ -36,13 +38,22 @@ class MatchController extends Controller
 
         $matches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
-            ->when($selectedRound !== null, fn ($q) => $q->where('round', $selectedRound))
-            ->when($selectedCompetition !== '', fn ($q) => $q->where('competition', $selectedCompetition))
+            ->when($selectedRound !== null, fn ($query) => $query->where('round', $selectedRound))
+            ->when($selectedCompetition !== '', fn ($query) => $query->where('competition', $selectedCompetition))
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('slug', 'like', $like)
+                        ->orWhere('season', 'like', $like)
+                        ->orWhereHas('homeClub', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like))
+                        ->orWhereHas('awayClub', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like));
+                });
+            })
             ->orderByDesc('kickoff_at')
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.matches.index', compact('matches', 'rounds', 'selectedRound', 'selectedCompetition'));
+        return view('admin.matches.index', compact('matches', 'rounds', 'selectedRound', 'selectedCompetition', 'q'));
     }
 
     public function create(Request $request): View

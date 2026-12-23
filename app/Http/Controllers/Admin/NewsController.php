@@ -20,14 +20,26 @@ class NewsController extends Controller
     public function __construct(private readonly ImageService $images)
     {
     }
-    public function index(): View
+    public function index(Request $request): View
     {
+        $q = trim($request->string('q')->toString());
+
         $articles = NewsArticle::query()
             ->with(['club', 'leagueMatch.homeClub', 'leagueMatch.awayClub'])
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('title', 'like', $like)
+                        ->orWhere('slug', 'like', $like)
+                        ->orWhere('author_name', 'like', $like)
+                        ->orWhereHas('club', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like));
+                });
+            })
             ->latest('published_at')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('admin.news.index', compact('articles'));
+        return view('admin.news.index', compact('articles', 'q'));
     }
 
     public function create(): View

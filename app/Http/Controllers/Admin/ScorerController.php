@@ -18,15 +18,26 @@ class ScorerController extends Controller
     public function __construct(private readonly ImageService $images)
     {
     }
-    public function index(): View
+    public function index(Request $request): View
     {
+        $q = trim($request->string('q')->toString());
+
         $scorers = LeagueScorer::query()
             ->with('club')
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('player_name', 'like', $like)
+                        ->orWhere('season', 'like', $like)
+                        ->orWhereHas('club', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like));
+                });
+            })
             ->orderByDesc('goals')
             ->orderByDesc('assists')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('admin.scorers.index', compact('scorers'));
+        return view('admin.scorers.index', compact('scorers', 'q'));
     }
 
     public function create(): View

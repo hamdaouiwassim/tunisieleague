@@ -19,6 +19,14 @@
                 <option value="staff" @selected($memberType === 'staff')>الطاقم الفني والإداري</option>
                 <option value="player" @selected($memberType === 'player')>اللاعبون</option>
             </select>
+
+            <x-admin-search-bar
+                :action="route('admin.members.index')"
+                :value="$q ?? ''"
+                :clear-url="route('admin.members.index', array_filter(['club_id' => $clubId, 'member_type' => $memberType !== 'all' ? $memberType : null]))"
+                placeholder="ابحث باسم اللاعب، المركز، أو النادي..."
+                :standalone="false"
+            />
         </form>
 
         <div class="flex flex-wrap items-center gap-2">

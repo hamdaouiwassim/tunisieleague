@@ -27,6 +27,12 @@
         </div>
     </div>
 
+    <x-admin-search-bar
+        :action="route('admin.news.index')"
+        :value="$q ?? ''"
+        placeholder="ابحث في الأخبار (العنوان، الكاتب، النادي)..."
+    />
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

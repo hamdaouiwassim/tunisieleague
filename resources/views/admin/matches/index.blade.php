@@ -64,6 +64,13 @@
                     </option>
                 @endforeach
             </select>
+            <x-admin-search-bar
+                :action="route('admin.matches.index')"
+                :value="$q ?? ''"
+                :clear-url="route('admin.matches.index', array_filter(['competition' => ($selectedCompetition ?? '') !== '' ? $selectedCompetition : null, 'round' => $selectedRound]))"
+                placeholder="ابحث باسم الفريق أو الموسم..."
+                :standalone="false"
+            />
             @if ($selectedRound !== null || ($selectedCompetition ?? '') !== '')
                 <a href="{{ route('admin.matches.index') }}"
                     class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">

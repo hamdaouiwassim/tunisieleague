@@ -11,6 +11,12 @@
         </a>
     </div>
 
+    <x-admin-search-bar
+        :action="route('admin.competitions.index')"
+        :value="$q ?? ''"
+        placeholder="ابحث في البطولات والمسابقات..."
+    />
+
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

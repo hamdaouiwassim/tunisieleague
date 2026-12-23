@@ -12,14 +12,27 @@ use Illuminate\View\View;
 
 class TransferController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $q = trim($request->string('q')->toString());
+
         $transfers = Transfer::query()
             ->with(['fromClub', 'toClub'])
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('player_name', 'like', $like)
+                        ->orWhere('from_club_name', 'like', $like)
+                        ->orWhere('to_club_name', 'like', $like)
+                        ->orWhereHas('fromClub', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like))
+                        ->orWhereHas('toClub', fn ($cq) => $cq->where('name', 'like', $like)->orWhere('short_name', 'like', $like));
+                });
+            })
             ->latest('announced_at')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('admin.transfers.index', compact('transfers'));
+        return view('admin.transfers.index', compact('transfers', 'q'));
     }
 
     public function create(): View

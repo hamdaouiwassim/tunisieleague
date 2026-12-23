@@ -2607,4 +2607,45 @@ class AdminTest extends TestCase
 
         $this->assertSame($subUsed->name, $match->fresh()->man_of_the_match);
     }
+
+    public function test_all_admin_pages_support_search_input(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $est = Club::where('short_name', 'EST')->first() ?? $clubs[0];
+
+        $this->get('/admin/news?q=' . urlencode('تونس'))
+            ->assertOk()
+            ->assertSee('name="q"', false);
+
+        $this->get('/admin/matches?q=' . urlencode($est->short_name))
+            ->assertOk()
+            ->assertSee('name="q"', false)
+            ->assertSee($est->translate('name', 'ar'));
+
+        $this->get('/admin/competitions?q=' . urlencode('أبطال'))
+            ->assertOk()
+            ->assertSee('name="q"', false)
+            ->assertSee('دوري أبطال أفريقيا')
+            ->assertDontSee('كأس تونس');
+
+        $this->get('/admin/scorers?q=' . urlencode('ZZZ_NO_MATCH'))
+            ->assertOk()
+            ->assertSee('name="q"', false);
+
+        $this->get('/admin/transfers?q=' . urlencode('ZZZ_NO_MATCH'))
+            ->assertOk()
+            ->assertSee('name="q"', false);
+
+        $this->get('/admin/clubs?q=' . urlencode($est->short_name))
+            ->assertOk()
+            ->assertSee('name="q"', false)
+            ->assertSee($est->translate('name', 'ar'));
+
+        $this->get('/admin/members?q=' . urlencode('ZZZ_NO_MATCH'))
+            ->assertOk()
+            ->assertSee('name="q"', false);
+    }
 }

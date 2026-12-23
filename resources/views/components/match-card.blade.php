@@ -82,7 +82,7 @@
                         ? ($scorer['player'][$locale] ?? $scorer['player']['en'] ?? '')
                         : $scorer['player'];
                 @endphp
-                <span class="inline-block me-2">{{ $playerName }} ({{ $scorer['minute'] }}')</span>
+                <span class="inline-block me-2">{{ $playerName }}{{ ! empty($scorer['own_goal']) ? ' (عكسي)' : '' }} ({{ $scorer['minute'] }}')</span>
             @endforeach
         </div>
     @endif

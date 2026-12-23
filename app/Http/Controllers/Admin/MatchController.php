@@ -438,15 +438,20 @@ class MatchController extends Controller
             }
         }
 
-        // Auto-increment score and scorers list when a goal (or penalty goal) is logged for home or away club
-        if (in_array($eventType, ['goal', 'penalty_goal'], true) && ! empty($validated['club_id'])) {
+        // Auto-increment score and scorers list when a goal, penalty goal, or own goal is logged
+        if (in_array($eventType, ['goal', 'own_goal', 'penalty_goal'], true) && ! empty($validated['club_id'])) {
             $clubId = (int) $validated['club_id'];
+            $isOwnGoal = $eventType === 'own_goal';
             $team = null;
             if ($clubId === $match->home_club_id) {
-                $team = 'home';
-                $match->home_score = ($match->home_score ?? 0) + 1;
+                $team = $isOwnGoal ? 'away' : 'home';
             } elseif ($clubId === $match->away_club_id) {
-                $team = 'away';
+                $team = $isOwnGoal ? 'home' : 'away';
+            }
+
+            if ($team === 'home') {
+                $match->home_score = ($match->home_score ?? 0) + 1;
+            } elseif ($team === 'away') {
                 $match->away_score = ($match->away_score ?? 0) + 1;
             }
 
@@ -462,6 +467,9 @@ class MatchController extends Controller
                 }
                 if ($assistPlayerName !== null) {
                     $entry['assist'] = $assistPlayerName;
+                }
+                if ($isOwnGoal) {
+                    $entry['own_goal'] = true;
                 }
                 $scorers[] = $entry;
                 usort($scorers, fn (array $a, array $b) => [$a['minute'], $a['added_minute'] ?? 0] <=> [$b['minute'], $b['added_minute'] ?? 0]);
@@ -546,28 +554,34 @@ class MatchController extends Controller
             'description' => trim((string) ($validated['description'] ?? '')),
         ]);
 
-        $wasGoal = in_array($oldType, ['goal', 'penalty_goal'], true);
-        $isGoal = in_array($newType, ['goal', 'penalty_goal'], true);
+        $wasGoal = in_array($oldType, ['goal', 'own_goal', 'penalty_goal'], true);
+        $isGoal = in_array($newType, ['goal', 'own_goal', 'penalty_goal'], true);
 
         if ($wasGoal || $isGoal) {
-            $teamForClub = fn (?int $cid): ?string => match ($cid) {
-                $match->home_club_id => 'home',
-                $match->away_club_id => 'away',
-                default => null,
+            $scoringTeamFor = function (string $type, ?int $cid) use ($match): ?string {
+                $isOwn = $type === 'own_goal';
+                if ($cid === $match->home_club_id) {
+                    return $isOwn ? 'away' : 'home';
+                }
+                if ($cid === $match->away_club_id) {
+                    return $isOwn ? 'home' : 'away';
+                }
+
+                return null;
             };
 
-            $oldTeam = $teamForClub($oldClubId);
-            $newTeam = $teamForClub($newClubId);
+            $oldTeam = $wasGoal ? $scoringTeamFor($oldType, $oldClubId) : null;
+            $newTeam = $isGoal ? $scoringTeamFor($newType, $newClubId) : null;
 
-            // Adjust score if goal status or scoring club changed
-            if ($wasGoal && (! $isGoal || $oldClubId !== $newClubId)) {
+            // Adjust score if goal status or scoring side changed
+            if ($oldTeam !== null && $oldTeam !== $newTeam) {
                 if ($oldTeam === 'home') {
                     $match->home_score = max(0, ($match->home_score ?? 0) - 1);
                 } elseif ($oldTeam === 'away') {
                     $match->away_score = max(0, ($match->away_score ?? 0) - 1);
                 }
             }
-            if ($isGoal && (! $wasGoal || $oldClubId !== $newClubId)) {
+            if ($newTeam !== null && $newTeam !== $oldTeam) {
                 if ($newTeam === 'home') {
                     $match->home_score = ($match->home_score ?? 0) + 1;
                 } elseif ($newTeam === 'away') {
@@ -603,6 +617,9 @@ class MatchController extends Controller
                 }
                 if ($newAssist !== null) {
                     $entry['assist'] = $newAssist;
+                }
+                if ($newType === 'own_goal') {
+                    $entry['own_goal'] = true;
                 }
                 $scorers[] = $entry;
             }

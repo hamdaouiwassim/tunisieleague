@@ -216,16 +216,25 @@ class LeagueMatch extends Model
         $scores = [];
 
         foreach ($chronological as $event) {
-            if (! in_array($event->event_type, ['goal', 'penalty_goal', 'disallowed_goal'], true)) {
+            if (! in_array($event->event_type, ['goal', 'own_goal', 'penalty_goal', 'disallowed_goal'], true)) {
                 continue;
             }
 
             $isDisallowed = $event->event_type === 'disallowed_goal';
+            $isOwnGoal = $event->event_type === 'own_goal';
 
             if ((int) $event->club_id === (int) $this->home_club_id) {
-                $home = $isDisallowed ? max(0, $home - 1) : $home + 1;
+                if ($isOwnGoal) {
+                    $away++;
+                } else {
+                    $home = $isDisallowed ? max(0, $home - 1) : $home + 1;
+                }
             } elseif ((int) $event->club_id === (int) $this->away_club_id) {
-                $away = $isDisallowed ? max(0, $away - 1) : $away + 1;
+                if ($isOwnGoal) {
+                    $home++;
+                } else {
+                    $away = $isDisallowed ? max(0, $away - 1) : $away + 1;
+                }
             } else {
                 continue;
             }
@@ -517,6 +526,10 @@ class LeagueMatch extends Model
 
         $counts = [];
         foreach ($this->scorers ?? [] as $scorer) {
+            if (! empty($scorer['own_goal'])) {
+                continue;
+            }
+
             $playerName = is_array($scorer['player'] ?? null)
                 ? trim((string) ($scorer['player']['ar'] ?? $scorer['player']['en'] ?? ''))
                 : trim((string) ($scorer['player'] ?? ''));

@@ -53,6 +53,10 @@ class PlayerStatsService
 
             $goalsInMatch = 0;
             foreach ($match->scorers ?? [] as $scorer) {
+                if (! empty($scorer['own_goal'])) {
+                    continue;
+                }
+
                 $scorerName = is_array($scorer['player'] ?? null)
                     ? trim((string) ($scorer['player']['ar'] ?? $scorer['player']['en'] ?? ''))
                     : trim((string) ($scorer['player'] ?? ''));

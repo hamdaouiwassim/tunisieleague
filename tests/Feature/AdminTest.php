@@ -2878,4 +2878,72 @@ class AdminTest extends TestCase
             ->assertRedirect(route('admin.clubs.edit', $club) . '#coach-changes');
         $this->assertDatabaseMissing('club_coach_changes', ['id' => $change->id]);
     }
+
+    public function test_own_goal_awards_opponent_and_excludes_player_goal_stats(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        $clubs = Club::take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+
+        $defender = ClubMember::create([
+            'club_id' => $home->id,
+            'member_type' => 'player',
+            'name' => 'مدافع هدف عكسي',
+            'role' => 'مدافع',
+            'squad_number' => 4,
+            'sort_order' => 1,
+        ]);
+
+        $match = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'round' => 14,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'home_score' => 0,
+            'away_score' => 0,
+            'status' => 'live',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->subMinutes(40),
+            'home_squad' => ['starters' => [$defender->id], 'substitutes' => []],
+            'away_squad' => ['starters' => [], 'substitutes' => []],
+        ]);
+
+        // Home defender scores an own goal -> away_score becomes 1
+        $this->post(route('admin.matches.events.store', $match), [
+            'event_type' => 'own_goal',
+            'minute' => 33,
+            'club_id' => $home->id,
+            'player_name' => $defender->name,
+        ])->assertRedirect();
+
+        $match->refresh();
+        $this->assertSame(0, $match->home_score);
+        $this->assertSame(1, $match->away_score);
+        $this->assertSame('away', $match->scorers[0]['team'] ?? null);
+        $this->assertTrue((bool) ($match->scorers[0]['own_goal'] ?? false));
+
+        // Running score on own goal event shows 0 - 1
+        $this->getJson("/api/v1/matches/{$match->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.events.0.event_type', 'own_goal')
+            ->assertJsonPath('match.events.0.score_after', '0 - 1');
+
+        // Own goal does NOT credit the player with a personal goal
+        $this->getJson('/api/v1/players/' . rawurlencode($defender->slug))
+            ->assertOk()
+            ->assertJsonPath('season_stats.goals', 0)
+            ->assertJsonPath('career_stats.goals', 0);
+
+        // Finishing match does NOT add own goal to LeagueScorer leaderboard
+        $match->update(['status' => 'finished']);
+        $match->syncScorersToLeaderboard();
+        $this->assertDatabaseMissing('league_scorers', [
+            'season' => $match->season,
+            'player_name' => $defender->name,
+        ]);
+    }
 }

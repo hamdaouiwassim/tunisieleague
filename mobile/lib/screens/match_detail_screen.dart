@@ -588,85 +588,104 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
           ),
         );
 
-    Widget eventTile(Map<String, dynamic> e) => Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+    Widget eventTile(Map<String, dynamic> e) {
+      final side = e['side'] as String?;
+      final isHome = side == 'home';
+      final isAway = side == 'away';
+
+      return Container(
+        margin: EdgeInsetsDirectional.only(
+          start: isAway ? 40 : 0,
+          end: isHome ? 40 : 0,
+          bottom: 8,
+        ),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: (!isHome && !isAway) ? const Color(0xFFF1F5F9) : AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isHome
+                ? AppColors.red600.withValues(alpha: 0.35)
+                : (isAway ? AppColors.slate700.withValues(alpha: 0.35) : AppColors.border),
           ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.slate900,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '${e['minute'] ?? ''}',
-                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+        ),
+        child: Row(
+          textDirection: isAway ? TextDirection.ltr : TextDirection.rtl,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.slate900,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                '${e['minute'] ?? ''}',
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 24,
+              child: Center(
+                child: MatchEventIcon(
+                  eventType: e['event_type'] as String?,
+                  fallbackEmoji: e['icon'] as String?,
                 ),
               ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 24,
-                child: Center(
-                  child: MatchEventIcon(
-                    eventType: e['event_type'] as String?,
-                    fallbackEmoji: e['icon'] as String?,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: isAway ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: isAway ? MainAxisAlignment.end : MainAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${e['player_name'] ?? e['label'] ?? ''}',
+                          textAlign: isAway ? TextAlign.end : TextAlign.start,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if ((e['score_after'] ?? '').toString().isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD1FAE5),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
                           child: Text(
-                            '${e['player_name'] ?? e['label'] ?? ''}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                            '${e['score_after']}',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF065F46),
+                            ),
                           ),
                         ),
-                        if ((e['score_after'] ?? '').toString().isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD1FAE5),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${e['score_after']}',
-                              textDirection: TextDirection.ltr,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF065F46),
-                              ),
-                            ),
-                          ),
-                      ],
+                    ],
+                  ),
+                  if ((e['assist_player_name'] ?? '').toString().isNotEmpty)
+                    Text(
+                      'تمريرة حاسمة: ${e['assist_player_name']}',
+                      textAlign: isAway ? TextAlign.end : TextAlign.start,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.emerald600),
                     ),
-                    if ((e['assist_player_name'] ?? '').toString().isNotEmpty)
-                      Text(
-                        'تمريرة حاسمة: ${e['assist_player_name']}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.emerald600),
-                      ),
-                    if ((e['description'] ?? '').toString().isNotEmpty)
-                      Text(
-                        '${e['description']}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.slate500),
-                      ),
-                  ],
-                ),
+                  if ((e['description'] ?? '').toString().isNotEmpty)
+                    Text(
+                      '${e['description']}',
+                      textAlign: isAway ? TextAlign.end : TextAlign.start,
+                      style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                    ),
+                ],
               ),
-            ],
-          ),
-        );
+            ),
+          ],
+        ),
+      );
+    }
 
     return [
       if (secondHalf.isNotEmpty) ...[

@@ -265,6 +265,10 @@ class LeagueApiController extends Controller
                     'event_type' => $e->event_type,
                     'icon' => $e->typeIcon(),
                     'label' => $e->typeLabel(),
+                    'club_id' => $e->club_id,
+                    'side' => $e->club_id
+                        ? ((int) $e->club_id === (int) $match->home_club_id ? 'home' : ((int) $e->club_id === (int) $match->away_club_id ? 'away' : null))
+                        : null,
                     'club_name' => $e->club?->translate('name', 'ar'),
                     'player_name' => $e->player_name,
                     'assist_player_name' => $e->assist_player_name,

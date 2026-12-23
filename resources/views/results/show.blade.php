@@ -461,27 +461,44 @@
         @endphp
         <div id="live-events-feed" class="space-y-3">
             @forelse ($match->events as $event)
-                <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
-                    <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">
-                        {{ $event->displayMinute() }}
-                    </span>
-                    <div>
-                        <p class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900">
-                            <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
-                            @if ($event->club)
-                                <span class="text-slate-500">• {{ $event->club->translate('name') }}</span>
-                            @endif
-                            @if ($event->player_name)
-                                <span class="text-red-700">({{ $event->player_name }})</span>
-                            @endif
-                            @if ($event->assist_player_name)
-                                <span class="text-slate-600">• تمريرة حاسمة: {{ $event->assist_player_name }}</span>
-                            @endif
-                            @if (isset($goalScores[$event->id]))
-                                <span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">{{ $goalScores[$event->id] }}</span>
-                            @endif
-                        </p>
-                        <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ $event->description }}</p>
+                @php
+                    $eventSide = $event->club_id
+                        ? ((int) $event->club_id === (int) $match->home_club_id ? 'home' : ((int) $event->club_id === (int) $match->away_club_id ? 'away' : 'neutral'))
+                        : 'neutral';
+                    $rowJustify = match ($eventSide) {
+                        'home' => 'justify-start',
+                        'away' => 'justify-end',
+                        default => 'justify-center',
+                    };
+                    $cardAccent = match ($eventSide) {
+                        'home' => 'w-full sm:w-[80%] border-slate-200 border-s-4 border-s-red-600 bg-slate-50',
+                        'away' => 'w-full sm:w-[80%] border-slate-200 border-e-4 border-e-slate-700 bg-slate-50',
+                        default => 'w-full sm:w-[86%] border-slate-200 bg-slate-100/70',
+                    };
+                @endphp
+                <div class="flex {{ $rowJustify }}" data-event-side="{{ $eventSide }}">
+                    <div class="flex items-start gap-3 rounded-xl border p-3.5 text-sm {{ $cardAccent }} {{ $eventSide === 'away' ? 'flex-row-reverse text-end' : '' }}">
+                        <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">
+                            {{ $event->displayMinute() }}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900 {{ $eventSide === 'away' ? 'justify-end' : '' }}">
+                                <span>{{ $event->typeIcon() }} {{ $event->typeLabel() }}</span>
+                                @if ($event->club)
+                                    <span class="text-slate-500">• {{ $event->club->translate('name') }}</span>
+                                @endif
+                                @if ($event->player_name)
+                                    <span class="text-red-700">({{ $event->player_name }})</span>
+                                @endif
+                                @if ($event->assist_player_name)
+                                    <span class="text-slate-600">• تمريرة حاسمة: {{ $event->assist_player_name }}</span>
+                                @endif
+                                @if (isset($goalScores[$event->id]))
+                                    <span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">{{ $goalScores[$event->id] }}</span>
+                                @endif
+                            </p>
+                            <p class="mt-1 text-sm leading-relaxed text-slate-700">{{ $event->description }}</p>
+                        </div>
                     </div>
                 </div>
             @empty
@@ -527,21 +544,32 @@
                         }
 
                         if (Array.isArray(data.events) && data.events.length > 0) {
-                            feed.innerHTML = data.events.map((ev) => `
-                                <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
-                                    <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">${escapeHtml(ev.minute)}'</span>
-                                    <div>
-                                        <p class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900">
-                                            <span>${escapeHtml(ev.icon)} ${escapeHtml(ev.label)}</span>
-                                            ${ev.club_name ? `<span class="text-slate-500">• ${escapeHtml(ev.club_name)}</span>` : ''}
-                                            ${ev.player_name ? `<span class="text-red-700">(${escapeHtml(ev.player_name)})</span>` : ''}
-                                            ${ev.assist_player_name ? `<span class="text-slate-600">• تمريرة حاسمة: ${escapeHtml(ev.assist_player_name)}</span>` : ''}
-                                            ${ev.score_after ? `<span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">${escapeHtml(ev.score_after)}</span>` : ''}
-                                        </p>
-                                        <p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>
+                            feed.innerHTML = data.events.map((ev) => {
+                                const side = ev.side === 'home' ? 'home' : (ev.side === 'away' ? 'away' : 'neutral');
+                                const rowJustify = side === 'home' ? 'justify-start' : (side === 'away' ? 'justify-end' : 'justify-center');
+                                const cardAccent = side === 'home'
+                                    ? 'w-full sm:w-[80%] border-slate-200 border-s-4 border-s-red-600 bg-slate-50'
+                                    : (side === 'away'
+                                        ? 'w-full sm:w-[80%] border-slate-200 border-e-4 border-e-slate-700 bg-slate-50 flex-row-reverse text-end'
+                                        : 'w-full sm:w-[86%] border-slate-200 bg-slate-100/70');
+                                const metaJustify = side === 'away' ? 'justify-end' : '';
+                                return `
+                                <div class="flex ${rowJustify}" data-event-side="${side}">
+                                    <div class="flex items-start gap-3 rounded-xl border p-3.5 text-sm ${cardAccent}">
+                                        <span dir="ltr" class="inline-flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-lg bg-slate-900 px-2 font-mono text-xs font-bold text-white">${escapeHtml(ev.minute)}'</span>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-900 ${metaJustify}">
+                                                <span>${escapeHtml(ev.icon)} ${escapeHtml(ev.label)}</span>
+                                                ${ev.club_name ? `<span class="text-slate-500">• ${escapeHtml(ev.club_name)}</span>` : ''}
+                                                ${ev.player_name ? `<span class="text-red-700">(${escapeHtml(ev.player_name)})</span>` : ''}
+                                                ${ev.assist_player_name ? `<span class="text-slate-600">• تمريرة حاسمة: ${escapeHtml(ev.assist_player_name)}</span>` : ''}
+                                                ${ev.score_after ? `<span dir="ltr" class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-900">${escapeHtml(ev.score_after)}</span>` : ''}
+                                            </p>
+                                            <p class="mt-1 text-sm leading-relaxed text-slate-700">${escapeHtml(ev.description)}</p>
+                                        </div>
                                     </div>
-                                </div>
-                            `).join('');
+                                </div>`;
+                            }).join('');
                         }
                     } catch (_) {}
                 }, 15000);

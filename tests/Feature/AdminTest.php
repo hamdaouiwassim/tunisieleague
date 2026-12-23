@@ -2186,18 +2186,25 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertSee('1 - 0')
             ->assertSee('1 - 1')
-            ->assertSee('2 - 1');
+            ->assertSee('2 - 1')
+            ->assertSee('data-event-side="home"', false)
+            ->assertSee('data-event-side="away"', false);
 
         $this->getJson(route('matches.events', $match))
             ->assertOk()
             ->assertJsonPath('events.0.score_after', '2 - 1')
+            ->assertJsonPath('events.0.side', 'home')
             ->assertJsonPath('events.1.score_after', '1 - 1')
-            ->assertJsonPath('events.2.score_after', '1 - 0');
+            ->assertJsonPath('events.1.side', 'away')
+            ->assertJsonPath('events.2.score_after', '1 - 0')
+            ->assertJsonPath('events.2.side', 'home');
 
         $this->getJson("/api/v1/matches/{$match->slug}")
             ->assertOk()
             ->assertJsonPath('match.events.0.score_after', '2 - 1')
+            ->assertJsonPath('match.events.0.side', 'home')
             ->assertJsonPath('match.events.1.score_after', '1 - 1')
+            ->assertJsonPath('match.events.1.side', 'away')
             ->assertJsonPath('match.events.2.score_after', '1 - 0');
     }
 

@@ -1077,14 +1077,14 @@ class AdminTest extends TestCase
         $this->actingAs($admin);
 
         $est = Club::where('short_name', 'EST')->firstOrFail();
-        $ess = Club::where('short_name', 'ESS')->firstOrFail();
-        $match = LeagueMatch::where('home_club_id', $est->id)->firstOrFail();
+        $match = LeagueMatch::where('home_club_id', $est->id)->with('awayClub')->firstOrFail();
+        $newHome = $match->awayClub;
 
         // Flip home/away sides while submitting the old home club's stadium string
         $this->put("/admin/matches/{$match->id}", [
             'season' => $match->season,
             'round' => $match->round,
-            'home_club_id' => $ess->id,
+            'home_club_id' => $newHome->id,
             'away_club_id' => $est->id,
             'status' => $match->status,
             'home_score' => $match->home_score,
@@ -1094,7 +1094,7 @@ class AdminTest extends TestCase
         ])->assertRedirect('/admin/matches');
 
         $match->refresh();
-        $this->assertEquals($ess->stadium['ar'], $match->venue['ar']);
+        $this->assertEquals($newHome->stadium['ar'], $match->venue['ar']);
     }
 
     public function test_admin_can_update_standings_manually_and_reset(): void
@@ -2709,10 +2709,12 @@ class AdminTest extends TestCase
         $home = $clubs[0];
         $away = $clubs[1];
 
+        LeagueMatch::where('round', 29)->delete();
+
         $this->post('/admin/matches', [
             'competition' => 'ligue_1',
             'season' => \App\Models\SiteSetting::currentSeason(),
-            'round' => 12,
+            'round' => 29,
             'home_club_id' => $home->id,
             'away_club_id' => $away->id,
             'home_score' => 0,
@@ -2724,7 +2726,7 @@ class AdminTest extends TestCase
             'kickoff_at' => now()->subMinutes(47)->format('Y-m-d\TH:i'),
         ])->assertRedirect('/admin/matches');
 
-        $match = LeagueMatch::where('round', 12)->latest('id')->firstOrFail();
+        $match = LeagueMatch::where('round', 29)->latest('id')->firstOrFail();
         $this->assertSame(3, $match->first_half_added_time);
         $this->assertSame(5, $match->added_time);
 
@@ -2945,5 +2947,153 @@ class AdminTest extends TestCase
             'season' => $match->season,
             'player_name' => $defender->name,
         ]);
+    }
+
+    public function test_league_round_enforces_max_8_matches_one_match_per_club_and_delete_option(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Ensure we have 16 domestic clubs (18 if needed, or create extra domestic clubs for test)
+        while (Club::query()->domestic()->count() < 18) {
+            $idx = Club::count() + 1;
+            Club::create([
+                'short_name' => "T{$idx}",
+                'slug' => "test-club-{$idx}",
+                'name' => ['ar' => "نادي اختبار {$idx}"],
+                'city' => ['ar' => 'تونس'],
+                'stadium' => ['ar' => 'ملعب اختبار'],
+                'primary_color' => '#111111',
+                'secondary_color' => '#FFFFFF',
+                'titles_count' => 0,
+                'is_foreign' => false,
+            ]);
+        }
+
+        $clubs = Club::query()->domestic()->orderBy('id')->take(18)->get();
+        $season = \App\Models\SiteSetting::currentSeason();
+        $round = 28;
+
+        // Clear any pre-seeded matches in round 28 for clean count
+        LeagueMatch::where('competition', 'ligue_1')->where('season', $season)->where('round', $round)->delete();
+
+        // Create 1st match: club 0 vs club 1
+        $this->post('/admin/matches', [
+            'competition' => 'ligue_1',
+            'season' => $season,
+            'round' => $round,
+            'home_club_id' => $clubs[0]->id,
+            'away_club_id' => $clubs[1]->id,
+            'status' => 'scheduled',
+            'kickoff_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        ])->assertRedirect('/admin/matches');
+
+        // Club 0 cannot play a 2nd match in the same round
+        $this->post('/admin/matches', [
+            'competition' => 'ligue_1',
+            'season' => $season,
+            'round' => $round,
+            'home_club_id' => $clubs[0]->id,
+            'away_club_id' => $clubs[2]->id,
+            'status' => 'scheduled',
+            'kickoff_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        ])->assertSessionHasErrors('home_club_id');
+
+        // Create remaining 7 matches (total 8 matches in round 28)
+        for ($i = 1; $i < 8; $i++) {
+            $this->post('/admin/matches', [
+                'competition' => 'ligue_1',
+                'season' => $season,
+                'round' => $round,
+                'home_club_id' => $clubs[$i * 2]->id,
+                'away_club_id' => $clubs[$i * 2 + 1]->id,
+                'status' => 'scheduled',
+                'kickoff_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+            ])->assertRedirect('/admin/matches');
+        }
+
+        // 9th match in same round is rejected (max 8 matches per round)
+        $this->post('/admin/matches', [
+            'competition' => 'ligue_1',
+            'season' => $season,
+            'round' => $round,
+            'home_club_id' => $clubs[16]->id,
+            'away_club_id' => $clubs[17]->id,
+            'status' => 'scheduled',
+            'kickoff_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        ])->assertSessionHasErrors('round');
+
+        // Create form includes roundUsage data and edit form includes delete match button
+        $firstMatch = LeagueMatch::where('season', $season)->where('round', $round)->firstOrFail();
+        $this->get('/admin/matches/create')
+            ->assertOk()
+            ->assertSee('round-capacity-notice', false);
+
+        $this->get(route('admin.matches.edit', $firstMatch))
+            ->assertOk()
+            ->assertSee('delete-match-form', false)
+            ->assertSee('حذف المباراة');
+
+        // Delete match via delete route
+        $this->delete(route('admin.matches.destroy', $firstMatch))
+            ->assertRedirect('/admin/matches');
+        $this->assertDatabaseMissing('league_matches', ['id' => $firstMatch->id]);
+    }
+
+    public function test_admin_can_audit_existing_matches_and_round_constraints(): void
+    {
+        $admin = User::where('email', 'admin@tunisieleague.tn')->firstOrFail();
+        $this->actingAs($admin);
+
+        // Both dashboard and matches index show the global audit button
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee(route('admin.matches.audit-constraints'), false);
+
+        $this->get('/admin/matches')
+            ->assertOk()
+            ->assertSee(route('admin.matches.audit-constraints'), false);
+
+        // Clean seeded matches pass audit
+        $this->from('/admin/matches')
+            ->post(route('admin.matches.audit-constraints'))
+            ->assertRedirect('/admin/matches')
+            ->assertSessionHas('success');
+
+        // Insert a conflicting duplicate-club match in round 27
+        $clubs = Club::query()->domestic()->take(3)->get();
+        $season = \App\Models\SiteSetting::currentSeason();
+        LeagueMatch::where('round', 27)->where('season', $season)->delete();
+
+        LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => $season,
+            'round' => 27,
+            'home_club_id' => $clubs[0]->id,
+            'away_club_id' => $clubs[1]->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب 1'],
+            'kickoff_at' => now()->addDay(),
+        ]);
+
+        LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => $season,
+            'round' => 27,
+            'home_club_id' => $clubs[0]->id,
+            'away_club_id' => $clubs[2]->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب 2'],
+            'kickoff_at' => now()->addDay(),
+        ]);
+
+        $response = $this->followingRedirects()
+            ->from('/admin/matches')
+            ->post(route('admin.matches.audit-constraints'));
+
+        $response->assertOk()
+            ->assertSee('نتائج فحص قيود الجولات والمباريات')
+            ->assertSee('الجولة 27')
+            ->assertSee($clubs[0]->translate('name', 'ar'));
     }
 }

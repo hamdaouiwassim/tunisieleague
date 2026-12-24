@@ -47,6 +47,7 @@ Route::prefix('admin')->name('admin.')->middleware('set.locale')->group(function
         Route::resource('news', AdminNewsController::class)->except(['show']);
         Route::delete('/matches/destroy-selected', [AdminMatchController::class, 'destroySelected'])->name('matches.destroy-selected');
         Route::delete('/matches/destroy-all', [AdminMatchController::class, 'destroyAll'])->name('matches.destroy-all');
+        Route::post('/matches/audit-constraints', [AdminMatchController::class, 'auditConstraints'])->name('matches.audit-constraints');
         Route::resource('matches', AdminMatchController::class)->except(['show']);
         Route::post('/matches/{match}/start', [AdminMatchController::class, 'start'])->name('matches.start');
         Route::post('/matches/{match}/halftime', [AdminMatchController::class, 'halftime'])->name('matches.halftime');

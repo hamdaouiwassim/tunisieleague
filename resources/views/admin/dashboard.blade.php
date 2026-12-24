@@ -13,6 +13,12 @@
                     إعادة توليد جميع الروابط (Slugs)
                 </button>
             </form>
+            <form method="POST" action="{{ route('admin.matches.audit-constraints') }}">
+                @csrf
+                <button type="submit" class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100">
+                    فحص قيود الجولات والمباريات
+                </button>
+            </form>
             <form method="POST" action="{{ route('admin.recalculate') }}">
                 @csrf
                 <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">
@@ -21,6 +27,8 @@
             </form>
         </div>
     </div>
+
+    <x-round-audit-results />
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

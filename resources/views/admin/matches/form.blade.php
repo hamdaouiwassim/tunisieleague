@@ -60,6 +60,11 @@
                             المباراة</button>
                     </form>
                 @endif
+                <button type="submit" form="delete-match-form"
+                    onclick="return confirm('هل أنت متأكد من حذف هذه المباراة؟')"
+                    class="rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
+                    حذف المباراة
+                </button>
             </div>
         </div>
 
@@ -519,7 +524,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">المسابقة *</label>
-                <select name="competition" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="match-competition-select" name="competition" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach (\App\Models\LeagueMatch::competitionsMap() as $compKey => $compMeta)
                         <option value="{{ $compKey }}" @selected(old('competition', $match->competition ?? 'ligue_1') === $compKey)>
                             {{ $compMeta['label'] }}
@@ -529,12 +534,12 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الموسم *</label>
-                <input type="text" name="season" value="{{ old('season', $match->season ?? '2025-2026') }}" required
+                <input id="match-season-input" type="text" name="season" value="{{ old('season', $match->season ?? '2025-2026') }}" required
                     dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-start">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">الجولة *</label>
-                <input type="number" name="round" value="{{ old('round', $match->round ?? 15) }}" required min="1" max="50"
+                <input id="match-round-input" type="number" name="round" value="{{ old('round', $match->round ?? 15) }}" required min="1" max="50"
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
             <div>
@@ -544,6 +549,8 @@
                     class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             </div>
         </div>
+
+        <div id="round-capacity-notice" class="hidden rounded-xl border px-4 py-2.5 text-xs font-semibold"></div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
             <div>
@@ -1218,18 +1225,100 @@
                     }
                 });
             })();
+
+            (function () {
+                const roundUsage = @json($roundUsage ?? ['used_clubs' => [], 'counts' => [], 'max_per_round' => []]);
+                const compSelect = document.getElementById('match-competition-select');
+                const seasonInput = document.getElementById('match-season-input');
+                const roundInput = document.getElementById('match-round-input');
+                const homeSelect = document.getElementById('home-club-select');
+                const awaySelect = document.getElementById('away-club-select');
+                const notice = document.getElementById('round-capacity-notice');
+                const isEdit = @json($isEdit);
+                if (!compSelect || !seasonInput || !roundInput || !homeSelect || !awaySelect) return;
+
+                const syncUnplayedClubs = () => {
+                    const comp = compSelect.value || 'ligue_1';
+                    const season = (seasonInput.value || '').trim();
+                    const round = parseInt(roundInput.value || '0', 10) || 0;
+                    const maxMatches = roundUsage.max_per_round?.[comp] || 0;
+                    const key = `${comp}|${season}|${round}`;
+                    const usedSet = new Set((roundUsage.used_clubs?.[key] || []).map(String));
+                    const count = roundUsage.counts?.[key] || 0;
+
+                    if (notice) {
+                        if (maxMatches > 0 && round > 0) {
+                            notice.classList.remove('hidden');
+                            const isFull = count >= maxMatches;
+                            notice.className = isFull
+                                ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-800'
+                                : 'rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700';
+                            notice.textContent = isFull
+                                ? `اكتملت الجولة ${round} (${count} / ${maxMatches} مباريات) — لا يمكن إضافة مباراة أخرى في هذه الجولة.`
+                                : `المباريات المسجلة في الجولة ${round}: ${count} / ${maxMatches} (تظهر الأندية غير المرتبطة بمباراة في هذه الجولة فقط).`;
+                        } else {
+                            notice.classList.add('hidden');
+                        }
+                    }
+
+                    const applyFilter = (selectEl, otherValue) => {
+                        Array.from(selectEl.options).forEach((opt) => {
+                            if (!opt.value) return;
+                            const blockedByRound = maxMatches > 0 && usedSet.has(opt.value);
+                            const blockedByOther = otherValue && opt.value === otherValue;
+                            const hidden = blockedByRound || blockedByOther;
+                            opt.hidden = hidden;
+                            opt.disabled = hidden;
+                        });
+                    };
+
+                    applyFilter(homeSelect, '');
+                    if (!isEdit && homeSelect.options[homeSelect.selectedIndex]?.disabled) {
+                        const firstAvailable = Array.from(homeSelect.options).find((o) => o.value && !o.disabled);
+                        homeSelect.value = firstAvailable ? firstAvailable.value : '';
+                    }
+
+                    applyFilter(awaySelect, homeSelect.value);
+                    if (!isEdit && awaySelect.options[awaySelect.selectedIndex]?.disabled) {
+                        const firstAvailable = Array.from(awaySelect.options).find((o) => o.value && !o.disabled);
+                        awaySelect.value = firstAvailable ? firstAvailable.value : '';
+                    }
+
+                    applyFilter(homeSelect, awaySelect.value);
+                };
+
+                compSelect.addEventListener('change', syncUnplayedClubs);
+                seasonInput.addEventListener('input', syncUnplayedClubs);
+                roundInput.addEventListener('input', syncUnplayedClubs);
+                homeSelect.addEventListener('change', syncUnplayedClubs);
+                awaySelect.addEventListener('change', syncUnplayedClubs);
+                syncUnplayedClubs();
+            })();
         </script>
 
-        <div class="flex items-center gap-3 pt-2">
-            <button type="submit" class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700">
-                {{ $isEdit ? 'تحديث المباراة' : 'حفظ المباراة' }}
-            </button>
-            <a href="{{ route('admin.matches.index') }}"
-                class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="flex items-center gap-3">
+                <button type="submit" class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700">
+                    {{ $isEdit ? 'تحديث المباراة' : 'حفظ المباراة' }}
+                </button>
+                <a href="{{ route('admin.matches.index') }}"
+                    class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">إلغاء</a>
+            </div>
+            @if ($isEdit)
+                <button type="submit" form="delete-match-form"
+                    onclick="return confirm('هل أنت متأكد من حذف هذه المباراة؟')"
+                    class="rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50">
+                    حذف المباراة
+                </button>
+            @endif
         </div>
     </form>
 
     @if ($isEdit)
+        <form id="delete-match-form" method="POST" action="{{ route('admin.matches.destroy', $match) }}" class="hidden">
+            @csrf
+            @method('DELETE')
+        </form>
         <form id="adopt-motm-form" method="POST" action="{{ route('admin.matches.motm.adopt', $match) }}" class="hidden">
             @csrf
         </form>

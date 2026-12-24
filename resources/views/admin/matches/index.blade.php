@@ -9,6 +9,13 @@
             <p class="text-sm text-slate-600">إضافة المباريات، تحديث النتائج المباشرة والإحصائيات (يتحدث جدول الترتيب
                 تلقائياً).</p>
             <div class="flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('admin.matches.audit-constraints') }}">
+                    @csrf
+                    <button type="submit"
+                        class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100">
+                        فحص قيود الجولات
+                    </button>
+                </form>
                 <form method="POST" action="{{ route('admin.recalculate') }}">
                     @csrf
                     <button type="submit"
@@ -41,6 +48,8 @@
                 </a>
             </div>
         </div>
+
+        <x-round-audit-results />
 
         <form method="GET" action="{{ route('admin.matches.index') }}" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
             <label for="filter-competition" class="text-xs font-bold text-slate-700">المسابقة:</label>

@@ -78,12 +78,17 @@ class MatchController extends Controller
             ]),
             'clubs' => $clubs,
             'clubMembersByClub' => $this->getClubMembersGrouped(),
+            'roundUsage' => $this->buildRoundUsageMap(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateMatch($request);
+        if ($roundErrors = $this->validateLeagueRoundConstraints($data)) {
+            return back()->withInput()->withErrors($roundErrors);
+        }
+
         $data = $this->syncLiveTiming($data);
         $match = LeagueMatch::create($data);
 
@@ -107,6 +112,7 @@ class MatchController extends Controller
         $clubMembersByClub = $this->getClubMembersGrouped();
         $motmVotes = $match->motmVotesSummary();
         $participatingMotmIds = $match->participatingPlayerIds();
+        $roundUsage = $this->buildRoundUsageMap($match->id);
 
         return view('admin.matches.form', compact(
             'match',
@@ -119,7 +125,8 @@ class MatchController extends Controller
             'awaySubInPlayers',
             'clubMembersByClub',
             'motmVotes',
-            'participatingMotmIds'
+            'participatingMotmIds',
+            'roundUsage'
         ));
     }
 
@@ -185,6 +192,105 @@ class MatchController extends Controller
     }
 
     /**
+     * Build a map of already-scheduled clubs and match counts per (competition|season|round).
+     *
+     * @return array{used_clubs: array<string, array<int, int>>, counts: array<string, int>, max_per_round: array<string, int>}
+     */
+    private function buildRoundUsageMap(?int $ignoreMatchId = null): array
+    {
+        $competitions = LeagueMatch::competitionsMap();
+        $maxPerRound = [];
+        foreach ($competitions as $key => $meta) {
+            $isLeague = $key === 'ligue_1' || ($meta['format'] ?? '') === 'league';
+            if ($isLeague) {
+                $teamsCount = (int) ($meta['teams_count'] ?? 16);
+                $maxPerRound[$key] = $teamsCount >= 2 ? intdiv($teamsCount, 2) : 8;
+            }
+        }
+
+        $usedClubs = [];
+        $counts = [];
+
+        $rows = LeagueMatch::query()
+            ->when($ignoreMatchId !== null, fn ($q) => $q->where('id', '!=', $ignoreMatchId))
+            ->get(['competition', 'season', 'round', 'home_club_id', 'away_club_id']);
+
+        foreach ($rows as $row) {
+            $comp = $row->competition ?: 'ligue_1';
+            $key = "{$comp}|{$row->season}|{$row->round}";
+            $counts[$key] = ($counts[$key] ?? 0) + 1;
+            $usedClubs[$key][] = (int) $row->home_club_id;
+            $usedClubs[$key][] = (int) $row->away_club_id;
+        }
+
+        foreach ($usedClubs as $key => $ids) {
+            $usedClubs[$key] = array_values(array_unique($ids));
+        }
+
+        return [
+            'used_clubs' => $usedClubs,
+            'counts' => $counts,
+            'max_per_round' => $maxPerRound,
+        ];
+    }
+
+    /**
+     * Enforce that in league competitions each round has at most 8 matches and each club plays once per round.
+     *
+     * @return array<string, string>|null
+     */
+    private function validateLeagueRoundConstraints(array $data, ?LeagueMatch $ignoreMatch = null): ?array
+    {
+        $compKey = $data['competition'] ?? 'ligue_1';
+        $competitions = LeagueMatch::competitionsMap();
+        $meta = $competitions[$compKey] ?? null;
+        $isLeague = $compKey === 'ligue_1' || ($meta['format'] ?? '') === 'league';
+
+        if (! $isLeague) {
+            return null;
+        }
+
+        $teamsCount = (int) ($meta['teams_count'] ?? 16);
+        $maxMatches = $teamsCount >= 2 ? intdiv($teamsCount, 2) : 8;
+
+        $existing = LeagueMatch::query()
+            ->where(function ($q) use ($compKey) {
+                $q->where('competition', $compKey);
+                if ($compKey === 'ligue_1') {
+                    $q->orWhereNull('competition');
+                }
+            })
+            ->where('season', $data['season'])
+            ->where('round', (int) $data['round'])
+            ->when($ignoreMatch !== null, fn ($q) => $q->where('id', '!=', $ignoreMatch->id))
+            ->get(['home_club_id', 'away_club_id']);
+
+        if ($existing->count() >= $maxMatches) {
+            return [
+                'round' => "اكتملت هذه الجولة بالفعل ({$maxMatches} مباريات كحد أقصى في الجولة).",
+            ];
+        }
+
+        $homeId = (int) $data['home_club_id'];
+        $awayId = (int) $data['away_club_id'];
+        $usedClubIds = $existing->flatMap(fn ($m) => [(int) $m->home_club_id, (int) $m->away_club_id])->unique()->all();
+
+        if (in_array($homeId, $usedClubIds, true)) {
+            return [
+                'home_club_id' => 'الفريق المضيف لديه مباراة مسجلة بالفعل في هذه الجولة (كل نادٍ يلعب مباراة واحدة فقط في الجولة).',
+            ];
+        }
+
+        if (in_array($awayId, $usedClubIds, true)) {
+            return [
+                'away_club_id' => 'الفريق الضيف لديه مباراة مسجلة بالفعل في هذه الجولة (كل نادٍ يلعب مباراة واحدة فقط في الجولة).',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
      * @return array<int, array<int, array{id: int, name: string, squad_number: int|null, role: string|null}>>
      */
     private function getClubMembersGrouped(): array
@@ -234,6 +340,10 @@ class MatchController extends Controller
     public function update(Request $request, LeagueMatch $match): RedirectResponse
     {
         $data = $this->validateMatch($request, $match);
+        if ($roundErrors = $this->validateLeagueRoundConstraints($data, $match)) {
+            return back()->withInput()->withErrors($roundErrors);
+        }
+
         $data = $this->syncLiveTiming($data, $match);
 
         $match->fill($data);
@@ -288,6 +398,108 @@ class MatchController extends Controller
         LeagueMatch::whereIn('id', $validated['ids'])->delete();
 
         return redirect()->route('admin.matches.index')->with('success', 'تم حذف المباريات المحددة بنجاح.');
+    }
+
+    public function auditConstraints(): RedirectResponse
+    {
+        $competitions = LeagueMatch::competitionsMap();
+        $matches = LeagueMatch::query()
+            ->with(['homeClub', 'awayClub'])
+            ->orderBy('season')
+            ->orderBy('round')
+            ->orderBy('id')
+            ->get();
+
+        $groups = [];
+        foreach ($matches as $match) {
+            $compKey = $match->competition ?: 'ligue_1';
+            $meta = $competitions[$compKey] ?? null;
+            $isLeague = $compKey === 'ligue_1' || ($meta['format'] ?? '') === 'league';
+            if (! $isLeague) {
+                continue;
+            }
+
+            $season = $match->season ?: SiteSetting::currentSeason();
+            $round = (int) $match->round;
+            $groupKey = "{$compKey}|{$season}|{$round}";
+            $groups[$groupKey]['meta'] = [
+                'competition' => $compKey,
+                'competition_label' => $meta['label'] ?? $compKey,
+                'season' => $season,
+                'round' => $round,
+                'max_matches' => ((int) ($meta['teams_count'] ?? 16)) >= 2
+                    ? intdiv((int) ($meta['teams_count'] ?? 16), 2)
+                    : 8,
+            ];
+            $groups[$groupKey]['matches'][] = $match;
+        }
+
+        $issues = [];
+        foreach ($groups as $group) {
+            $meta = $group['meta'];
+            /** @var array<int, LeagueMatch> $groupMatches */
+            $groupMatches = $group['matches'];
+            $messages = [];
+            $flaggedMatches = [];
+
+            if (count($groupMatches) > $meta['max_matches']) {
+                $messages[] = "عدد المباريات في الجولة (" . count($groupMatches) . ") يتجاوز الحد الأقصى ({$meta['max_matches']}).";
+            }
+
+            $clubMatches = [];
+            foreach ($groupMatches as $m) {
+                $homeName = $m->homeClub?->translate('name', 'ar') ?? "#{$m->home_club_id}";
+                $awayName = $m->awayClub?->translate('name', 'ar') ?? "#{$m->away_club_id}";
+                $matchInfo = [
+                    'id' => $m->id,
+                    'label' => "{$homeName} ضد {$awayName}",
+                    'edit_url' => route('admin.matches.edit', $m),
+                ];
+
+                if ((int) $m->home_club_id === (int) $m->away_club_id) {
+                    $messages[] = "نفس النادي يواجه نفسه في المباراة: {$matchInfo['label']}.";
+                    $flaggedMatches[$m->id] = $matchInfo;
+                }
+
+                $clubMatches[(int) $m->home_club_id][] = $matchInfo;
+                $clubMatches[(int) $m->away_club_id][] = $matchInfo;
+            }
+
+            foreach ($clubMatches as $clubId => $list) {
+                if (count($list) > 1) {
+                    $firstMatch = collect($groupMatches)->first(fn ($m) => (int) $m->home_club_id === $clubId || (int) $m->away_club_id === $clubId);
+                    $clubName = $firstMatch && (int) $firstMatch->home_club_id === $clubId
+                        ? ($firstMatch->homeClub?->translate('name', 'ar') ?? "#{$clubId}")
+                        : ($firstMatch?->awayClub?->translate('name', 'ar') ?? "#{$clubId}");
+
+                    $messages[] = "النادي «{$clubName}» لديه " . count($list) . " مباريات في نفس الجولة.";
+                    foreach ($list as $item) {
+                        $flaggedMatches[$item['id']] = $item;
+                    }
+                }
+            }
+
+            if ($messages !== []) {
+                $issues[] = [
+                    'competition' => $meta['competition'],
+                    'competition_label' => $meta['competition_label'],
+                    'season' => $meta['season'],
+                    'round' => $meta['round'],
+                    'messages' => array_values(array_unique($messages)),
+                    'matches' => array_values($flaggedMatches),
+                    'filter_url' => route('admin.matches.index', [
+                        'competition' => $meta['competition'],
+                        'round' => $meta['round'],
+                    ]),
+                ];
+            }
+        }
+
+        if ($issues === []) {
+            return back()->with('success', 'فحص المباريات والجولات: جميع المباريات والجولات مطابقة للقيود (لا توجد مخالفات).');
+        }
+
+        return back()->with('round_audit_issues', $issues);
     }
 
     public function start(LeagueMatch $match): RedirectResponse

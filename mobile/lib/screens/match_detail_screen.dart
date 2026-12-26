@@ -248,6 +248,10 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
+                if (match.status == 'scheduled' && raw['pre_match_comparison'] is Map<String, dynamic>) ...[
+                  _buildPreMatchComparisonSection(match, raw['pre_match_comparison'] as Map<String, dynamic>),
+                  const SizedBox(height: 18),
+                ],
                 _buildStatsSection(stats),
                 if (isFinishedOrLive && motmVotes != null) ...[
                   const SizedBox(height: 18),
@@ -284,6 +288,132 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
     'yellow_cards': 'البطاقات الصفراء',
     'red_cards': 'البطاقات الحمراء',
   };
+
+  Widget _buildPreMatchComparisonSection(LeagueMatch match, Map<String, dynamic> comparison) {
+    Widget clubColumn(Club? club, Map<String, dynamic>? info) {
+      final position = info?['position'];
+      final points = info?['points'];
+      final lastFive = (info?['last_five'] as List<dynamic>? ?? []).whereType<Map<String, dynamic>>().toList();
+
+      Color resultColor(String r) => switch (r) {
+            'W' => AppColors.emerald600,
+            'L' => AppColors.red600,
+            _ => AppColors.amber800,
+          };
+
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceMuted,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ClubBadge(club: club, size: 26),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    (club?.shortName.isNotEmpty == true ? club!.shortName : club?.name) ?? '',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: position != null ? AppColors.slate900 : AppColors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    position != null ? 'المركز #$position • ${points ?? 0} ن' : 'خارج الترتيب',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: position != null ? Colors.white : AppColors.slate700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Text('آخر 5 مباريات:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate600)),
+            const SizedBox(height: 6),
+            if (lastFive.isEmpty)
+              const Text('لا توجد مباريات منتهية مسجلة.', style: TextStyle(fontSize: 11, color: AppColors.slate500))
+            else ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: lastFive.map((g) {
+                  final r = (g['result'] ?? 'D').toString();
+                  final label = (g['result_ar'] ?? 'ت').toString();
+                  return Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: resultColor(r),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      label,
+                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              ...lastFive.map((g) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${g['is_home'] == true ? 'ضد' : 'في ملعب'} ${g['opponent_short'] ?? g['opponent_name'] ?? ''}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.slate700),
+                          ),
+                        ),
+                        Text(
+                          '${g['score'] ?? ''}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                        ),
+                      ],
+                    ),
+                  )),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'مقارنة الفريقين قبل المباراة',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.slate900),
+          ),
+          const SizedBox(height: 10),
+          clubColumn(match.homeClub, comparison['home'] as Map<String, dynamic>?),
+          const SizedBox(height: 10),
+          clubColumn(match.awayClub, comparison['away'] as Map<String, dynamic>?),
+        ],
+      ),
+    );
+  }
 
   Widget _buildStatsSection(Map<String, dynamic>? stats) {
     final entries = <Widget>[];

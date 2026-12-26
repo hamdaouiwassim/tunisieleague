@@ -199,6 +199,82 @@
         @endif
     </section>
 
+    @if ($match->status === 'scheduled' && ! empty($preMatchComparison))
+        <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8" id="pre-match-comparison">
+            <div class="mb-5 flex items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900 sm:text-xl">مقارنة الفريقين قبل المباراة</h2>
+                <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">الترتيب وآخر 5 مباريات</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                @foreach ([
+                    'home' => ['club' => $match->homeClub, 'data' => $preMatchComparison['home'] ?? []],
+                    'away' => ['club' => $match->awayClub, 'data' => $preMatchComparison['away'] ?? []],
+                ] as $side => $item)
+                    @php
+                        $cData = $item['data'];
+                        $lastFive = $cData['last_five'] ?? [];
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+                        <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                            <a href="{{ route('clubs.show', ['slug' => $item['club']->slug]) }}" class="flex items-center gap-2.5 hover:text-red-700">
+                                <x-club-badge :club="$item['club']" size="sm" />
+                                <span class="text-sm font-extrabold text-slate-900">{{ $cData['name'] ?? $item['club']->translate('name') }}</span>
+                            </a>
+                            <div class="text-end">
+                                @if (! empty($cData['position']))
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1 text-xs font-extrabold text-white">
+                                        <span>المركز #{{ $cData['position'] }}</span>
+                                        <span class="text-slate-300">•</span>
+                                        <span>{{ $cData['points'] ?? 0 }} ن</span>
+                                    </span>
+                                @else
+                                    <span class="rounded-full bg-slate-200 px-3 py-1 text-[11px] font-bold text-slate-600">خارج ترتيب الرابطة</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="mb-2 text-xs font-bold text-slate-700">سلسلة آخر 5 مباريات:</p>
+                            @if (empty($lastFive))
+                                <p class="text-xs text-slate-500">لا توجد مباريات منتهية مسجلة لهذا النادي بعد.</p>
+                            @else
+                                <div class="mb-3 flex flex-wrap items-center gap-1.5">
+                                    @foreach ($lastFive as $g)
+                                        @php
+                                            $pillClass = match ($g['result']) {
+                                                'W' => 'bg-emerald-600 text-white',
+                                                'L' => 'bg-red-600 text-white',
+                                                default => 'bg-amber-500 text-white',
+                                            };
+                                        @endphp
+                                        <a href="{{ route('matches.show', ['match' => $g['slug']]) }}"
+                                            title="{{ $g['score'] }} ضد {{ $g['opponent_name'] }}"
+                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold shadow-2xs transition hover:opacity-85 {{ $pillClass }}">
+                                            {{ $g['result_ar'] }}
+                                        </a>
+                                    @endforeach
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    @foreach ($lastFive as $g)
+                                        <a href="{{ route('matches.show', ['match' => $g['slug']]) }}"
+                                            class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs transition hover:border-red-200">
+                                            <span class="truncate font-semibold text-slate-700">
+                                                {{ $g['is_home'] ? 'ضد' : 'في ملعب' }} {{ $g['opponent_name'] }}
+                                            </span>
+                                            <span dir="ltr" class="shrink-0 font-mono font-extrabold text-slate-900">{{ $g['score'] }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if (session('success') || session('error'))
         <div class="mt-4 rounded-xl border px-4 py-3 text-xs font-bold {{ session('success') ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' }}">
             {{ session('success') ?? session('error') }}

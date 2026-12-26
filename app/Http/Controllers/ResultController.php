@@ -164,8 +164,9 @@ class ResultController extends Controller
 
         $voterKey = (string) ($request->cookie('tl_motm_voter') ?: $request->session()->get('motm_voter_key') ?: $request->session()->getId());
         $motmVotes = $match->motmVotesSummary($voterKey);
+        $preMatchComparison = app(\App\Services\MatchPreviewService::class)->forMatch($match);
 
-        return view('results.show', compact('match', 'squadMembers', 'motmVotes'));
+        return view('results.show', compact('match', 'squadMembers', 'motmVotes', 'preMatchComparison'));
     }
 
     public function voteMotm(Request $request, LeagueMatch $match): RedirectResponse

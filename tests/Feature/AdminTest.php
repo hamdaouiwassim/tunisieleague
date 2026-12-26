@@ -3096,4 +3096,42 @@ class AdminTest extends TestCase
             ->assertSee('الجولة 27')
             ->assertSee($clubs[0]->translate('name', 'ar'));
     }
+
+    public function test_upcoming_match_shows_club_comparison_widget_with_position_and_last_5_results(): void
+    {
+        $clubs = Club::query()->domestic()->take(2)->get();
+        $home = $clubs[0];
+        $away = $clubs[1];
+        $season = \App\Models\SiteSetting::currentSeason();
+
+        $upcoming = LeagueMatch::create([
+            'competition' => 'ligue_1',
+            'season' => $season,
+            'round' => 30,
+            'home_club_id' => $home->id,
+            'away_club_id' => $away->id,
+            'status' => 'scheduled',
+            'venue' => ['ar' => 'ملعب رادس'],
+            'kickoff_at' => now()->addDays(5),
+        ]);
+
+        $this->get(route('matches.show', $upcoming))
+            ->assertOk()
+            ->assertSee('id="pre-match-comparison"', false)
+            ->assertSee('مقارنة الفريقين قبل المباراة')
+            ->assertSee('المركز #');
+
+        $this->getJson("/api/v1/matches/{$upcoming->slug}")
+            ->assertOk()
+            ->assertJsonPath('match.pre_match_comparison.home.club_id', $home->id)
+            ->assertJsonPath('match.pre_match_comparison.away.club_id', $away->id)
+            ->assertJsonStructure([
+                'match' => [
+                    'pre_match_comparison' => [
+                        'home' => ['club_id', 'position', 'points', 'last_five'],
+                        'away' => ['club_id', 'position', 'points', 'last_five'],
+                    ],
+                ],
+            ]);
+    }
 }

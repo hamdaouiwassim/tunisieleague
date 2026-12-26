@@ -276,6 +276,7 @@ class LeagueApiController extends Controller
                     'score_after' => $goalScores[$e->id] ?? null,
                 ])->values(),
                 'motm_votes' => $this->buildMotmVotesPayload($match, $request->string('device_id')->toString()),
+                'pre_match_comparison' => app(\App\Services\MatchPreviewService::class)->forMatch($match),
             ]),
         ]);
     }

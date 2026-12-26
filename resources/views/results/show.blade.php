@@ -276,6 +276,62 @@
                     </div>
                 @endforeach
             </div>
+
+            @php
+                $homeStats = $preMatchComparison['home']['stats'] ?? [];
+                $awayStats = $preMatchComparison['away']['stats'] ?? [];
+                $chartMetrics = [
+                    ['key' => 'points', 'label' => 'النقاط', 'suffix' => ''],
+                    ['key' => 'won', 'label' => 'إجمالي الفوز (W)', 'suffix' => ''],
+                    ['key' => 'drawn', 'label' => 'إجمالي التعادل (D)', 'suffix' => ''],
+                    ['key' => 'lost', 'label' => 'إجمالي الخسارة (L)', 'suffix' => ''],
+                    ['key' => 'goals_for', 'label' => 'الأهداف المسجلة', 'suffix' => ''],
+                    ['key' => 'goals_against', 'label' => 'الأهداف المستقبلة', 'suffix' => ''],
+                    ['key' => 'home_won', 'label' => 'فوز على ملعبه (Home)', 'suffix' => ''],
+                    ['key' => 'away_won', 'label' => 'فوز خارج ملعبه (Away)', 'suffix' => ''],
+                    ['key' => 'clean_sheets', 'label' => 'شباك نظيفة', 'suffix' => ''],
+                    ['key' => 'win_rate', 'label' => 'نسبة الفوز', 'suffix' => '%'],
+                ];
+            @endphp
+
+            <div class="mt-6 border-t border-slate-200 pt-6" id="pre-match-charts">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-extrabold text-slate-900">مقارنة الإحصائيات والرسوم البيانية</h3>
+                    <div class="flex items-center gap-4 text-[11px] font-bold">
+                        <span class="inline-flex items-center gap-1.5 text-red-700">
+                            <span class="h-2.5 w-2.5 rounded-full bg-red-600"></span>
+                            <span>{{ $homeName }}</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 text-slate-700">
+                            <span class="h-2.5 w-2.5 rounded-full bg-slate-800"></span>
+                            <span>{{ $awayName }}</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    @foreach ($chartMetrics as $metric)
+                        @php
+                            $hv = (int) ($homeStats[$metric['key']] ?? 0);
+                            $av = (int) ($awayStats[$metric['key']] ?? 0);
+                            $total = $hv + $av;
+                            $homePct = $total > 0 ? round(($hv / $total) * 100) : 50;
+                            $awayPct = $total > 0 ? 100 - $homePct : 50;
+                        @endphp
+                        <div>
+                            <div class="mb-1 flex items-center justify-between text-xs font-bold">
+                                <span dir="ltr" class="font-mono text-red-700">{{ $hv }}{{ $metric['suffix'] }}</span>
+                                <span class="text-slate-600">{{ $metric['label'] }}</span>
+                                <span dir="ltr" class="font-mono text-slate-900">{{ $av }}{{ $metric['suffix'] }}</span>
+                            </div>
+                            <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div class="bg-red-600 transition-all" style="width: {{ $homePct }}%"></div>
+                                <div class="bg-slate-800 transition-all" style="width: {{ $awayPct }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </section>
     @endif
 

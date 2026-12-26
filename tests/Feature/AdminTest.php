@@ -3118,7 +3118,12 @@ class AdminTest extends TestCase
         $this->get(route('matches.show', $upcoming))
             ->assertOk()
             ->assertSee('id="pre-match-comparison"', false)
+            ->assertSee('id="pre-match-charts"', false)
             ->assertSee('مقارنة الفريقين قبل المباراة')
+            ->assertSee('مقارنة الإحصائيات والرسوم البيانية')
+            ->assertSee('الأهداف المسجلة')
+            ->assertSee('الأهداف المستقبلة')
+            ->assertSee('فوز على ملعبه (Home)')
             ->assertSee('المركز #');
 
         $this->getJson("/api/v1/matches/{$upcoming->slug}")
@@ -3128,8 +3133,20 @@ class AdminTest extends TestCase
             ->assertJsonStructure([
                 'match' => [
                     'pre_match_comparison' => [
-                        'home' => ['club_id', 'position', 'points', 'last_five'],
-                        'away' => ['club_id', 'position', 'points', 'last_five'],
+                        'home' => [
+                            'club_id',
+                            'position',
+                            'points',
+                            'last_five',
+                            'stats' => ['points', 'won', 'drawn', 'lost', 'goals_for', 'goals_against', 'home_won', 'away_won', 'clean_sheets', 'win_rate'],
+                        ],
+                        'away' => [
+                            'club_id',
+                            'position',
+                            'points',
+                            'last_five',
+                            'stats' => ['points', 'won', 'drawn', 'lost', 'goals_for', 'goals_against', 'home_won', 'away_won', 'clean_sheets', 'win_rate'],
+                        ],
                     ],
                 ],
             ]);

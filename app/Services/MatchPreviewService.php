@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Club;
 use App\Models\LeagueMatch;
+use App\Models\SiteSetting;
 
 class MatchPreviewService
 {
@@ -12,7 +13,7 @@ class MatchPreviewService
     }
 
     /**
-     * Build pre-match comparison (league position & last 5 results) for upcoming matches.
+     * Build pre-match comparison (league position, last 5 results, and season stats) for upcoming matches.
      *
      * @return array<string, array<string, mixed>>|null
      */
@@ -22,11 +23,12 @@ class MatchPreviewService
             return null;
         }
 
-        $table = $this->standings->getTable()->keyBy(fn (array $row) => $row['club']->id);
+        $season = $match->season ?: SiteSetting::currentSeason();
+        $table = $this->standings->getTable($season)->keyBy(fn (array $row) => $row['club']->id);
 
         return [
-            'home' => $this->buildClubSummary($match->homeClub, $table->get($match->homeClub->id)),
-            'away' => $this->buildClubSummary($match->awayClub, $table->get($match->awayClub->id)),
+            'home' => $this->buildClubSummary($match->homeClub, $table->get($match->homeClub->id), $season),
+            'away' => $this->buildClubSummary($match->awayClub, $table->get($match->awayClub->id), $season),
         ];
     }
 
@@ -34,19 +36,90 @@ class MatchPreviewService
      * @param  array<string, mixed>|null  $standingRow
      * @return array<string, mixed>
      */
-    private function buildClubSummary(Club $club, ?array $standingRow): array
+    private function buildClubSummary(Club $club, ?array $standingRow, string $season): array
     {
-        $recentMatches = LeagueMatch::query()
+        $seasonMatches = LeagueMatch::query()
             ->with(['homeClub', 'awayClub'])
             ->where('status', 'finished')
+            ->where('season', $season)
             ->where(function ($q) use ($club) {
                 $q->where('home_club_id', $club->id)
                     ->orWhere('away_club_id', $club->id);
             })
             ->orderByDesc('kickoff_at')
             ->orderByDesc('id')
-            ->limit(5)
             ->get();
+
+        $homeWon = 0;
+        $homeDrawn = 0;
+        $homeLost = 0;
+        $homeGf = 0;
+        $homeGa = 0;
+
+        $awayWon = 0;
+        $awayDrawn = 0;
+        $awayLost = 0;
+        $awayGf = 0;
+        $awayGa = 0;
+
+        $cleanSheets = 0;
+
+        foreach ($seasonMatches as $m) {
+            $isHome = (int) $m->home_club_id === (int) $club->id;
+            $hs = (int) ($m->home_score ?? 0);
+            $as = (int) ($m->away_score ?? 0);
+            $gf = $isHome ? $hs : $as;
+            $ga = $isHome ? $as : $hs;
+
+            if ($ga === 0) {
+                $cleanSheets++;
+            }
+
+            if ($isHome) {
+                $homeGf += $gf;
+                $homeGa += $ga;
+                if ($gf > $ga) {
+                    $homeWon++;
+                } elseif ($gf < $ga) {
+                    $homeLost++;
+                } else {
+                    $homeDrawn++;
+                }
+            } else {
+                $awayGf += $gf;
+                $awayGa += $ga;
+                if ($gf > $ga) {
+                    $awayWon++;
+                } elseif ($gf < $ga) {
+                    $awayLost++;
+                } else {
+                    $awayDrawn++;
+                }
+            }
+        }
+
+        $played = (int) ($standingRow['played'] ?? ($homeWon + $homeDrawn + $homeLost + $awayWon + $awayDrawn + $awayLost));
+        $won = (int) ($standingRow['won'] ?? ($homeWon + $awayWon));
+        $drawn = (int) ($standingRow['drawn'] ?? ($homeDrawn + $awayDrawn));
+        $lost = (int) ($standingRow['lost'] ?? ($homeLost + $awayLost));
+        $goalsFor = (int) ($standingRow['gf'] ?? ($homeGf + $awayGf));
+        $goalsAgainst = (int) ($standingRow['ga'] ?? ($homeGa + $awayGa));
+        $points = (int) ($standingRow['points'] ?? (($won * 3) + $drawn));
+        $winRate = $played > 0 ? (int) round(($won / $played) * 100) : 0;
+
+        $recentMatches = $seasonMatches->isNotEmpty()
+            ? $seasonMatches->take(5)
+            : LeagueMatch::query()
+                ->with(['homeClub', 'awayClub'])
+                ->where('status', 'finished')
+                ->where(function ($q) use ($club) {
+                    $q->where('home_club_id', $club->id)
+                        ->orWhere('away_club_id', $club->id);
+                })
+                ->orderByDesc('kickoff_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get();
 
         $lastFive = $recentMatches->map(function (LeagueMatch $m) use ($club) {
             $isHome = (int) $m->home_club_id === (int) $club->id;
@@ -85,9 +158,31 @@ class MatchPreviewService
             'name' => $club->translate('name', 'ar'),
             'short_name' => $club->short_name,
             'position' => $standingRow['position'] ?? null,
-            'points' => $standingRow['points'] ?? null,
-            'played' => $standingRow['played'] ?? null,
+            'points' => $points,
+            'played' => $played,
             'last_five' => $lastFive,
+            'stats' => [
+                'points' => $points,
+                'played' => $played,
+                'won' => $won,
+                'drawn' => $drawn,
+                'lost' => $lost,
+                'goals_for' => $goalsFor,
+                'goals_against' => $goalsAgainst,
+                'goal_diff' => $goalsFor - $goalsAgainst,
+                'home_won' => $homeWon,
+                'home_drawn' => $homeDrawn,
+                'home_lost' => $homeLost,
+                'home_goals_for' => $homeGf,
+                'home_goals_against' => $homeGa,
+                'away_won' => $awayWon,
+                'away_drawn' => $awayDrawn,
+                'away_lost' => $awayLost,
+                'away_goals_for' => $awayGf,
+                'away_goals_against' => $awayGa,
+                'clean_sheets' => $cleanSheets,
+                'win_rate' => $winRate,
+            ],
         ];
     }
 }

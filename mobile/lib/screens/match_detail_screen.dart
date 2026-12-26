@@ -420,6 +420,21 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
       );
     }
 
+    final homeStats = (comparison['home'] as Map<String, dynamic>?)?['stats'] as Map<String, dynamic>? ?? {};
+    final awayStats = (comparison['away'] as Map<String, dynamic>?)?['stats'] as Map<String, dynamic>? ?? {};
+    const chartMetrics = [
+      ('points', 'النقاط', ''),
+      ('won', 'إجمالي الفوز (W)', ''),
+      ('drawn', 'إجمالي التعادل (D)', ''),
+      ('lost', 'إجمالي الخسارة (L)', ''),
+      ('goals_for', 'الأهداف المسجلة', ''),
+      ('goals_against', 'الأهداف المستقبلة', ''),
+      ('home_won', 'فوز على ملعبه (Home)', ''),
+      ('away_won', 'فوز خارج ملعبه (Away)', ''),
+      ('clean_sheets', 'شباك نظيفة', ''),
+      ('win_rate', 'نسبة الفوز', '%'),
+    ];
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -438,6 +453,49 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
           clubColumn(match.homeClub, comparison['home'] as Map<String, dynamic>?),
           const SizedBox(height: 10),
           clubColumn(match.awayClub, comparison['away'] as Map<String, dynamic>?),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          const Text(
+            'مقارنة الإحصائيات والرسوم البيانية',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.slate900),
+          ),
+          const SizedBox(height: 10),
+          ...chartMetrics.map((m) {
+            final hv = (homeStats[m.$1] as num?)?.toInt() ?? 0;
+            final av = (awayStats[m.$1] as num?)?.toInt() ?? 0;
+            final total = hv + av;
+            final homeFlex = total > 0 ? ((hv / total) * 100).round().clamp(1, 99) : 50;
+            final awayFlex = 100 - homeFlex;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('$hv${m.$3}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.red700)),
+                      Text(m.$2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate600)),
+                      Text('$av${m.$3}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: SizedBox(
+                      height: 8,
+                      child: Row(
+                        children: [
+                          Expanded(flex: homeFlex, child: Container(color: AppColors.red600)),
+                          Expanded(flex: awayFlex, child: Container(color: AppColors.slate900)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );

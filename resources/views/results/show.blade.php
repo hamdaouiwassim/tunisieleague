@@ -249,9 +249,10 @@
                                             };
                                         @endphp
                                         <a href="{{ route('matches.show', ['match' => $g['slug']]) }}"
-                                            title="{{ $g['score'] }} ضد {{ $g['opponent_name'] }}"
-                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold shadow-2xs transition hover:opacity-85 {{ $pillClass }}">
-                                            {{ $g['result_ar'] }}
+                                            title="{{ $g['score'] }} - {{ $g['opponent_name'] }} ({{ $g['is_home'] ? 'Home' : 'Away' }})"
+                                            dir="ltr"
+                                            class="inline-flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-extrabold shadow-2xs transition hover:opacity-85 {{ $pillClass }}">
+                                            {{ $g['result'] }}
                                         </a>
                                     @endforeach
                                 </div>
@@ -260,8 +261,11 @@
                                     @foreach ($lastFive as $g)
                                         <a href="{{ route('matches.show', ['match' => $g['slug']]) }}"
                                             class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs transition hover:border-red-200">
-                                            <span class="truncate font-semibold text-slate-700">
-                                                {{ $g['is_home'] ? 'ضد' : 'في ملعب' }} {{ $g['opponent_name'] }}
+                                            <span class="flex min-w-0 items-center gap-2 font-semibold text-slate-700">
+                                                <span dir="ltr" class="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold {{ $g['is_home'] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                                    {{ $g['is_home'] ? 'Home' : 'Away' }}
+                                                </span>
+                                                <span class="truncate">{{ $g['opponent_name'] }}</span>
                                             </span>
                                             <span dir="ltr" class="shrink-0 font-mono font-extrabold text-slate-900">{{ $g['score'] }}</span>
                                         </a>

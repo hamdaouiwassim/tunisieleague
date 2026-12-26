@@ -349,7 +349,6 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                 runSpacing: 6,
                 children: lastFive.map((g) {
                   final r = (g['result'] ?? 'D').toString();
-                  final label = (g['result_ar'] ?? 'ت').toString();
                   return Container(
                     width: 26,
                     height: 26,
@@ -359,33 +358,62 @@ class _MatchDetailScreenState extends State<MatchDetailScreen> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      label,
+                      r,
                       style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
                     ),
                   );
                 }).toList(),
               ),
               const SizedBox(height: 8),
-              ...lastFive.map((g) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${g['is_home'] == true ? 'ضد' : 'في ملعب'} ${g['opponent_short'] ?? g['opponent_name'] ?? ''}',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.slate700),
-                          ),
+              ...lastFive.map((g) {
+                final isHome = g['is_home'] == true;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isHome ? const Color(0xFFECFDF5) : AppColors.surface,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: isHome ? const Color(0xFFA7F3D0) : AppColors.border,
+                                ),
+                              ),
+                              child: Text(
+                                isHome ? 'Home' : 'Away',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: isHome ? AppColors.emerald600 : AppColors.slate600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${g['opponent_short'] ?? g['opponent_name'] ?? ''}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.slate700),
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          '${g['score'] ?? ''}',
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.slate900),
-                        ),
-                      ],
-                    ),
-                  )),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${g['score'] ?? ''}',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ],
           ],
         ),

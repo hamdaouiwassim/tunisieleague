@@ -57,6 +57,12 @@
     @stack('meta')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KZ4Q3QZ"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <style>
         body {
             font-family: 'Cairo', system-ui, sans-serif;

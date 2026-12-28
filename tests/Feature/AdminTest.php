@@ -3301,4 +3301,15 @@ class AdminTest extends TestCase
             ->assertJsonFragment(['player_name' => 'هداف بأهداف'])
             ->assertJsonMissing(['player_name' => 'لاعب بدون أهداف']);
     }
+
+    public function test_club_page_shows_current_position_last_five_and_best_goalers_cards(): void
+    {
+        $club = Club::query()->domestic()->firstOrFail();
+
+        $this->get(route('clubs.show', ['slug' => $club->slug]))
+            ->assertOk()
+            ->assertSee('المركز الحالي وآخر 5 مباريات')
+            ->assertSee('أفضل هدافي الفريق')
+            ->assertSee('المركز: #');
+    }
 }

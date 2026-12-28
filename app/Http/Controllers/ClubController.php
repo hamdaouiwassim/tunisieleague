@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Club;
 use App\Models\LeagueMatch;
+use App\Models\LeagueScorer;
+use App\Models\SiteSetting;
 use App\Models\Transfer;
+use App\Services\MatchPreviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,6 +87,19 @@ class ClubController extends Controller
             ->limit(6)
             ->get();
 
-        return view('clubs.show', compact('club', 'matches', 'news', 'transfers'));
+        $clubSummary = app(MatchPreviewService::class)->forClub($club);
+
+        $topScorers = LeagueScorer::query()
+            ->where('club_id', $club->id)
+            ->where('season', SiteSetting::currentSeason())
+            ->where('goals', '>', 0)
+            ->orderByDesc('goals')
+            ->orderByDesc('assists')
+            ->limit(5)
+            ->get();
+
+        LeagueScorer::attachPlayerProfiles($topScorers);
+
+        return view('clubs.show', compact('club', 'matches', 'news', 'transfers', 'clubSummary', 'topScorers'));
     }
 }

@@ -69,6 +69,124 @@
         </div>
     </section>
 
+    @if ($clubSummary || $topScorers->isNotEmpty())
+        <div class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+            @if ($clubSummary)
+                <!-- Current Position & Last 5 Results -->
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs {{ $topScorers->isNotEmpty() ? 'lg:col-span-7' : 'lg:col-span-12' }}">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">المركز الحالي وآخر 5 مباريات</h2>
+                            <p class="mt-0.5 text-xs text-slate-500">{{ __('messages.league_name') }}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-xl bg-red-50 px-3 py-1.5 text-xs font-extrabold text-red-700 border border-red-200">
+                                المركز: {{ $clubSummary['position'] ? '#' . $clubSummary['position'] : '—' }}
+                            </span>
+                            <span class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-800">
+                                {{ $clubSummary['points'] }} نقطة
+                            </span>
+                            <span class="rounded-xl bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 border border-slate-200">
+                                {{ $clubSummary['played'] }} مباراة
+                            </span>
+                        </div>
+                    </div>
+
+                    @if (! empty($clubSummary['last_five']))
+                        <div class="mb-3 flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-slate-600">سلسلة النتائج:</span>
+                            <div class="flex items-center gap-1.5">
+                                @foreach ($clubSummary['last_five'] as $item)
+                                    @php
+                                        $badgeClass = match ($item['result']) {
+                                            'W' => 'bg-emerald-600 text-white',
+                                            'L' => 'bg-rose-600 text-white',
+                                            default => 'bg-amber-500 text-white',
+                                        };
+                                    @endphp
+                                    <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-black {{ $badgeClass }}">
+                                        {{ $item['result'] }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($clubSummary['last_five'] as $item)
+                                @php
+                                    $badgeClass = match ($item['result']) {
+                                        'W' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                        'L' => 'bg-rose-100 text-rose-800 border-rose-200',
+                                        default => 'bg-amber-100 text-amber-800 border-amber-200',
+                                    };
+                                @endphp
+                                <a href="{{ route('matches.show', $item['slug']) }}" class="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs transition hover:border-slate-300 hover:bg-white">
+                                    <div class="flex min-w-0 items-center gap-2">
+                                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-[11px] font-black {{ $badgeClass }}">
+                                            {{ $item['result'] }}
+                                        </span>
+                                        <span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                            {{ $item['is_home'] ? 'Home' : 'Away' }}
+                                        </span>
+                                        <span class="truncate font-bold text-slate-800">{{ $item['opponent_short'] ?: $item['opponent_name'] }}</span>
+                                    </div>
+                                    <span class="shrink-0 font-extrabold text-slate-900" dir="ltr">{{ $item['score'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-xs text-slate-500">لا توجد مباريات منتهية مسجلة بعد.</p>
+                    @endif
+                </section>
+            @endif
+
+            <!-- Best Goalers in the Team -->
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs {{ $clubSummary ? 'lg:col-span-5' : 'lg:col-span-12' }}">
+                <div class="mb-4 flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-extrabold text-slate-900">أفضل هدافي الفريق</h2>
+                    <a href="{{ route('scorers.index', ['club' => $club->slug]) }}" class="text-xs font-bold text-red-700 hover:underline">
+                        جدول الهدافين
+                    </a>
+                </div>
+
+                @if ($topScorers->isEmpty())
+                    <p class="text-xs text-slate-500">لا يوجد هدافون مسجلون لهذا الفريق بعد.</p>
+                @else
+                    <div class="space-y-2.5">
+                        @foreach ($topScorers as $index => $scorer)
+                            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[11px] font-black text-slate-700">
+                                        {{ $index + 1 }}
+                                    </span>
+                                    <x-player-avatar :photo-url="$scorer->photoUrl()" :name="$scorer->player_name" class="h-9 w-9 rounded-full" icon-class="h-4 w-4" />
+                                    <div class="min-w-0">
+                                        @if ($scorer->player_slug)
+                                            <a href="{{ route('players.show', $scorer->player_slug) }}" class="block truncate text-xs font-extrabold text-slate-900 hover:text-red-700">
+                                                {{ $scorer->player_name }}
+                                            </a>
+                                        @else
+                                            <p class="truncate text-xs font-extrabold text-slate-900">{{ $scorer->player_name }}</p>
+                                        @endif
+                                        <p class="text-[11px] text-slate-500">
+                                            {{ $scorer->matches_played }} مباراة
+                                            @if ($scorer->assists > 0)
+                                                • {{ $scorer->assists }} تمريرة حاسمة
+                                            @endif
+                                        </p>
+                                    </div>
+                                </div>
+                                <span class="shrink-0 rounded-lg bg-red-600 px-2.5 py-1 text-xs font-black text-white">
+                                    {{ $scorer->goals }} هدف
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        </div>
+    @endif
+
     <!-- Club Staff & Squad Members -->
     <div class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <!-- Club Staff -->

@@ -33,6 +33,23 @@ class MatchPreviewService
     }
 
     /**
+     * Build league position, last 5 results, and season stats for a single club.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function forClub(Club $club, ?string $season = null): ?array
+    {
+        if ($club->is_foreign) {
+            return null;
+        }
+
+        $season = $season ?: SiteSetting::currentSeason();
+        $table = $this->standings->getTable($season)->keyBy(fn (array $row) => $row['club']->id);
+
+        return $this->buildClubSummary($club, $table->get($club->id), $season);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $standingRow
      * @return array<string, mixed>
      */

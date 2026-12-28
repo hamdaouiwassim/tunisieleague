@@ -128,6 +128,9 @@
                                         <span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                                             {{ $item['is_home'] ? 'Home' : 'Away' }}
                                         </span>
+                                        @if (! empty($item['opponent_logo_url']))
+                                            <img src="{{ $item['opponent_logo_url'] }}" alt="{{ $item['opponent_name'] }}" class="h-5 w-5 shrink-0 object-contain" loading="lazy">
+                                        @endif
                                         <span class="truncate font-bold text-slate-800">{{ $item['opponent_short'] ?: $item['opponent_name'] }}</span>
                                     </div>
                                     <span class="shrink-0 font-extrabold text-slate-900" dir="ltr">{{ $item['score'] }}</span>

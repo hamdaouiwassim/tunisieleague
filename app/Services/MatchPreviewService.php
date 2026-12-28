@@ -166,6 +166,7 @@ class MatchPreviewService
                 'opponent_score' => $oppScore,
                 'opponent_name' => $opponent?->translate('name', 'ar') ?? '',
                 'opponent_short' => $opponent?->short_name ?? '',
+                'opponent_logo_url' => $opponent?->logoUrl(),
                 'is_home' => $isHome,
             ];
         })->values()->all();

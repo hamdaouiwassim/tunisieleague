@@ -219,12 +219,12 @@
                                     {{ $index + 1 }}
                                 </span>
                                 @if ($scorer->photoUrl())
-                                    <img src="{{ $scorer->photoUrl() }}" alt="{{ $scorer->player_name }}" class="h-6 w-6 shrink-0 rounded-full object-cover object-top border border-slate-200">
+                                    <img src="{{ $scorer->photoUrl() }}" alt="{{ $scorer->displayPlayerName() }}" class="h-6 w-6 shrink-0 rounded-full object-cover object-top border border-slate-200">
                                 @else
                                     <x-club-badge :club="$scorer->club" size="sm" />
                                 @endif
                                 <div class="truncate">
-                                    <p class="truncate text-xs font-bold text-slate-900">{{ $scorer->player_name }}</p>
+                                    <p class="truncate text-xs font-bold text-slate-900">{{ $scorer->displayPlayerName() }}</p>
                                     <p class="truncate text-[11px] text-slate-500">
                                         <span class="sm:hidden">{{ $scorer->club->short_name }}</span>
                                         <span class="hidden sm:inline">{{ $scorer->club->translate('name') }}</span>

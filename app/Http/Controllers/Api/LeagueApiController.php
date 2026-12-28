@@ -778,7 +778,7 @@ class LeagueApiController extends Controller
     {
         return [
             'id' => $scorer->id,
-            'player_name' => $scorer->player_name,
+            'player_name' => $scorer->displayPlayerName(),
             'player_slug' => $scorer->playerProfile()?->slug,
             'goals' => $scorer->goals,
             'assists' => $scorer->assists,

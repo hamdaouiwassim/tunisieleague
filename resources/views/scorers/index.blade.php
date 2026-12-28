@@ -70,15 +70,16 @@
                                     @php
                                         $scorerPhoto = $scorer->photoUrl();
                                         $playerProfile = $scorer->playerProfile();
+                                        $scorerDisplayName = $scorer->displayPlayerName();
                                     @endphp
                                     <div class="flex items-center gap-2.5">
-                                        <x-player-avatar :photo-url="$scorerPhoto" :name="$scorer->player_name" class="h-8 w-8 rounded-full" icon-class="h-4 w-4" />
+                                        <x-player-avatar :photo-url="$scorerPhoto" :name="$scorerDisplayName" class="h-8 w-8 rounded-full" icon-class="h-4 w-4" />
                                         @if ($playerProfile)
                                             <a href="{{ route('players.show', $playerProfile) }}" class="font-bold text-slate-900 hover:text-red-700 hover:underline">
-                                                {{ $scorer->player_name }}
+                                                {{ $scorerDisplayName }}
                                             </a>
                                         @else
-                                            <span class="font-bold text-slate-900">{{ $scorer->player_name }}</span>
+                                            <span class="font-bold text-slate-900">{{ $scorerDisplayName }}</span>
                                         @endif
                                     </div>
                                 </td>

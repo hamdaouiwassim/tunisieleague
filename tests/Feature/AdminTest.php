@@ -3312,4 +3312,42 @@ class AdminTest extends TestCase
             ->assertSee('أفضل هدافي الفريق')
             ->assertSee('المركز: #');
     }
+
+    public function test_scorers_list_shows_foreign_player_english_name_when_present(): void
+    {
+        $club = Club::query()->domestic()->firstOrFail();
+
+        ClubMember::create([
+            'club_id' => $club->id,
+            'member_type' => 'player',
+            'name' => 'رودريغو هداف',
+            'name_en' => 'Rodrigo Scorer',
+            'role' => 'مهاجم',
+            'nationality' => 'البرازيل',
+            'squad_number' => 98,
+        ]);
+
+        LeagueScorer::create([
+            'club_id' => $club->id,
+            'player_name' => 'رودريغو هداف',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'goals' => 25,
+            'assists' => 2,
+            'matches_played' => 10,
+            'penalties' => 0,
+        ]);
+
+        $this->get(route('scorers.index'))
+            ->assertOk()
+            ->assertSee('Rodrigo Scorer')
+            ->assertDontSee('رودريغو هداف');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Rodrigo Scorer');
+
+        $this->getJson('/api/v1/scorers')
+            ->assertOk()
+            ->assertJsonFragment(['player_name' => 'Rodrigo Scorer']);
+    }
 }

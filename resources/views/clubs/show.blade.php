@@ -162,14 +162,14 @@
                                     <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[11px] font-black text-slate-700">
                                         {{ $index + 1 }}
                                     </span>
-                                    <x-player-avatar :photo-url="$scorer->photoUrl()" :name="$scorer->player_name" class="h-9 w-9 rounded-full" icon-class="h-4 w-4" />
+                                    <x-player-avatar :photo-url="$scorer->photoUrl()" :name="$scorer->displayPlayerName()" class="h-9 w-9 rounded-full" icon-class="h-4 w-4" />
                                     <div class="min-w-0">
                                         @if ($scorer->player_slug)
                                             <a href="{{ route('players.show', $scorer->player_slug) }}" class="block truncate text-xs font-extrabold text-slate-900 hover:text-red-700">
-                                                {{ $scorer->player_name }}
+                                                {{ $scorer->displayPlayerName() }}
                                             </a>
                                         @else
-                                            <p class="truncate text-xs font-extrabold text-slate-900">{{ $scorer->player_name }}</p>
+                                            <p class="truncate text-xs font-extrabold text-slate-900">{{ $scorer->displayPlayerName() }}</p>
                                         @endif
                                         <p class="text-[11px] text-slate-500">
                                             {{ $scorer->matches_played }} مباراة

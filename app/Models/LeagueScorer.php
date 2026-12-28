@@ -82,6 +82,17 @@ class LeagueScorer extends Model
         return $this->resolvedPlayerProfile;
     }
 
+    public function displayPlayerName(): string
+    {
+        $profile = $this->playerProfile();
+
+        if ($profile) {
+            return $profile->displayName();
+        }
+
+        return trim((string) $this->player_name);
+    }
+
     public function photoUrl(): ?string
     {
         if ($this->photo_path) {

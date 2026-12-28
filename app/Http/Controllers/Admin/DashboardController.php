@@ -46,6 +46,7 @@ class DashboardController extends Controller
 
         $finishedMatches = LeagueMatch::query()
             ->where('season', $season)
+            ->where(fn ($q) => $q->where('competition', 'ligue_1')->orWhereNull('competition'))
             ->where('status', 'finished')
             ->get();
 
@@ -53,6 +54,9 @@ class DashboardController extends Controller
         foreach ($finishedMatches as $match) {
             $seenInMatch = [];
             foreach ($match->scorers ?? [] as $scorer) {
+                if (! empty($scorer['own_goal'])) {
+                    continue;
+                }
                 $playerName = is_array($scorer['player'] ?? null)
                     ? trim((string) ($scorer['player']['ar'] ?? $scorer['player']['en'] ?? ''))
                     : trim((string) ($scorer['player'] ?? ''));

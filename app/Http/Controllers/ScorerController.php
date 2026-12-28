@@ -44,6 +44,7 @@ class ScorerController extends Controller
             ->with('club')
             ->where('season', SiteSetting::currentSeason())
             ->where('goals', '>', 0)
+            ->whereHas('club', fn ($q) => $q->domestic())
             ->when($selectedClub, fn ($q) => $q->where('club_id', $selectedClub->id))
             ->orderByDesc('goals')
             ->orderByDesc('assists')

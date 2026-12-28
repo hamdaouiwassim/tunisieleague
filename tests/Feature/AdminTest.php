@@ -3350,4 +3350,42 @@ class AdminTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['player_name' => 'Rodrigo Scorer']);
     }
+
+    public function test_scorers_list_excludes_foreign_clubs_and_competition_matches(): void
+    {
+        $foreignClub = Club::create([
+            'name' => ['ar' => 'نادي أجنبي', 'en' => 'Foreign FC'],
+            'short_name' => 'FFC',
+            'slug' => 'foreign-fc',
+            'city' => ['ar' => 'القاهرة', 'en' => 'Cairo'],
+            'stadium' => ['ar' => 'ملعب أجنبي', 'en' => 'Foreign Stadium'],
+            'founded_year' => 1950,
+            'titles_count' => 1,
+            'primary_color' => '#111111',
+            'secondary_color' => '#FFFFFF',
+            'is_foreign' => true,
+        ]);
+
+        LeagueScorer::create([
+            'club_id' => $foreignClub->id,
+            'player_name' => 'هداف أجنبي خارج الدوري',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'goals' => 30,
+            'assists' => 5,
+            'matches_played' => 10,
+            'penalties' => 0,
+        ]);
+
+        $this->get(route('scorers.index'))
+            ->assertOk()
+            ->assertDontSee('هداف أجنبي خارج الدوري');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('هداف أجنبي خارج الدوري');
+
+        $this->getJson('/api/v1/scorers')
+            ->assertOk()
+            ->assertJsonMissing(['player_name' => 'هداف أجنبي خارج الدوري']);
+    }
 }

@@ -53,6 +53,7 @@ class LeagueApiController extends Controller
         $topScorers = LeagueScorer::query()
             ->with('club')
             ->where('goals', '>', 0)
+            ->whereHas('club', fn ($q) => $q->domestic())
             ->orderByDesc('goals')
             ->orderByDesc('assists')
             ->limit(5)
@@ -352,6 +353,7 @@ class LeagueApiController extends Controller
         $scorers = LeagueScorer::query()
             ->with('club')
             ->where('goals', '>', 0)
+            ->whereHas('club', fn ($q) => $q->domestic())
             ->orderByDesc('goals')
             ->orderByDesc('assists')
             ->get();

@@ -520,7 +520,7 @@ class LeagueMatch extends Model
 
     public function syncScorersToLeaderboard(): void
     {
-        if ($this->status !== 'finished' || $this->scorers_synced) {
+        if ($this->status !== 'finished' || $this->scorers_synced || ! $this->isLigue1()) {
             return;
         }
 

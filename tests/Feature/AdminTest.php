@@ -3151,4 +3151,154 @@ class AdminTest extends TestCase
                 ],
             ]);
     }
+
+    public function test_foreign_player_displays_english_name_when_present_while_tunisian_displays_arabic(): void
+    {
+        $club = Club::query()->domestic()->firstOrFail();
+
+        $foreignWithEn = ClubMember::create([
+            'club_id' => $club->id,
+            'member_type' => 'player',
+            'name' => 'رودريغو رودريغيز',
+            'name_en' => 'Rodrigo Rodrigues',
+            'role' => 'مهاجم',
+            'nationality' => 'البرازيل',
+            'squad_number' => 99,
+            'sort_order' => 1,
+        ]);
+
+        $foreignWithoutEn = ClubMember::create([
+            'club_id' => $club->id,
+            'member_type' => 'player',
+            'name' => 'يان ساسي',
+            'name_en' => null,
+            'role' => 'جناح أيمن',
+            'nationality' => 'البرازيل',
+            'squad_number' => 98,
+            'sort_order' => 2,
+        ]);
+
+        $tunisianWithEn = ClubMember::create([
+            'club_id' => $club->id,
+            'member_type' => 'player',
+            'name' => 'ياسين مرياح',
+            'name_en' => 'Yassine Meriah',
+            'role' => 'مدافع',
+            'nationality' => 'تونس',
+            'squad_number' => 97,
+            'sort_order' => 3,
+        ]);
+
+        $this->assertSame('Rodrigo Rodrigues', $foreignWithEn->displayName());
+        $this->assertSame('يان ساسي', $foreignWithoutEn->displayName());
+        $this->assertSame('ياسين مرياح', $tunisianWithEn->displayName());
+
+        $this->get(route('players.show', $foreignWithEn))
+            ->assertOk()
+            ->assertSee('<h1 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">Rodrigo Rodrigues</h1>', false)
+            ->assertSee('(Forward)');
+
+        $this->get(route('clubs.show', ['slug' => $club->slug]))
+            ->assertOk()
+            ->assertSee('Rodrigo Rodrigues')
+            ->assertSee('(Forward)')
+            ->assertSee('(Defender)');
+
+        $this->getJson('/api/v1/players/' . rawurlencode($foreignWithEn->slug))
+            ->assertOk()
+            ->assertJsonPath('player.name', 'Rodrigo Rodrigues')
+            ->assertJsonPath('player.name_ar', 'رودريغو رودريغيز')
+            ->assertJsonPath('player.name_en', 'Rodrigo Rodrigues')
+            ->assertJsonPath('player.role_en', 'Forward');
+
+        $this->getJson('/api/v1/players/' . rawurlencode($tunisianWithEn->slug))
+            ->assertOk()
+            ->assertJsonPath('player.name', 'ياسين مرياح')
+            ->assertJsonPath('player.role_en', 'Defender');
+    }
+
+    public function test_web_motm_voting_shows_all_participating_players_from_both_clubs(): void
+    {
+        $match = LeagueMatch::where('status', 'scheduled')->firstOrFail();
+
+        $homeIds = [];
+        $awayIds = [];
+        $expectedNames = [];
+
+        for ($i = 1; $i <= 6; $i++) {
+            $homePlayer = ClubMember::create([
+                'club_id' => $match->home_club_id,
+                'name' => "لاعب محلي {$i}",
+                'member_type' => 'player',
+                'role' => 'لاعب وسط',
+                'squad_number' => 50 + $i,
+            ]);
+            $awayPlayer = ClubMember::create([
+                'club_id' => $match->away_club_id,
+                'name' => "لاعب ضيف {$i}",
+                'member_type' => 'player',
+                'role' => 'مدافع',
+                'squad_number' => 60 + $i,
+            ]);
+
+            $homeIds[] = $homePlayer->id;
+            $awayIds[] = $awayPlayer->id;
+            $expectedNames[] = $homePlayer->name;
+            $expectedNames[] = $awayPlayer->name;
+        }
+
+        $match->update([
+            'status' => 'live',
+            'match_phase' => 'second_half',
+            'period_started_at' => now()->subMinutes(29),
+            'home_score' => 1,
+            'away_score' => 1,
+            'home_squad' => ['starters' => $homeIds, 'substitutes' => []],
+            'away_squad' => ['starters' => $awayIds, 'substitutes' => []],
+        ]);
+
+        $response = $this->get(route('matches.show', $match));
+        $response->assertOk()
+            ->assertSee('الكل (12)')
+            ->assertSee('id="motm-candidate-search"', false);
+
+        foreach ($expectedNames as $name) {
+            $response->assertSee($name);
+        }
+    }
+
+    public function test_scorers_list_excludes_players_with_zero_goals(): void
+    {
+        $club = Club::query()->domestic()->firstOrFail();
+
+        LeagueScorer::create([
+            'club_id' => $club->id,
+            'player_name' => 'هداف بأهداف',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'goals' => 3,
+            'assists' => 1,
+            'matches_played' => 5,
+            'penalties' => 0,
+        ]);
+
+        LeagueScorer::create([
+            'club_id' => $club->id,
+            'player_name' => 'لاعب بدون أهداف',
+            'season' => \App\Models\SiteSetting::currentSeason(),
+            'goals' => 0,
+            'assists' => 4,
+            'matches_played' => 5,
+            'penalties' => 0,
+        ]);
+
+        $this->get(route('scorers.index'))
+            ->assertOk()
+            ->assertSee('هداف بأهداف')
+            ->assertDontSee('لاعب بدون أهداف');
+
+        $this->getJson('/api/v1/scorers')
+            ->assertOk()
+            ->assertJsonFragment(['player_name' => 'هداف بأهداف'])
+            ->assertJsonMissing(['player_name' => 'لاعب بدون أهداف']);
+    }
 }

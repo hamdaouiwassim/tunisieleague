@@ -57,6 +57,7 @@ class HomeController extends Controller
 
         $topScorers = LeagueScorer::query()
             ->with('club')
+            ->where('goals', '>', 0)
             ->orderByDesc('goals')
             ->orderByDesc('assists')
             ->limit(5)

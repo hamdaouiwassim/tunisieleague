@@ -145,9 +145,11 @@
                                                         @if ($player->squad_number)
                                                             <span class="text-xs font-extrabold text-red-700">#{{ $player->squad_number }}</span>
                                                         @endif
-                                                        {{ $player->name }}
+                                                        {{ $player->displayName() }}
                                                     </p>
-                                                    <p class="text-xs text-slate-500">{{ $player->role }}</p>
+                                                    <p class="text-xs text-slate-500">
+                                                        {{ $player->role }}@if ($player->displayRoleEn()) <span dir="ltr" class="text-slate-400">({{ $player->displayRoleEn() }})</span>@endif
+                                                    </p>
                                                 </div>
                                             </div>
                                             @if ($player->nationality)

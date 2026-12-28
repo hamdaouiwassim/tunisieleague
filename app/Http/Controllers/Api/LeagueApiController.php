@@ -52,6 +52,7 @@ class LeagueApiController extends Controller
 
         $topScorers = LeagueScorer::query()
             ->with('club')
+            ->where('goals', '>', 0)
             ->orderByDesc('goals')
             ->orderByDesc('assists')
             ->limit(5)
@@ -234,8 +235,9 @@ class LeagueApiController extends Controller
                     ->map(fn (ClubMember $m) => [
                         'id' => $m->id,
                         'slug' => $m->slug,
-                        'name' => $m->name,
+                        'name' => $m->displayName(),
                         'role' => $m->role,
+                        'role_en' => $m->displayRoleEn(),
                         'squad_number' => $m->squad_number,
                         'photo_url' => $m->photoUrl(),
                     ])
@@ -349,6 +351,7 @@ class LeagueApiController extends Controller
     {
         $scorers = LeagueScorer::query()
             ->with('club')
+            ->where('goals', '>', 0)
             ->orderByDesc('goals')
             ->orderByDesc('assists')
             ->get();
@@ -447,8 +450,10 @@ class LeagueApiController extends Controller
                 'players' => $club->players->map(fn (ClubMember $m) => [
                     'id' => $m->id,
                     'slug' => $m->slug,
-                    'name' => $m->name,
+                    'name' => $m->displayName(),
+                    'name_en' => $m->name_en,
                     'role' => $m->role,
+                    'role_en' => $m->displayRoleEn(),
                     'squad_number' => $m->squad_number,
                     'nationality' => $m->nationality,
                     'photo_url' => $m->photoUrl(),
@@ -518,10 +523,11 @@ class LeagueApiController extends Controller
             'player' => [
                 'id' => $member->id,
                 'slug' => $member->slug,
-                'name' => $member->name,
+                'name' => $member->displayName(),
+                'name_ar' => $member->name,
                 'name_en' => $member->name_en,
                 'role' => $member->role,
-                'role_en' => $member->role_en,
+                'role_en' => $member->displayRoleEn(),
                 'squad_number' => $member->squad_number,
                 'nationality' => $member->nationality,
                 'age' => $member->age(),

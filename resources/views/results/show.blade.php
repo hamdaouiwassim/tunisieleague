@@ -367,10 +367,52 @@
             </div>
 
             @if ($canVoteMotm)
-                <p class="mb-4 text-xs text-slate-600">يمكنك التصويت مرة واحدة فقط ولا يمكن تغيير اختيارك بعد التصويت.</p>
-                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    @foreach (collect($motmVotes['candidates'])->take(10) as $candidate)
-                        <form method="POST" action="{{ route('matches.motm-vote', $match) }}" class="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-amber-300 hover:bg-amber-50/40">
+                @php
+                    $motmCandidates = collect($motmVotes['candidates']);
+                    $homeCandidatesCount = $motmCandidates->where('club_id', $match->home_club_id)->count();
+                    $awayCandidatesCount = $motmCandidates->where('club_id', $match->away_club_id)->count();
+                @endphp
+                <p class="mb-3 text-xs text-slate-600">يمكنك التصويت مرة واحدة فقط ولا يمكن تغيير اختيارك بعد التصويت.</p>
+
+                <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="تصفية اللاعبين حسب النادي">
+                        <button type="button"
+                            data-motm-filter="all"
+                            class="motm-club-tab rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white transition">
+                            الكل ({{ $motmCandidates->count() }})
+                        </button>
+                        @if ($homeCandidatesCount > 0)
+                            <button type="button"
+                                data-motm-filter="{{ $match->home_club_id }}"
+                                class="motm-club-tab rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition">
+                                {{ $match->homeClub?->translate('name') }} ({{ $homeCandidatesCount }})
+                            </button>
+                        @endif
+                        @if ($awayCandidatesCount > 0)
+                            <button type="button"
+                                data-motm-filter="{{ $match->away_club_id }}"
+                                class="motm-club-tab rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition">
+                                {{ $match->awayClub?->translate('name') }} ({{ $awayCandidatesCount }})
+                            </button>
+                        @endif
+                    </div>
+
+                    <div class="relative w-full sm:w-56">
+                        <input type="search"
+                            id="motm-candidate-search"
+                            placeholder="ابحث عن لاعب..."
+                            class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:outline-none">
+                    </div>
+                </div>
+
+                <div id="motm-candidates-grid" class="grid max-h-[26rem] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                    @foreach ($motmCandidates as $candidate)
+                        <form method="POST"
+                            action="{{ route('matches.motm-vote', $match) }}"
+                            data-motm-card
+                            data-motm-club="{{ $candidate['club_id'] }}"
+                            data-motm-name="{{ mb_strtolower($candidate['name'] . ' ' . ($candidate['squad_number'] ?? '')) }}"
+                            class="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-amber-300 hover:bg-amber-50/40">
                             @csrf
                             <input type="hidden" name="club_member_id" value="{{ $candidate['id'] }}">
                             <div class="flex items-center justify-between gap-3">
@@ -393,6 +435,52 @@
                         </form>
                     @endforeach
                 </div>
+                <p id="motm-empty-filter" class="mt-3 hidden text-center text-xs text-slate-500">لا يوجد لاعب مطابق للبحث.</p>
+
+                <script>
+                    (() => {
+                        const section = document.getElementById('motm-voting-section');
+                        if (!section) return;
+                        const tabs = section.querySelectorAll('.motm-club-tab');
+                        const searchInput = document.getElementById('motm-candidate-search');
+                        const cards = section.querySelectorAll('[data-motm-card]');
+                        const emptyMsg = document.getElementById('motm-empty-filter');
+                        let activeClub = 'all';
+
+                        const applyFilters = () => {
+                            const query = (searchInput?.value || '').trim().toLowerCase();
+                            let visibleCount = 0;
+
+                            cards.forEach((card) => {
+                                const matchesClub = activeClub === 'all' || card.dataset.motmClub === activeClub;
+                                const matchesQuery = !query || (card.dataset.motmName || '').includes(query);
+                                const visible = matchesClub && matchesQuery;
+                                card.classList.toggle('hidden', !visible);
+                                if (visible) visibleCount++;
+                            });
+
+                            if (emptyMsg) {
+                                emptyMsg.classList.toggle('hidden', visibleCount > 0);
+                            }
+                        };
+
+                        tabs.forEach((tab) => {
+                            tab.addEventListener('click', () => {
+                                activeClub = tab.dataset.motmFilter || 'all';
+                                tabs.forEach((t) => {
+                                    const isActive = t === tab;
+                                    t.classList.toggle('bg-slate-900', isActive);
+                                    t.classList.toggle('text-white', isActive);
+                                    t.classList.toggle('bg-slate-100', !isActive);
+                                    t.classList.toggle('text-slate-700', !isActive);
+                                });
+                                applyFilters();
+                            });
+                        });
+
+                        searchInput?.addEventListener('input', applyFilters);
+                    })();
+                </script>
             @else
                 <div class="space-y-2.5">
                     @foreach (collect($motmVotes['candidates'])->filter(fn ($c) => $c['votes'] > 0)->take(5) as $candidate)
@@ -489,7 +577,7 @@
                                 @if ($captain)
                                     <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                                         <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-black text-slate-900">C</span>
-                                        {{ $captain->name }}
+                                        {{ $captain->displayName() }}
                                     </span>
                                 @endif
                                 @if ($team['formation'])
@@ -510,13 +598,13 @@
                                                 <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-[11px] font-bold text-white">
                                                     {{ $player->squad_number ?? '—' }}
                                                 </span>
-                                                <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->name }}</a>
+                                                <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->displayName() }}</a>
                                                 @if ($captainId === $player->id)
                                                     <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900" title="قائد الفريق">C</span>
                                                 @endif
                                             </span>
                                             @if ($player->role)
-                                                <span class="text-[11px] text-slate-500">{{ $player->role }}</span>
+                                                <span class="text-[11px] text-slate-500">{{ $player->role }}@if ($player->displayRoleEn()) <span dir="ltr" class="text-slate-400">({{ $player->displayRoleEn() }})</span>@endif</span>
                                             @endif
                                         </li>
                                     @endforeach
@@ -534,13 +622,13 @@
                                                 <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-200 font-mono text-[10px] font-bold text-slate-700">
                                                     {{ $player->squad_number ?? '—' }}
                                                 </span>
-                                                <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->name }}</a>
+                                                <a href="{{ route('players.show', $player) }}" class="hover:text-red-700 hover:underline">{{ $player->displayName() }}</a>
                                                 @if ($captainId === $player->id)
                                                     <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900" title="قائد الفريق">C</span>
                                                 @endif
                                             </span>
                                             @if ($player->role)
-                                                <span class="text-[11px] text-slate-500">{{ $player->role }}</span>
+                                                <span class="text-[11px] text-slate-500">{{ $player->role }}@if ($player->displayRoleEn()) <span dir="ltr" class="text-slate-400">({{ $player->displayRoleEn() }})</span>@endif</span>
                                             @endif
                                         </li>
                                     @endforeach

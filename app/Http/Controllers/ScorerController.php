@@ -43,6 +43,7 @@ class ScorerController extends Controller
         $scorers = LeagueScorer::query()
             ->with('club')
             ->where('season', SiteSetting::currentSeason())
+            ->where('goals', '>', 0)
             ->when($selectedClub, fn ($q) => $q->where('club_id', $selectedClub->id))
             ->orderByDesc('goals')
             ->orderByDesc('assists')

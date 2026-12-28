@@ -265,7 +265,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
               p.squadNumber != null ? '#${p.squadNumber} ${p.name}' : p.name,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
-            subtitle: Text(p.role, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+            subtitle: Text(p.displayRole, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
             trailing: p.nationality != null ? Text(p.nationality!, style: const TextStyle(fontSize: 12)) : null,
           ),
         ));

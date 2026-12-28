@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $player->name . ' — ' . __('messages.site_short'))
-@section('meta_description', $player->name . ' • ' . ($player->role ?? '') . ($player->club ? ' • ' . $player->club->translate('name') : ''))
+@section('title', $player->displayName() . ' — ' . __('messages.site_short'))
+@section('meta_description', $player->displayName() . ' • ' . ($player->role ?? '') . ($player->club ? ' • ' . $player->club->translate('name') : ''))
 @section('canonical', route('players.show', $player))
 @section('og_type', 'profile')
 @if ($player->photoUrl())
@@ -19,7 +19,7 @@
                     'alternateName' => $player->name_en,
                     'url' => route('players.show', $player),
                     'image' => $player->photoUrl(),
-                    'jobTitle' => $player->role_en ?: ($player->role ?: 'لاعب كرة قدم'),
+                    'jobTitle' => $player->displayRoleEn() ?: ($player->role ?: 'لاعب كرة قدم'),
                     'nationality' => $player->nationality,
                     'birthDate' => $player->birth_date?->format('Y-m-d'),
                     'memberOf' => $player->club ? [
@@ -75,12 +75,13 @@
                         @if ($player->squad_number)
                             <span class="rounded-lg bg-red-600 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">#{{ $player->squad_number }}</span>
                         @endif
+                        @php $roleEn = $player->displayRoleEn(); @endphp
                         @if ($player->role)
                             <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                                {{ $player->role }}@if ($player->role_en) <span class="text-slate-500 font-semibold">({{ $player->role_en }})</span>@endif
+                                {{ $player->role }}@if ($roleEn) <span class="text-slate-500 font-semibold" dir="ltr">({{ $roleEn }})</span>@endif
                             </span>
-                        @elseif ($player->role_en)
-                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700" dir="ltr">{{ $player->role_en }}</span>
+                        @elseif ($roleEn)
+                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700" dir="ltr">{{ $roleEn }}</span>
                         @endif
                         @if ($player->nationality)
                             <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">
@@ -101,8 +102,10 @@
                             </span>
                         @endif
                     </div>
-                    <h1 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{{ $player->name }}</h1>
-                    @if ($player->name_en)
+                    <h1 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{{ $player->displayName() }}</h1>
+                    @if ($player->displayName() !== $player->name)
+                        <p class="mt-0.5 text-sm font-semibold text-slate-500">{{ $player->name }}</p>
+                    @elseif ($player->name_en)
                         <p class="mt-0.5 text-sm font-semibold text-slate-500" dir="ltr">{{ $player->name_en }}</p>
                     @endif
                     @if ($player->club)

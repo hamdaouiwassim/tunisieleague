@@ -48,6 +48,28 @@ class ClubMember extends Model
         'Forward',
     ];
 
+    public const ROLE_EN_MAP = [
+        'حارس مرمى' => 'Goalkeeper',
+        'مدافع' => 'Defender',
+        'ظهير أيمن' => 'Right Back',
+        'ظهير أيسر' => 'Left Back',
+        'وسط دفاعي' => 'Defensive Midfielder',
+        'وسط ميدان' => 'Midfielder',
+        'صانع ألعاب' => 'Attacking Midfielder',
+        'جناح أيمن' => 'Right Winger',
+        'جناح أيسر' => 'Left Winger',
+        'مهاجم' => 'Forward',
+    ];
+
+    public function displayRoleEn(): ?string
+    {
+        if (filled($this->role_en)) {
+            return trim((string) $this->role_en);
+        }
+
+        return self::ROLE_EN_MAP[trim((string) $this->role)] ?? null;
+    }
+
     public static function allRoles(): array
     {
         return array_merge(self::STAFF_ROLES, self::PLAYER_ROLES);
@@ -298,6 +320,25 @@ class ClubMember extends Model
     public function club(): BelongsTo
     {
         return $this->belongsTo(Club::class);
+    }
+
+    public function isForeignPlayer(): bool
+    {
+        $nat = mb_strtolower(trim((string) $this->nationality));
+        if ($nat === '') {
+            return false;
+        }
+
+        return ! in_array($nat, ['تونس', 'تونسي', 'تونسية', 'tunisia', 'tunisian', 'tn'], true);
+    }
+
+    public function displayName(): string
+    {
+        if ($this->isForeignPlayer() && filled($this->name_en)) {
+            return trim((string) $this->name_en);
+        }
+
+        return $this->name;
     }
 
     public function newsArticles(): HasMany

@@ -337,6 +337,7 @@ class ClubMemberItem {
   final String? slug;
   final String name;
   final String role;
+  final String? roleEn;
   final int? squadNumber;
   final String? nationality;
   final String? photoUrl;
@@ -346,16 +347,20 @@ class ClubMemberItem {
     this.slug,
     required this.name,
     required this.role,
+    this.roleEn,
     this.squadNumber,
     this.nationality,
     this.photoUrl,
   });
+
+  String get displayRole => (roleEn != null && roleEn!.isNotEmpty) ? '$role ($roleEn)' : role;
 
   factory ClubMemberItem.fromJson(Map<String, dynamic> json) => ClubMemberItem(
         id: json['id'] ?? 0,
         slug: json['slug'],
         name: json['name'] ?? '',
         role: json['role'] ?? '',
+        roleEn: json['role_en'],
         squadNumber: json['squad_number'],
         nationality: json['nationality'],
         photoUrl: json['photo_url'],

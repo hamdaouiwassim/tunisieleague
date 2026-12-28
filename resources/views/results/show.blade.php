@@ -604,7 +604,7 @@
                                                 @endif
                                             </span>
                                             @if ($player->role)
-                                                <span class="text-[11px] text-slate-500">{{ $player->role }}@if ($player->displayRoleEn()) <span dir="ltr" class="text-slate-400">({{ $player->displayRoleEn() }})</span>@endif</span>
+                                                <span class="text-[11px] text-slate-500">{{ $player->role }}@if ($player->displayRoleCode()) <span dir="ltr" class="ms-1 inline-block rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-700">{{ $player->displayRoleCode() }}</span>@endif</span>
                                             @endif
                                         </li>
                                     @endforeach
@@ -628,7 +628,7 @@
                                                 @endif
                                             </span>
                                             @if ($player->role)
-                                                <span class="text-[11px] text-slate-500">{{ $player->role }}@if ($player->displayRoleEn()) <span dir="ltr" class="text-slate-400">({{ $player->displayRoleEn() }})</span>@endif</span>
+                                                <span class="text-[11px] text-slate-500">{{ $player->role }}@if ($player->displayRoleCode()) <span dir="ltr" class="ms-1 inline-block rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-700">{{ $player->displayRoleCode() }}</span>@endif</span>
                                             @endif
                                         </li>
                                     @endforeach

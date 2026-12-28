@@ -3196,13 +3196,13 @@ class AdminTest extends TestCase
         $this->get(route('players.show', $foreignWithEn))
             ->assertOk()
             ->assertSee('<h1 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">Rodrigo Rodrigues</h1>', false)
-            ->assertSee('(Forward)');
+            ->assertSee('FWD');
 
         $this->get(route('clubs.show', ['slug' => $club->slug]))
             ->assertOk()
             ->assertSee('Rodrigo Rodrigues')
-            ->assertSee('(Forward)')
-            ->assertSee('(Defender)');
+            ->assertSee('FWD')
+            ->assertSee('DEF');
 
         $this->getJson('/api/v1/players/' . rawurlencode($foreignWithEn->slug))
             ->assertOk()

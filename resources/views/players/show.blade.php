@@ -75,13 +75,16 @@
                         @if ($player->squad_number)
                             <span class="rounded-lg bg-red-600 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">#{{ $player->squad_number }}</span>
                         @endif
-                        @php $roleEn = $player->displayRoleEn(); @endphp
+                        @php $roleCode = $player->displayRoleCode(); @endphp
                         @if ($player->role)
-                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                                {{ $player->role }}@if ($roleEn) <span class="text-slate-500 font-semibold" dir="ltr">({{ $roleEn }})</span>@endif
+                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                                <span>{{ $player->role }}</span>
+                                @if ($roleCode)
+                                    <span dir="ltr" class="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-800">{{ $roleCode }}</span>
+                                @endif
                             </span>
-                        @elseif ($roleEn)
-                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700" dir="ltr">{{ $roleEn }}</span>
+                        @elseif ($roleCode)
+                            <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-black text-slate-800" dir="ltr">{{ $roleCode }}</span>
                         @endif
                         @if ($player->nationality)
                             <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">

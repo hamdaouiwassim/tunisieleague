@@ -61,6 +61,24 @@ class ClubMember extends Model
         'مهاجم' => 'Forward',
     ];
 
+    public const ROLE_CODE_MAP = [
+        'goalkeeper' => 'GK',
+        'defender' => 'DEF',
+        'center back' => 'CB',
+        'centre back' => 'CB',
+        'right back' => 'RB',
+        'left back' => 'LB',
+        'defensive midfielder' => 'CDM',
+        'midfielder' => 'MID',
+        'central midfielder' => 'CM',
+        'attacking midfielder' => 'CAM',
+        'right winger' => 'RW',
+        'left winger' => 'LW',
+        'winger' => 'WG',
+        'forward' => 'FWD',
+        'striker' => 'ST',
+    ];
+
     public function displayRoleEn(): ?string
     {
         if (filled($this->role_en)) {
@@ -68,6 +86,18 @@ class ClubMember extends Model
         }
 
         return self::ROLE_EN_MAP[trim((string) $this->role)] ?? null;
+    }
+
+    public function displayRoleCode(): ?string
+    {
+        $roleEn = $this->displayRoleEn();
+        if (! filled($roleEn)) {
+            return null;
+        }
+
+        $normalized = mb_strtolower(trim($roleEn));
+
+        return self::ROLE_CODE_MAP[$normalized] ?? $roleEn;
     }
 
     public static function allRoles(): array

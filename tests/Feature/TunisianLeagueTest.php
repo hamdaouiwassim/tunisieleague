@@ -561,4 +561,36 @@ class TunisianLeagueTest extends TestCase
             ->assertSee(route('news.category', ['categorySlug' => 'club-news']), false)
             ->assertSee(route('scorers.index', ['club' => $club->slug]), false);
     }
+
+    public function test_results_filter_urls_use_noindex_nofollow_and_301_redirect_empty_params(): void
+    {
+        $this->get('/results')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="index, follow">', false)
+            ->assertSee('rel="nofollow"', false);
+
+        $this->get('/results?round=7&status=scheduled')
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+
+        $this->get('/results?round=')
+            ->assertStatus(301)
+            ->assertRedirect(route('results.index'));
+
+        $this->get('/results?status=all')
+            ->assertStatus(301)
+            ->assertRedirect(route('results.index'));
+
+        $this->get('/results?round=&status=scheduled')
+            ->assertStatus(301)
+            ->assertRedirect(route('results.index', ['status' => 'scheduled']));
+
+        $this->get(route('competitions.show', ['competitionSlug' => 'tunisian-ligue-1']))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="index, follow">', false);
+
+        $this->get(route('competitions.show', ['competitionSlug' => 'tunisian-ligue-1', 'round' => 1]))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+    }
 }

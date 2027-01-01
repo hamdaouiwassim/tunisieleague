@@ -13,6 +13,9 @@
 @section('title', $pageTitle . ' — ' . __('messages.site_short'))
 @section('meta_description', $compLabel ? $compLabel . ' • ' . __('messages.results.subtitle') : __('messages.results.subtitle'))
 @section('canonical', $canonicalUrl)
+@if ($round !== null || ($status !== '' && $status !== 'all'))
+@section('robots', 'noindex, follow')
+@endif
 @section('og_type', 'website')
 
 @section('content')
@@ -67,7 +70,7 @@
     <form method="GET" action="{{ $canonicalUrl }}" class="mb-6 flex flex-wrap items-center gap-3">
         <select
             name="round"
-            onchange="this.form.submit()"
+            onchange="if (!this.value) { this.disabled = true; } this.form.submit();"
             class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-red-600 focus:outline-none"
         >
             <option value="">{{ __('messages.results.all_rounds') }}</option>
@@ -92,6 +95,7 @@
                 @endphp
                 <a
                     href="{{ $url }}"
+                    rel="nofollow"
                     class="rounded-full px-4 py-1.5 text-xs font-semibold transition {{ $activeStatus === $st ? 'bg-red-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100' }}"
                 >
                     {{ $st === 'all' ? __('messages.results.all_statuses') : __('messages.results.status.' . $st) }}

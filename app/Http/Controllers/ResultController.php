@@ -32,6 +32,10 @@ class ResultController extends Controller
             }
         }
 
+        if ($redirect = $this->redirectIfRedundantFilterParams($request, 'results.index')) {
+            return $redirect;
+        }
+
         return $this->renderResults($request, null);
     }
 
@@ -48,7 +52,30 @@ class ResultController extends Controller
             return redirect()->route('competitions.show', ['competitionSlug' => $canonicalSlug], 301);
         }
 
+        if ($redirect = $this->redirectIfRedundantFilterParams($request, 'competitions.show', ['competitionSlug' => $canonicalSlug])) {
+            return $redirect;
+        }
+
         return $this->renderResults($request, $compKey);
+    }
+
+    private function redirectIfRedundantFilterParams(Request $request, string $routeName, array $routeParams = []): ?RedirectResponse
+    {
+        $hasEmptyRound = $request->has('round') && $request->string('round')->trim()->isEmpty();
+        $hasRedundantStatus = $request->has('status') && in_array($request->string('status')->trim()->toString(), ['', 'all'], true);
+
+        if (! $hasEmptyRound && ! $hasRedundantStatus) {
+            return null;
+        }
+
+        $cleanQuery = array_filter([
+            'round' => $request->integer('round') ?: null,
+            'status' => in_array($request->string('status')->trim()->toString(), ['live', 'finished', 'scheduled'], true)
+                ? $request->string('status')->trim()->toString()
+                : null,
+        ]);
+
+        return redirect()->route($routeName, array_merge($routeParams, $cleanQuery), 301);
     }
 
     private function renderResults(Request $request, ?string $competition): View
